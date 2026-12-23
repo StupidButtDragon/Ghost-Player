@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">Në vijim</string>
+    <string name="next_in">Në vijim pas %1$d s</string>
+    <string name="next_play_now">Luaj tani</string>
+    <string name="next_popup">Njoftimi i episodit tjetër</string>
+    <string name="next_popup_expl">Në 10 sekondat e fundit të një episodi, shfaq tjetrin me butonin Luaj tani</string>
+</resources>

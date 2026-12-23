@@ -336,6 +336,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         if (s.vodAutoLibrary) SwitchRow(stringResource(R.string.set_b_auto_library_all), stringResource(R.string.set_b_auto_library_all_expl), s.vodAutoLibraryAll) { on -> vm.update { it.copy(vodAutoLibraryAll = on) } }
                         SettingsHeading(R.string.set_h_vod_playing)
                         SwitchRow(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), s.autoplayNext) { on -> vm.update { it.copy(autoplayNext = on) } }
+                        SwitchRow(stringResource(R.string.next_popup), stringResource(R.string.next_popup_expl), s.upNextPopup) { on -> vm.update { it.copy(upNextPopup = on) } }
                         SwitchRow(stringResource(R.string.set_b_external_player), stringResource(R.string.set_b_external_player_expl), s.externalPlayer) { on -> vm.update { it.copy(externalPlayer = on) } }
                         // User, 21 Dec: TMDB is a page of Movies & Series, not a group of its own.
                         SettingsHeading(R.string.set_h_vod_tmdb)

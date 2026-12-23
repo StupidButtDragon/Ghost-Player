@@ -479,7 +479,7 @@ class MainActivity : ComponentActivity() {
                             intro = intro?.takeIf { !p.live && it.first == playingUrl }?.second,
                             next = playingUrl?.takeIf { !p.live }?.let { url ->
                                 val auto = autoNext
-                                if (after == null) null else org.imdtv.iptvtv.ui.NextUp(url, auto, onStay = { vod.stayOn(url) }, onPlay = {
+                                if (after == null || !settings.upNextPopup) null else org.imdtv.iptvtv.ui.NextUp(url, auto, after, onStay = { vod.stayOn(url) }, onPlay = {
                                     vod.playNext(url, pressed = true)?.let { (item, ep) -> app.retitlePlayer(getString(org.imdtv.iptvtv.R.string.vod_episode_title, item.name, ep.season, ep.number)) }
                                 })
                             },

@@ -1,5 +1,9 @@
 package org.imdtv.iptvtv.ui
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -62,7 +66,7 @@ private val OK = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = null, onGuide: () -> Unit = {}, matchFrameRate: Boolean = false, showClock: Boolean = false,
                  aspect: VideoAspect = VideoAspect.AUTO, onCategories: () -> Unit = onGuide, onSettings: () -> Unit = {},
                  /** Where the episode's intro is, in ms: Skip intro shows while inside it (#71). */ intro: LongRange? = null,
-                 /** The episode playing has one after it (#71): its button shows near the end. */ next: NextUp? = null,
+                 /** The episode playing has one after it (#71): its pop-up shows near the end. */ next: NextUp? = null,
                  /** 1.3 glass themes, movies and series: "2022 · Drama · ★ 7.7" for the info shown with the controls; null = none. */ glassInfo: String? = null) {
     val live = liveVm != null
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -168,14 +172,7 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
         if (inIntro && intro != null) Text(androidx.compose.ui.res.stringResource(org.imdtv.iptvtv.R.string.vod_skip_intro), fontSize = 15.sp, color = Color.Black,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp).background(Color.White, RoundedCornerShape(8.dp))
                 .onTouchTap { skip.value?.invoke() }.padding(horizontal = 18.dp, vertical = 9.dp))
-        // A lighter shade sweeps across as the last seconds run out; with Auto-play off there's nothing to count down to.
-        else if (offerNext) Text(androidx.compose.ui.res.stringResource(R.string.vod_next_episode), fontSize = 15.sp, color = Color.Black,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp).clip(RoundedCornerShape(8.dp))
-                .drawBehind {
-                    drawRect(if (next!!.countdown) Color(0xFFA6ACB8) else Color.White)
-                    if (next.countdown) drawRect(Color.White, size = androidx.compose.ui.geometry.Size(size.width * shade, size.height))
-                }
-                .onTouchTap { skip.value?.invoke() }.padding(horizontal = 18.dp, vertical = 9.dp))
+        else if (offerNext) UpNextCard(next!!, { shade }, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp)) { skip.value?.invoke() }
         if (liveVm != null) {
             // Key target while the overlay is closed. OK opens on key-up, so the same press can't also click the TV guide card.
             // An arrow's action (#21): zaps repeat while held; the others act once, on the first press.
@@ -287,8 +284,31 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
     }
 }
 
-/** The next episode: [url] is the one playing. [countdown]: it starts by itself at the end. */
-class NextUp(val url: String, val countdown: Boolean, val onPlay: () -> Unit, val onStay: () -> Unit)
+/** The next episode: [url] is the one playing. [countdown]: [episode] starts by itself at the end. */
+class NextUp(val url: String, val countdown: Boolean, val episode: org.imdtv.iptvtv.data.model.Episode, val onPlay: () -> Unit, val onStay: () -> Unit)
+
+/** Whole seconds left at [shade] of the pop-up's time. */
+internal fun nextSeconds(shade: Float): Int = kotlin.math.ceil((1 - shade) * org.imdtv.iptvtv.player.NEXT_MS / 1000 - .001f).toInt().coerceAtLeast(0)
+
+/** What plays next, and Play now (OK or a tap; Back closes it). [shade] (0–1) is read late: it moves ten times a second. */
+@Composable
+internal fun UpNextCard(next: NextUp, shade: () -> Float, modifier: Modifier, onPlay: () -> Unit) {
+    val c = org.imdtv.iptvtv.ui.theme.LocalTheme.current.colors
+    val left by remember(next.url) { androidx.compose.runtime.derivedStateOf { nextSeconds(shade()) } }
+    val ep = next.episode
+    Column(modifier.width(300.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xE6101A1D)).border(1.5.dp, c.accent, RoundedCornerShape(12.dp))
+        .onTouchTap { onPlay() }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Off: nothing starts by itself, so there is nothing to count down to.
+        Text(if (next.countdown) androidx.compose.ui.res.stringResource(R.string.next_in, left) else androidx.compose.ui.res.stringResource(R.string.next_title), fontSize = 13.sp, color = c.accent)
+        Text("S${ep.season}E${ep.number}" + if (ep.title.isBlank()) "" else " · " + ep.title, fontSize = 16.sp, color = Color.White, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        // A lighter shade sweeps across as the seconds run out.
+        Text("▶  " + androidx.compose.ui.res.stringResource(R.string.next_play_now), fontSize = 15.sp, color = Color.Black, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).drawBehind {
+                drawRect(if (next.countdown) Color(0xFFA6ACB8) else Color.White)
+                if (next.countdown) drawRect(Color.White, size = androidx.compose.ui.geometry.Size(size.width * shade(), size.height))
+            }.padding(vertical = 8.dp))
+    }
+}
 
 /** One press of rewind or fast forward on live TV. */
 /**

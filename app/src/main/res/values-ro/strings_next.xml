@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">Urmează</string>
+    <string name="next_in">Urmează în %1$d s</string>
+    <string name="next_play_now">Redă acum</string>
+    <string name="next_popup">Anunțul episodului următor</string>
+    <string name="next_popup_expl">În ultimele 10 secunde ale unui episod, îl arată pe următorul cu butonul Redă acum</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">Up next</string>
+    <string name="next_in">Up next in %1$d s</string>
+    <string name="next_play_now">Play Now</string>
+    <string name="next_popup">Up Next Pop-Up</string>
+    <string name="next_popup_expl">In the last 10 seconds of an episode, show what\'s next with a Play Now button</string>
+</resources>

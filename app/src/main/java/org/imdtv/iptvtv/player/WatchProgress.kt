@@ -39,11 +39,11 @@ fun nextEpisode(episodes: List<Episode>, rows: List<ProgressEntity>): NextEpisod
     else NextEpisode(eps.getOrNull(i + 1) ?: first, 0, false)
 }
 
-/** The Next episode button shows this long before the end; nothing under [NEXT_MIN_MS] long gets one. */
-const val NEXT_MS = 25_000L // user, 2 Dec
+/** The up next pop-up shows this long before the end; nothing under [NEXT_MIN_MS] long gets one. */
+const val NEXT_MS = 10_000L
 private const val NEXT_MIN_MS = 120_000L
 
-/** How far across the Next episode button its shade is (0–1); null = not in the last [NEXT_MS]. Follows the position: a pause holds it, a seek back hides it. */
+/** How far through the up next pop-up's time it is (0–1); null = not in the last [NEXT_MS]. Follows the position: a pause holds it, a seek back hides it. */
 fun nextShade(positionMs: Long, durationMs: Long): Float? =
     if (durationMs < NEXT_MIN_MS || positionMs < durationMs - NEXT_MS) null else ((positionMs - (durationMs - NEXT_MS)).toFloat() / NEXT_MS).coerceIn(0f, 1f)
 

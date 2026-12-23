@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">Następnie</string>
+    <string name="next_in">Następnie za %1$d s</string>
+    <string name="next_play_now">Odtwórz teraz</string>
+    <string name="next_popup">Okienko następnego odcinka</string>
+    <string name="next_popup_expl">W ostatnich 10 sekundach odcinka pokazuje następny z przyciskiem Odtwórz teraz</string>
+</resources>

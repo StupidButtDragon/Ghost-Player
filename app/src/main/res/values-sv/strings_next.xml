@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">Härnäst</string>
+    <string name="next_in">Härnäst om %1$d s</string>
+    <string name="next_play_now">Spela nu</string>
+    <string name="next_popup">Ruta för nästa avsnitt</string>
+    <string name="next_popup_expl">Visar nästa avsnitt med knappen Spela nu under de sista 10 sekunderna</string>
+</resources>

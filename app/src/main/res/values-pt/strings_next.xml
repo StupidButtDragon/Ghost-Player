@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">A seguir</string>
+    <string name="next_in">A seguir em %1$d s</string>
+    <string name="next_play_now">Reproduzir agora</string>
+    <string name="next_popup">Aviso do próximo episódio</string>
+    <string name="next_popup_expl">Nos últimos 10 segundos de um episódio, mostra o seguinte com o botão Reproduzir agora</string>
+</resources>

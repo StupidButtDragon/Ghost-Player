@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">Επόμενο</string>
+    <string name="next_in">Επόμενο σε %1$d δ.</string>
+    <string name="next_play_now">Αναπαραγωγή τώρα</string>
+    <string name="next_popup">Αναδυόμενο επόμενου επεισοδίου</string>
+    <string name="next_popup_expl">Στα τελευταία 10 δευτερόλεπτα δείχνει το επόμενο επεισόδιο με κουμπί «Αναπαραγωγή τώρα»</string>
+</resources>

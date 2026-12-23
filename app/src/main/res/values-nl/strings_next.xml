@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">Hierna</string>
+    <string name="next_in">Hierna over %1$d s</string>
+    <string name="next_play_now">Nu afspelen</string>
+    <string name="next_popup">Melding volgende aflevering</string>
+    <string name="next_popup_expl">Toont in de laatste 10 seconden van een aflevering de volgende met een knop Nu afspelen</string>
+</resources>

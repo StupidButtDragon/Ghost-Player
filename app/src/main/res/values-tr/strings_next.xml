@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">Sıradaki</string>
+    <string name="next_in">%1$d sn sonra sıradaki</string>
+    <string name="next_play_now">Şimdi oynat</string>
+    <string name="next_popup">Sıradaki bölüm penceresi</string>
+    <string name="next_popup_expl">Bölümün son 10 saniyesinde sıradaki bölümü Şimdi oynat düğmesiyle gösterir</string>
+</resources>

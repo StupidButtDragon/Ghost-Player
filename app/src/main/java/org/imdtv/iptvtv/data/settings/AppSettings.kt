@@ -280,8 +280,10 @@ data class AppSettings(
     val autoHideMenu: Boolean = false,
     /** #146: moving onto a category in the list shows its channels in the guide straight away, without OK. */
     val railOpenOnFocus: Boolean = false,
-    /** Series: the next episode starts when one ends (#71); the Next episode button counts down to it. */
+    /** Series: the next episode starts when one ends (#71); the up next pop-up counts down to it. */
     val autoplayNext: Boolean = true,
+    /** Series: the last seconds of an episode show what is next, with Play now. */
+    val upNextPopup: Boolean = true,
     /** Live pause (#79): minutes of the channel watched kept on disk; 0 = off. */
     val timeshiftMinutes: Int = 0,
     /** #131: where live pause keeps the channel: this box, the Recording USB drive or the Recording network share. */

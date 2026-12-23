@@ -1,0 +1,7 @@
+<resources>
+    <string name="next_title">次のエピソード</string>
+    <string name="next_in">%1$d秒後に次のエピソード</string>
+    <string name="next_play_now">今すぐ再生</string>
+    <string name="next_popup">次のエピソードの表示</string>
+    <string name="next_popup_expl">エピソードの最後の10秒間に、次のエピソードと「今すぐ再生」ボタンを表示します</string>
+</resources>

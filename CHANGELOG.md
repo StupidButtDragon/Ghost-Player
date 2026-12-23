@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.1.0
+- Series: a pop-up in the last 10 seconds of an episode says what's next, with a Play Now button
+- Turn it on or off under Settings, Movies & Series, Up Next Pop-Up
+
 ## 1.0.3
 - The add playlist screen shows where to find playlists and services: GhostCable.vip
 
