@@ -28,7 +28,7 @@
     <string name="set_a_page_subtitles_expl">Películas y series, y TV en directo</string>
     <string name="set_a_page_date_time">Fecha y hora</string>
     <string name="set_a_page_date_time_expl">El reloj y la fecha en la parte superior de la pantalla y en el reproductor</string>
-    <string name="set_a_theme_celestial_glass">Celestial Glass</string>
+    <string name="set_a_theme_celestial_glass">Ghost Glass</string>
     <string name="set_a_theme_celestial_plus">Celestial +</string>
     <string name="set_a_theme_celestial_retro">Celestial Retro</string>
     <string name="set_a_theme_liquid_glass">Liquid Glass</string>
@@ -95,9 +95,9 @@
     <string name="set_a_vod_rows_1">1 fila</string>
     <string name="set_a_title_size">Tamaño del texto</string>
     <string name="set_a_multi_line">Nombres en varias líneas</string>
-    <string name="set_a_multi_line_expl">Permite que los nombres de canales y títulos de programas ocupen 2 líneas en la guía. En Celestial Glass y Liquid Glass esto requiere filas más altas: 5 canales en la guía (o 6 en Celestial Glass)</string>
+    <string name="set_a_multi_line_expl">Permite que los nombres de canales y títulos de programas ocupen 2 líneas en la guía. En Ghost Glass y Liquid Glass esto requiere filas más altas: 5 canales en la guía (o 6 en Ghost Glass)</string>
     <string name="set_a_wide_names">Ancho de nombres de canal</string>
-    <string name="set_a_wide_names_expl">Cuánto espacio da la guía a los nombres de canal; el resto es para los programas. Con Grande y Extragrande, Celestial Glass y Liquid Glass también muestran el nombre del canal junto a su logo arriba</string>
+    <string name="set_a_wide_names_expl">Cuánto espacio da la guía a los nombres de canal; el resto es para los programas. Con Grande y Extragrande, Ghost Glass y Liquid Glass también muestran el nombre del canal junto a su logo arriba</string>
     <string name="set_a_reset_appearance">Restablecer apariencia</string>
     <string name="set_a_reset_appearance_confirm">Pulsa OK de nuevo para devolver todos los ajustes de apariencia a sus valores predeterminados</string>
     <string name="set_a_reset_appearance_expl">Tema, colores, diseño de la guía y reloj a sus valores predeterminados</string>

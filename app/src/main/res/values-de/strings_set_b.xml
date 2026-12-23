@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Logs senden</string>
     <string name="set_b_send_logs_expl">Das Protokoll dieser App vom Handy an den Support senden</string>
     <string name="set_b_qr_log">QR-Code für die Logdatei</string>
-    <string name="set_b_log_ready">%1$s\n\nMit dem Handy im selben WLAN scannen, dann die Datei per E-Mail an %2$s senden</string>
     <string name="set_b_log_no_net">Keine WLAN- oder Ethernet-Adresse gefunden. Verbinde den Fernseher mit deinem Heimnetz und versuche es erneut</string>
     <string name="set_b_log_preparing">Protokoll wird vorbereitet...</string>
     <string name="set_b_enter_full_url">Gib eine vollständige URL ein, z. B. http://example.com:8080</string>

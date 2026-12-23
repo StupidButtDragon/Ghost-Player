@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Αποστολή αρχείων καταγραφής</string>
     <string name="set_b_send_logs_expl">Αποστολή του αρχείου καταγραφής της εφαρμογής στην υποστήριξη από το κινητό</string>
     <string name="set_b_qr_log">Κωδικός QR για το αρχείο καταγραφής</string>
-    <string name="set_b_log_ready">%1$s\n\nΣαρώστε με το κινητό στο ίδιο Wi-Fi και στείλτε το αρχείο με email στο %2$s</string>
     <string name="set_b_log_no_net">Δεν βρέθηκε διεύθυνση Wi-Fi ή Ethernet. Συνδέστε την τηλεόραση στο οικιακό δίκτυο και δοκιμάστε ξανά</string>
     <string name="set_b_log_preparing">Προετοιμασία του αρχείου καταγραφής...</string>
     <string name="set_b_enter_full_url">Εισαγάγετε πλήρες URL, π.χ. http://example.com:8080</string>

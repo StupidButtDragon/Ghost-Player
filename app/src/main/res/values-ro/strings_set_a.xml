@@ -28,7 +28,7 @@
     <string name="set_a_page_subtitles_expl">Filme &amp; seriale și TV live</string>
     <string name="set_a_page_date_time">Data și ora</string>
     <string name="set_a_page_date_time_expl">Ceasul și data din partea de sus a ecranului și din player</string>
-    <string name="set_a_theme_celestial_glass">Celestial Glass</string>
+    <string name="set_a_theme_celestial_glass">Ghost Glass</string>
     <string name="set_a_theme_celestial_plus">Celestial +</string>
     <string name="set_a_theme_celestial_retro">Celestial Retro</string>
     <string name="set_a_theme_liquid_glass">Liquid Glass</string>
@@ -95,9 +95,9 @@
     <string name="set_a_vod_rows_1">1 rând</string>
     <string name="set_a_title_size">Dimensiunea textului</string>
     <string name="set_a_multi_line">Nume pe mai multe rânduri</string>
-    <string name="set_a_multi_line_expl">Permite ca numele canalelor și titlurile emisiunilor să treacă pe 2 rânduri în ghid. În Celestial Glass și Liquid Glass sunt necesare rânduri mai înalte: 5 canale în ghid (sau 6 în Celestial Glass)</string>
+    <string name="set_a_multi_line_expl">Permite ca numele canalelor și titlurile emisiunilor să treacă pe 2 rânduri în ghid. În Ghost Glass și Liquid Glass sunt necesare rânduri mai înalte: 5 canale în ghid (sau 6 în Ghost Glass)</string>
     <string name="set_a_wide_names">Lățimea numelor de canale</string>
-    <string name="set_a_wide_names_expl">Cât loc dă ghidul numelor de canale; restul rămâne emisiunilor. La Mare și Foarte mare, Celestial Glass și Liquid Glass afișează și numele canalului lângă logo, sus</string>
+    <string name="set_a_wide_names_expl">Cât loc dă ghidul numelor de canale; restul rămâne emisiunilor. La Mare și Foarte mare, Ghost Glass și Liquid Glass afișează și numele canalului lângă logo, sus</string>
     <string name="set_a_reset_appearance">Resetează aspectul</string>
     <string name="set_a_reset_appearance_confirm">Apasă OK din nou pentru a readuce toate setările de aspect la valorile implicite</string>
     <string name="set_a_reset_appearance_expl">Tema, culorile, aranjarea ghidului și ceasul revin la valorile implicite</string>

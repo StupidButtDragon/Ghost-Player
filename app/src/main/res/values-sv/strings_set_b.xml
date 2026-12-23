@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Skicka loggar</string>
     <string name="set_b_send_logs_expl">Skicka appens logg till support från mobilen</string>
     <string name="set_b_qr_log">QR-kod för loggfilen</string>
-    <string name="set_b_log_ready">%1$s\n\nSkanna med mobilen på samma Wi-Fi och mejla sedan filen till %2$s</string>
     <string name="set_b_log_no_net">Ingen Wi-Fi- eller Ethernet-adress hittades. Anslut tv:n till ditt hemnätverk och försök igen</string>
     <string name="set_b_log_preparing">Förbereder loggen...</string>
     <string name="set_b_enter_full_url">Ange en fullständig URL, t.ex. http://example.com:8080</string>

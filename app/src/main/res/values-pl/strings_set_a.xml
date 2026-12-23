@@ -28,7 +28,7 @@
     <string name="set_a_page_subtitles_expl">Filmy &amp; seriale oraz telewizja na żywo</string>
     <string name="set_a_page_date_time">Data i godzina</string>
     <string name="set_a_page_date_time_expl">Zegar i data u góry ekranu oraz w odtwarzaczu</string>
-    <string name="set_a_theme_celestial_glass">Celestial Glass</string>
+    <string name="set_a_theme_celestial_glass">Ghost Glass</string>
     <string name="set_a_theme_celestial_plus">Celestial +</string>
     <string name="set_a_theme_celestial_retro">Celestial Retro</string>
     <string name="set_a_theme_liquid_glass">Liquid Glass</string>
@@ -95,9 +95,9 @@
     <string name="set_a_vod_rows_1">1 wiersz</string>
     <string name="set_a_title_size">Rozmiar tekstu</string>
     <string name="set_a_multi_line">Nazwy wielowierszowe</string>
-    <string name="set_a_multi_line_expl">Pozwala zawijać nazwy kanałów i tytuły audycji do 2 wierszy w przewodniku. W Celestial Glass i Liquid Glass wymaga to wyższych wierszy: 5 kanałów w przewodniku (lub 6 w Celestial Glass)</string>
+    <string name="set_a_multi_line_expl">Pozwala zawijać nazwy kanałów i tytuły audycji do 2 wierszy w przewodniku. W Ghost Glass i Liquid Glass wymaga to wyższych wierszy: 5 kanałów w przewodniku (lub 6 w Ghost Glass)</string>
     <string name="set_a_wide_names">Szerokość nazw kanałów</string>
-    <string name="set_a_wide_names_expl">Ile miejsca przewodnik daje nazwom kanałów; resztę dostają audycje. Przy Duży i Bardzo duży Celestial Glass i Liquid Glass pokazują też nazwę kanału obok logo na górze</string>
+    <string name="set_a_wide_names_expl">Ile miejsca przewodnik daje nazwom kanałów; resztę dostają audycje. Przy Duży i Bardzo duży Ghost Glass i Liquid Glass pokazują też nazwę kanału obok logo na górze</string>
     <string name="set_a_reset_appearance">Przywróć wygląd</string>
     <string name="set_a_reset_appearance_confirm">Naciśnij OK ponownie, aby przywrócić domyślne wszystkie ustawienia wyglądu</string>
     <string name="set_a_reset_appearance_expl">Motyw, kolory, układ przewodnika i zegar wracają do domyślnych</string>

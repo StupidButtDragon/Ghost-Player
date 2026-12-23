@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Wyślij logi</string>
     <string name="set_b_send_logs_expl">Wyślij log aplikacji do wsparcia z telefonu</string>
     <string name="set_b_qr_log">Kod QR pliku logu</string>
-    <string name="set_b_log_ready">%1$s\n\nZeskanuj telefonem w tej samej sieci Wi-Fi, a potem wyślij plik e-mailem na adres %2$s</string>
     <string name="set_b_log_no_net">Nie znaleziono adresu Wi-Fi ani Ethernet. Połącz telewizor z siecią domową i spróbuj ponownie</string>
     <string name="set_b_log_preparing">Przygotowywanie logu...</string>
     <string name="set_b_enter_full_url">Wpisz pełny URL, np. http://example.com:8080</string>

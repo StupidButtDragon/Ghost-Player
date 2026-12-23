@@ -1,6 +1,6 @@
-"""Writes the Ghost Cable TV logo SVGs. Letters are outlines of the app's Inter, so nothing needs the font afterwards.
+"""Writes the Ghost Cable TV logo SVGs from art/badge.png and the name. Letters are outlines of the app's Inter, so nothing needs the font afterwards.
 Needs: pip install fonttools. Then run art/render.sh."""
-import math
+import base64
 import os
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -23,55 +23,37 @@ def word(text, x, y, size):
         x += (glyphs[g].width - upm * .02) * k
     return pen.getCommands(), x
 
-def ball(x, y, r):
-    return f"M{x-r:.2f},{y:.2f}a{r},{r},0,1,0,{2*r},0a{r},{r},0,1,0,{-2*r},0Z"
+BADGE = "data:image/png;base64," + base64.b64encode(open(os.path.join(HERE, "badge.png"), "rb").read()).decode()
+def badge(x, y, size): return f'<image href="{BADGE}" x="{x}" y="{y}" width="{size}" height="{size}"/>'
+def paths(*parts): return "".join(f'<path d="{d}" fill="{c}"/>' for d, c in parts)
 
-def rod(x1, y1, x2, y2, w):
-    n = math.hypot(x2 - x1, y2 - y1)
-    dx, dy = (y2 - y1) / n * w / 2, -(x2 - x1) / n * w / 2
-    # Anticlockwise like ball(), so a rod and its tip merge instead of cutting a hole.
-    return f"M{x1-dx:.2f},{y1-dy:.2f}L{x2-dx:.2f},{y2-dy:.2f}L{x2+dx:.2f},{y2+dy:.2f}L{x1+dx:.2f},{y1+dy:.2f}Z"
+# One line, then two lines (for the corners of the app's screens): the badge takes the first 200 units.
+def line(name, accent):
+    a, end = word("Ghost Cable", 214, 158, 160)
+    b, end = word("TV", end + 32, 158, 160)
+    return paths((a, name), (b, accent)), round(end) + 2
 
-# A ghost with a TV aerial, 130 x 190 units: [ghost, aerial].
-def mark(x, y, s):
-    c, top, foot, r = x + 65*s, y + 48*s, y + 172*s, 58*s
-    w = 2 * r / 3
-    # Body clockwise, eyes anticlockwise, so the eyes are holes under the default fill rule.
-    feet = "".join(f"q{-w/4:.2f},{18*s:.2f},{-w/2:.2f},{18*s:.2f}t{-w/2:.2f},{-18*s:.2f}" for _ in range(3))
-    body = f"M{c-r:.2f},{top+r:.2f}a{r:.2f},{r:.2f},0,0,1,{2*r:.2f},0V{foot:.2f}{feet}Z"
-    eyes = ball(c - 21*s, top + 56*s, 10.5*s) + ball(c + 21*s, top + 56*s, 10.5*s)
-    aerial = "".join(rod(c + d*6*s, top + 4*s, c + d*40*s, y + 12*s, 8*s) + ball(c + d*40*s, y + 12*s, 11*s) for d in (-1, 1))
-    return [body + eyes, aerial]
-
-def shapes(x, y, s, name, accent):
-    a, end = word("Ghost Cable", x + 160*s, y + 160*s, 160*s)
-    b, end = word("TV", end + 32*s, y + 160*s, 160*s)
-    out = zip(mark(x, y, s) + [a, b], (name, accent, name, accent))
-    return "".join(f'<path d="{d}" fill="{c}"/>' for d, c in out), end
-
-# Two lines beside the ghost, for the corners of the app's screens.
 def stacked(name, accent):
-    a, e1 = word("Ghost", 156, 98, 106)
-    b, e2 = word("Cable", 156, 188, 106)
-    c, e2 = word("TV", e2 + 20, 188, 106)
-    out = zip(mark(0, 0, 1) + [a + b, c], (name, accent, name, accent))
-    return "".join(f'<path d="{d}" fill="{c}"/>' for d, c in out), max(e1, e2)
+    a, e1 = word("Ghost", 210, 94, 104)
+    b, e2 = word("Cable", 210, 184, 104)
+    c, e2 = word("TV", e2 + 20, 184, 104)
+    return paths((a + b, name), (c, accent)), round(max(e1, e2)) + 2
 
 def save(name, w, h, body):
     open(os.path.join(HERE, name), "w").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:g} {h:g}">{body}</svg>\n')
 
-LIGHT, GLOW, INK, LEAF = "#f4f1ff", "#7df0b4", "#1a1233", "#0b7a4b"
-BG = ('<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b3a8c"/>'
-      '<stop offset="1" stop-color="#120c26"/></linearGradient></defs><rect width="{0}" height="{1}" fill="url(#g)"/>')
-
-body, end = shapes(0, 0, 1, LIGHT, GLOW)
-W, H = round(end) + 2, 200
-save("logo.svg", W, H, body)
-body, end = stacked(LIGHT, GLOW)
-save("logo_stacked.svg", round(end) + 2, H, body)
-save("logo_stacked_on_light.svg", round(end) + 2, H, stacked(INK, LEAF)[0])
-s = 960 / W
-save("banner.svg", 1280, 720, BG.format(1280, 720) + shapes(160, 360 - 100*s, s, LIGHT, GLOW)[0])
-s = 1.95
-save("launcher.svg", 512, 512, BG.format(512, 512) + "".join(f'<path d="{d}" fill="{c}"/>' for d, c in zip(mark(256 - 65*s, 256 - 97*s, s), (LIGHT, GLOW))))
+LIGHT, GLOW, INK, DEEP = "#f0fffe", "#5ff0ea", "#071417", "#087f86"
+BG = ('<defs><radialGradient id="g" cx=".{2}" cy=".5" r=".8"><stop offset="0" stop-color="#0f4a50"/><stop offset=".55" stop-color="#081c20"/>'
+      '<stop offset="1" stop-color="#030809"/></radialGradient></defs><rect width="{0}" height="{1}" fill="url(#g)"/>')
+H = 200
+body, W = line(LIGHT, GLOW)
+save("logo_name.svg", W, H, body)  # the lettering alone: the opening animation draws the badge itself
+save("logo.svg", W, H, badge(0, 0, H) + body)
+for name, colours in (("logo_stacked", (LIGHT, GLOW)), ("logo_stacked_on_light", (INK, DEEP))):
+    body, w = stacked(*colours)
+    save(name + ".svg", w, H, badge(0, 0, H) + body)
+body, w = stacked(LIGHT, GLOW)
+s = 1060 / w
+save("banner.svg", 1280, 720, BG.format(1280, 720, 30) + f'<g transform="translate(110,{360-100*s:.1f}) scale({s:.4f})">{badge(0, 0, H)}{body}</g>')
+save("launcher.svg", 512, 512, BG.format(512, 512, 5) + badge(16, 16, 480))
 print("wordmark", W, "x", H)

@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Trimite jurnale</string>
     <string name="set_b_send_logs_expl">Trimite jurnalul aplicației către suport de pe telefon</string>
     <string name="set_b_qr_log">Cod QR pentru fișierul jurnal</string>
-    <string name="set_b_log_ready">%1$s\n\nScanează cu telefonul în aceeași rețea Wi-Fi, apoi trimite fișierul prin e-mail la %2$s</string>
     <string name="set_b_log_no_net">Nu s-a găsit nicio adresă Wi-Fi sau Ethernet. Conectează TV-ul la rețeaua de acasă și încearcă din nou</string>
     <string name="set_b_log_preparing">Se pregătește jurnalul...</string>
     <string name="set_b_enter_full_url">Introdu un URL complet, ex. http://example.com:8080</string>

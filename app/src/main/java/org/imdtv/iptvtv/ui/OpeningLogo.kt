@@ -22,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -30,7 +32,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import org.imdtv.iptvtv.R
 
@@ -58,31 +62,34 @@ fun ComponentActivity.setContentAfterLogo(opening: Opening, content: @Composable
     }
 }
 
-/** Where everything is [ms] into the animation: how far the ghost, its aerial and the name have come in (0..1). */
-internal data class OpeningFrame(val ghost: Float, val aerial: Float, val name: Float)
+/** Where everything is [ms] into the animation: how far the badge, its glow and the name have come in (0..1). */
+internal data class OpeningFrame(val badge: Float, val glow: Float, val name: Float)
 
-internal const val OPENING_MS = 1_900
+internal const val OPENING_MS = 2_000
 private val out = CubicBezierEasing(.2f, .75f, .2f, 1f)
 
 internal fun openingFrame(ms: Float): OpeningFrame {
     fun part(start: Int, length: Int, e: Easing) = e.transform(((ms - start) / length).coerceIn(0f, 1f))
-    return OpeningFrame(ghost = part(0, 800, out), aerial = part(600, 450, out), name = part(850, 800, out))
+    // The glow flares as the badge lands, then settles to nothing, so the last frame is the still logo.
+    val flare = part(250, 1_500, LinearEasing)
+    return OpeningFrame(badge = part(0, 800, out), glow = 4 * flare * (1 - flare), name = part(800, 850, out))
 }
 
-/** The wordmark's shapes in drawing order: the ghost, its aerial, Ghost Cable, TV. */
+/** The wordmark's shapes in drawing order: Ghost Cable, TV. */
 internal fun logoParts(res: android.content.res.Resources): List<Pair<Path, Brush>> =
-    ImageVector.vectorResource(null, res, R.drawable.logo).root.filterIsInstance<VectorPath>()
+    ImageVector.vectorResource(null, res, R.drawable.logo_name).root.filterIsInstance<VectorPath>()
         .map { p -> p.pathData.toPath().apply { fillType = p.pathFillType } to p.fill!! }
 
 @Composable
 private fun OpeningLogo(opening: Opening) {
     val res = LocalContext.current.resources
-    val parts = remember { runCatching { logoParts(res) }.onFailure { android.util.Log.w("Opening", "no logo", it) }.getOrNull()?.takeIf { it.size == 4 } }
+    val parts = remember { runCatching { logoParts(res) }.onFailure { android.util.Log.w("Opening", "no logo", it) }.getOrNull()?.takeIf { it.size == 2 } }
+    val badge = remember { runCatching { ImageBitmap.imageResource(res, R.drawable.badge) }.getOrNull() }
     val ms = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
         // Never keep anyone out of the app over a picture.
-        if (parts != null) ms.animateTo(OPENING_MS.toFloat(), tween(OPENING_MS, easing = LinearEasing))
+        if (parts != null && badge != null) ms.animateTo(OPENING_MS.toFloat(), tween(OPENING_MS, easing = LinearEasing))
         opening.end()
     }
     LaunchedEffect(opening.phase) {
@@ -93,31 +100,30 @@ private fun OpeningLogo(opening: Opening) {
         opening.phase = Opening.Phase.GONE
     }
     Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
-        drawRect(Brush.linearGradient(0f to Color(0xFF4B3A8C), 1f to Color(0xFF120C26), end = Offset(size.width, size.height)))
-        parts?.let { drawOpening(it, openingFrame(ms.value)) }
+        drawRect(Brush.radialGradient(0f to Color(0xFF0F4A50), .55f to Color(0xFF081C20), 1f to Color(0xFF030809), radius = size.width * .6f))
+        if (parts != null && badge != null) drawOpening(badge, parts, openingFrame(ms.value))
     }
 }
 
-// The wordmark's own units: art/logo.svg's viewBox.
-internal const val LOGO_W = 1333f
+// The wordmark's own units: art/logo_name.svg's viewBox. The badge fills the square at its left.
+internal const val LOGO_W = 1387f
 internal const val LOGO_H = 200f
-/** Where the name comes out from: just right of the ghost. */
-private const val NAME_LEFT = 140f
-/** The foot of the aerial, on the ghost's head. */
-private val AERIAL_FOOT = Offset(65f, 54f)
 
-/** One wordmark unit in pixels: the logo is 40% of the screen's width. */
-internal fun openingUnit(size: Size) = size.width * .4f / LOGO_W
+/** One wordmark unit in pixels: the logo is 46% of the screen's width. */
+internal fun openingUnit(size: Size) = size.width * .46f / LOGO_W
 
-/** The ghost floats up into view, its aerial pops up, then the name comes out from behind it. */
-internal fun DrawScope.drawOpening(parts: List<Pair<Path, Brush>>, f: OpeningFrame) {
+/** The badge fades up with a flare of ghost light, then the name comes out from behind it. */
+internal fun DrawScope.drawOpening(badge: ImageBitmap, parts: List<Pair<Path, Brush>>, f: OpeningFrame) {
     val u = openingUnit(size)
-    fun draw(i: Int, alpha: Float) = drawPath(parts[i].first, parts[i].second, alpha = alpha)
+    val centre = Offset(LOGO_H / 2, LOGO_H / 2)
     withTransform({ translate((size.width - LOGO_W * u) / 2, (size.height - LOGO_H * u) / 2); scale(u, u, Offset.Zero) }) {
-        withTransform({ translate(0f, (1 - f.ghost) * 160f) }) { draw(0, f.ghost) }
-        if (f.aerial > 0f) withTransform({ scale(f.aerial, f.aerial, AERIAL_FOOT) }) { draw(1, f.aerial) }
-        if (f.name > 0f) clipRect(left = NAME_LEFT, top = -LOGO_H, right = LOGO_W + LOGO_H, bottom = LOGO_H * 2) {
-            withTransform({ translate((f.name - 1) * 300f, 0f) }) { draw(2, f.name); draw(3, f.name) }
+        if (f.name > 0f) clipRect(left = centre.x, top = -LOGO_H, right = LOGO_W + LOGO_H, bottom = LOGO_H * 2) {
+            withTransform({ translate((f.name - 1) * 260f, 0f) }) { parts.forEach { (p, b) -> drawPath(p, b, alpha = f.name) } }
+        }
+        if (f.glow > 0f) drawCircle(Brush.radialGradient(listOf(Color(0xFF5FF0EA), Color.Transparent), centre, LOGO_H * 1.3f), LOGO_H * 1.3f, centre, alpha = f.glow * .5f)
+        val s = .7f + .3f * f.badge
+        if (f.badge > 0f) withTransform({ scale(s, s, centre) }) {
+            drawImage(badge, dstSize = IntSize(LOGO_H.toInt(), LOGO_H.toInt()), alpha = f.badge, filterQuality = FilterQuality.Medium)
         }
     }
 }

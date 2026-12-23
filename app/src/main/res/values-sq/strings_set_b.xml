@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Dërgo regjistrat</string>
     <string name="set_b_send_logs_expl">Dërgoni regjistrin e aplikacionit te mbështetja nga telefoni</string>
     <string name="set_b_qr_log">Kodi QR për skedarin e regjistrit</string>
-    <string name="set_b_log_ready">%1$s\n\nSkanojeni me telefon në të njëjtin Wi-Fi, pastaj dërgojeni skedarin me email te %2$s</string>
     <string name="set_b_log_no_net">Nuk u gjet adresë Wi-Fi ose Ethernet. Lidheni TV me rrjetin e shtëpisë dhe provoni përsëri</string>
     <string name="set_b_log_preparing">Po përgatitet regjistri...</string>
     <string name="set_b_enter_full_url">Shkruani një URL të plotë, p.sh. http://example.com:8080</string>

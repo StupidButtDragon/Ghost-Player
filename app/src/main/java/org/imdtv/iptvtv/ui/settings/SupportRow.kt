@@ -227,7 +227,7 @@ fun SendLogsPage(extraSecrets: List<String> = emptyList(), onClose: () -> Unit) 
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).padding(12.dp).size(200.dp))
         }
         Text(when {
-            img != null -> stringResource(R.string.set_b_log_ready, server?.url ?: "", CONTACT_EMAIL)
+            img != null -> stringResource(R.string.about_log_ready, server?.url ?: "")
             failed -> stringResource(R.string.set_b_log_no_net)
             else -> stringResource(R.string.set_b_log_preparing)
         }, fontSize = 15.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))

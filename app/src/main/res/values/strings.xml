@@ -7,4 +7,6 @@
     <string name="about_version_expl" translatable="false">Ghost Cable TV for Android TV</string>
     <string name="about_based_on" translatable="false">Based on IMD TV</string>
     <string name="about_based_on_expl" translatable="false">Copyright © 2026 Jonathan Whittall, GPL-3.0</string>
+    <string name="about_log_ready" translatable="false">%1$s\n\nScan with your phone on the same Wi-Fi to save the log</string>
+    <string name="set_a_colour_blue" translatable="false">Blue</string>
 </resources>

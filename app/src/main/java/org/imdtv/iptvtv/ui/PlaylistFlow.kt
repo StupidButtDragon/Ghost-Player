@@ -101,7 +101,7 @@ data class LoadState(val steps: List<LoadStep>) {
 private val EDGE = PaddingValues(horizontal = 48.dp, vertical = 28.dp)
 
 /** What a heading leaves free on its right for [SetupLogo]. */
-internal val LOGO_ROOM = 112.dp
+internal val LOGO_ROOM = 124.dp
 
 /** Where Settings has it. */
 @Composable
@@ -115,6 +115,11 @@ internal fun Heading(title: String, text: String) {
     }
 }
 
+/** The app's ghost watching TV: for screens with room to spare. */
+@Composable
+internal fun GhostScene(modifier: Modifier) = androidx.compose.foundation.Image(
+    androidx.compose.ui.res.painterResource(R.drawable.ghost_watching_tv), contentDescription = null, modifier = modifier)
+
 /** First run: the phone's QR code, or on with the remote; or a backup (#37), or another box, instead. */
 @Composable
 fun WelcomeScreen(phoneForm: @Composable (Modifier) -> Unit, onRemote: () -> Unit, onRestore: () -> Unit, onFollow: () -> Unit) {
@@ -122,7 +127,7 @@ fun WelcomeScreen(phoneForm: @Composable (Modifier) -> Unit, onRemote: () -> Uni
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
     Row(Modifier.fillMaxSize().padding(horizontal = 72.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(56.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            AppLogo(Modifier.height(56.dp))
+            GhostScene(Modifier.height(170.dp))
             Text(stringResource(R.string.pl_welcome), style = MaterialTheme.typography.headlineLarge, color = Color.White)
             Text(stringResource(R.string.pl_welcome_expl), fontSize = 16.sp, color = LocalTheme.current.colors.muted)
             Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -153,6 +158,7 @@ fun LoadingScreen(state: FormState, onLeave: () -> Unit) {
         MenuItem(stringResource(R.string.pl_yes_cancel), Modifier) { asking = false; onLeave() }
     }
     val now by produceState(System.currentTimeMillis()) { while (true) { delay(500); value = System.currentTimeMillis() } }
+    Box(Modifier.fillMaxSize()) { GhostScene(Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 40.dp).width(340.dp)) }
     Column(Modifier.fillMaxSize().padding(EDGE).padding(top = 36.dp)) {
         val finding = state.result != null // the playlist is added
         Heading(when {

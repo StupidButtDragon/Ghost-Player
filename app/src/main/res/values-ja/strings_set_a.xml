@@ -29,7 +29,7 @@
     <string name="set_a_page_subtitles_expl">映画・シリーズとライブTV</string>
     <string name="set_a_page_date_time">日付と時刻</string>
     <string name="set_a_page_date_time_expl">画面上部とプレーヤーに表示する時計と日付</string>
-    <string name="set_a_theme_celestial_glass">Celestial Glass</string>
+    <string name="set_a_theme_celestial_glass">Ghost Glass</string>
     <string name="set_a_theme_celestial_plus">Celestial +</string>
     <string name="set_a_theme_celestial_retro">Celestial Retro</string>
     <string name="set_a_theme_liquid_glass">Liquid Glass</string>
@@ -98,8 +98,8 @@
     <string name="set_a_title_size">文字サイズ</string>
     <string name="set_a_multi_line">複数行の名前</string>
     <string name="set_a_wide_names">チャンネル名を広く表示</string>
-    <string name="set_a_wide_names_expl">番組表のチャンネル名の幅を2倍にし、番組の幅を狭めます。Celestial GlassとLiquid Glassでは、上部のロゴの横にもチャンネル名を表示します</string>
-    <string name="set_a_multi_line_expl">番組表のチャンネル名と番組名を2行まで折り返して表示します。Celestial GlassとLiquid Glassでは行の高さが必要なため、番組表を5チャンネル (Celestial Glassでは6チャンネル) にしてください</string>
+    <string name="set_a_wide_names_expl">番組表のチャンネル名の幅を2倍にし、番組の幅を狭めます。Ghost GlassとLiquid Glassでは、上部のロゴの横にもチャンネル名を表示します</string>
+    <string name="set_a_multi_line_expl">番組表のチャンネル名と番組名を2行まで折り返して表示します。Ghost GlassとLiquid Glassでは行の高さが必要なため、番組表を5チャンネル (Ghost Glassでは6チャンネル) にしてください</string>
     <string name="set_a_reset_appearance">外観をリセット</string>
     <string name="set_a_reset_appearance_confirm">もう一度OKを押すと、外観の設定がすべて標準に戻ります</string>
     <string name="set_a_reset_appearance_expl">テーマ、色、番組表のレイアウト、時計を標準に戻します</string>

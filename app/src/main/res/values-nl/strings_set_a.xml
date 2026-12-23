@@ -28,7 +28,7 @@
     <string name="set_a_page_subtitles_expl">Films &amp; series en live tv</string>
     <string name="set_a_page_date_time">Datum en tijd</string>
     <string name="set_a_page_date_time_expl">De klok en datum bovenaan het scherm en in de speler</string>
-    <string name="set_a_theme_celestial_glass">Celestial Glass</string>
+    <string name="set_a_theme_celestial_glass">Ghost Glass</string>
     <string name="set_a_theme_celestial_plus">Celestial +</string>
     <string name="set_a_theme_celestial_retro">Celestial Retro</string>
     <string name="set_a_theme_liquid_glass">Liquid Glass</string>
@@ -95,9 +95,9 @@
     <string name="set_a_vod_rows_1">1 rij</string>
     <string name="set_a_title_size">Tekstgrootte</string>
     <string name="set_a_multi_line">Namen over meerdere regels</string>
-    <string name="set_a_multi_line_expl">Laat zendernamen en programmatitels in de gids over 2 regels lopen. In Celestial Glass en Liquid Glass vraagt dit hogere rijen: 5 zenders in de gids (of 6 in Celestial Glass)</string>
+    <string name="set_a_multi_line_expl">Laat zendernamen en programmatitels in de gids over 2 regels lopen. In Ghost Glass en Liquid Glass vraagt dit hogere rijen: 5 zenders in de gids (of 6 in Ghost Glass)</string>
     <string name="set_a_wide_names">Breedte zendernamen</string>
-    <string name="set_a_wide_names_expl">Hoeveel ruimte de gids zendernamen geeft; de rest is voor de programma\'s. Bij Groot en Extra groot tonen Celestial Glass en Liquid Glass de zendernaam bovenaan ook naast het logo</string>
+    <string name="set_a_wide_names_expl">Hoeveel ruimte de gids zendernamen geeft; de rest is voor de programma\'s. Bij Groot en Extra groot tonen Ghost Glass en Liquid Glass de zendernaam bovenaan ook naast het logo</string>
     <string name="set_a_reset_appearance">Weergave resetten</string>
     <string name="set_a_reset_appearance_confirm">Druk nogmaals op OK om alle weergave-instellingen terug te zetten naar standaard</string>
     <string name="set_a_reset_appearance_expl">Thema, kleuren, gidsindeling en klok terug naar standaard</string>

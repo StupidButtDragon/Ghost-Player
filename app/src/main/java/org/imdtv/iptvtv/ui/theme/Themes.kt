@@ -87,12 +87,12 @@ private fun friend(t: ThemeColors, d: Color, m: Color, l: Color): ThemeColors {
 }
 
 private fun baseColors(id: ThemeId): ThemeColors = when (id) {
-    // Spec §6A.3: the old blue ~10% darker.
+    // Ghost Cable's look, from the badge: dark gunmetal, spectral teal light.
     ThemeId.CELESTIAL_GLASS -> ThemeColors(
-        bg = listOf(Color(0xFF0A1753), Color(0xFF1A39A6), Color(0xFF3459CA)),
-        panel = Color(0xF0071040), cell = Color(0x8C3F63CF), cellDim = Color(0x59365ABD),
-        focus = Color(0xFFEEF3FF), onFocus = Color(0xFF0A1753), accent = Color(0xFFE5A00D),
-        text = Color.White, muted = Color(0x9EFFFFFF), vodBg = Color(0xFF0A1440), vodCard = Color(0xFF16245E),
+        bg = listOf(Color(0xFF040A0C), Color(0xFF0A2228), Color(0xFF12454C)),
+        panel = Color(0xF0050C0E), cell = Color(0x8C1F5058), cellDim = Color(0x59173F46),
+        focus = Color(0xFF7FF5EF), onFocus = Color(0xFF040A0C), accent = Color(0xFF3FE6DF),
+        text = Color(0xFFF0FFFE), muted = Color(0xA8D5F2F0), vodBg = Color(0xFF050E11), vodCard = Color(0xFF0E2A30),
     )
     // Spec §6A.4: light top band, dark grid panel (also the selected tab), yellow focus.
     ThemeId.CELESTIAL_PLUS -> ThemeColors(
@@ -129,12 +129,12 @@ private fun baseColors(id: ThemeId): ThemeColors = when (id) {
         focus = Color(0xFFFFFF00), onFocus = Color.Black, accent = Color(0xFF00FFFF),
         text = Color.White, muted = Color(0xFF00FFFF), vodBg = Color.Black, vodCard = Color(0xFF0000AA),
     )
-    // TV Friend: Celestial Glass's blue as a flat page, lighter rows, Celestial's pale focus with navy text.
+    // TV Friend: Ghost Glass's colours as a flat page with lighter rows.
     ThemeId.TV_FRIEND -> friend(ThemeColors(
         bg = emptyList(), panel = Color.Unspecified, cell = Color.Unspecified, cellDim = Color.Unspecified,
-        focus = Color(0xFFEEF3FF), onFocus = Color.Unspecified, accent = Color(0xFF8FA2FF),
-        text = Color.White, muted = Color(0xFFB4B9D9), vodBg = Color.Unspecified, vodCard = Color.Unspecified,
-    ), Color(0xFF0A1753), Color(0xFF1A39A6), Color(0xFF3459CA))
+        focus = Color(0xFF7FF5EF), onFocus = Color.Unspecified, accent = Color(0xFF3FE6DF),
+        text = Color(0xFFF0FFFE), muted = Color(0xFFA9C6C8), vodBg = Color.Unspecified, vodCard = Color.Unspecified,
+    ), Color(0xFF040A0C), Color(0xFF0A2228), Color(0xFF12454C))
     // Celestial Q (Sky Q look): bright royal blue, a darker left column (panel), white focus with blue text.
     ThemeId.CELESTIAL_Q -> ThemeColors(
         bg = listOf(Color(0xFF1A63D6), Color(0xFF0C3FA8)),

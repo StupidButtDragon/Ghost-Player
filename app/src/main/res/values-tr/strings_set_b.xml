@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Günlükleri gönder</string>
     <string name="set_b_send_logs_expl">Bu uygulamanın günlüğünü telefonunuzdan destek ekibine gönderin</string>
     <string name="set_b_qr_log">Günlük dosyası için QR kodu</string>
-    <string name="set_b_log_ready">%1$s\n\nAynı Wi-Fi ağındaki telefonunuzla tarayın, sonra dosyayı %2$s adresine e-postayla gönderin</string>
     <string name="set_b_log_no_net">Wi-Fi veya Ethernet adresi bulunamadı. TV\'yi ev ağınıza bağlayıp yeniden deneyin</string>
     <string name="set_b_log_preparing">Günlük hazırlanıyor...</string>
     <string name="set_b_enter_full_url">Tam bir URL girin, örn. http://example.com:8080</string>

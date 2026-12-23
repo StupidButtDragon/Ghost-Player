@@ -29,7 +29,7 @@
     <string name="set_a_page_subtitles_expl">Movies &amp; series and live TV</string>
     <string name="set_a_page_date_time">Date and Time</string>
     <string name="set_a_page_date_time_expl">The clock and date at the top of the screen, and in the player</string>
-    <string name="set_a_theme_celestial_glass">Celestial Glass</string>
+    <string name="set_a_theme_celestial_glass">Ghost Glass</string>
     <string name="set_a_theme_celestial_plus">Celestial +</string>
     <string name="set_a_theme_celestial_retro">Celestial Retro</string>
     <string name="set_a_theme_liquid_glass">Liquid Glass</string>
@@ -98,8 +98,8 @@
     <string name="set_a_title_size">Text Sizing</string>
     <string name="set_a_multi_line">Multi-Line Names</string>
     <string name="set_a_wide_names">Channel Name Width</string>
-    <string name="set_a_wide_names_expl">How much room the guide gives channel names; the programmes get the rest. Large and X-Large also show the channel name beside its logo at the top in Celestial Glass and Liquid Glass</string>
-    <string name="set_a_multi_line_expl">Let channel names and programme titles wrap onto 2 lines in the guide. In Celestial Glass and Liquid Glass this needs taller rows: 5 channels in the guide (or 6 in Celestial Glass)</string>
+    <string name="set_a_wide_names_expl">How much room the guide gives channel names; the programmes get the rest. Large and X-Large also show the channel name beside its logo at the top in Ghost Glass and Liquid Glass</string>
+    <string name="set_a_multi_line_expl">Let channel names and programme titles wrap onto 2 lines in the guide. In Ghost Glass and Liquid Glass this needs taller rows: 5 channels in the guide (or 6 in Ghost Glass)</string>
     <string name="set_a_reset_appearance">Reset Appearance</string>
     <string name="set_a_reset_appearance_confirm">Press OK again to put every Appearance setting back to its default</string>
     <string name="set_a_reset_appearance_expl">Theme, colours, guide layout and clock back to their defaults</string>

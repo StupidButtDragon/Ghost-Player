@@ -28,7 +28,7 @@
     <string name="set_a_page_subtitles_expl">Films &amp; séries et TV en direct</string>
     <string name="set_a_page_date_time">Date et heure</string>
     <string name="set_a_page_date_time_expl">L\'horloge et la date en haut de l\'écran, et dans le lecteur</string>
-    <string name="set_a_theme_celestial_glass">Celestial Glass</string>
+    <string name="set_a_theme_celestial_glass">Ghost Glass</string>
     <string name="set_a_theme_celestial_plus">Celestial +</string>
     <string name="set_a_theme_celestial_retro">Celestial Retro</string>
     <string name="set_a_theme_liquid_glass">Liquid Glass</string>
@@ -95,9 +95,9 @@
     <string name="set_a_vod_rows_1">1 ligne</string>
     <string name="set_a_title_size">Taille du texte</string>
     <string name="set_a_multi_line">Noms sur plusieurs lignes</string>
-    <string name="set_a_multi_line_expl">Permet aux noms de chaînes et aux titres de programmes de passer sur 2 lignes dans le guide. Dans Celestial Glass et Liquid Glass, cela demande des lignes plus hautes : 5 chaînes dans le guide (ou 6 dans Celestial Glass)</string>
+    <string name="set_a_multi_line_expl">Permet aux noms de chaînes et aux titres de programmes de passer sur 2 lignes dans le guide. Dans Ghost Glass et Liquid Glass, cela demande des lignes plus hautes : 5 chaînes dans le guide (ou 6 dans Ghost Glass)</string>
     <string name="set_a_wide_names">Largeur des noms de chaînes</string>
-    <string name="set_a_wide_names_expl">La place que le guide donne aux noms de chaînes ; le reste va aux programmes. En Grand et Très grand, Celestial Glass et Liquid Glass affichent aussi le nom de la chaîne à côté de son logo en haut</string>
+    <string name="set_a_wide_names_expl">La place que le guide donne aux noms de chaînes ; le reste va aux programmes. En Grand et Très grand, Ghost Glass et Liquid Glass affichent aussi le nom de la chaîne à côté de son logo en haut</string>
     <string name="set_a_reset_appearance">Réinitialiser l\'apparence</string>
     <string name="set_a_reset_appearance_confirm">Appuyez de nouveau sur OK pour remettre tous les réglages d\'apparence par défaut</string>
     <string name="set_a_reset_appearance_expl">Thème, couleurs, disposition du guide et horloge par défaut</string>

@@ -1,4 +1,4 @@
-<p align="center"><img src="art/launcher.svg" width="96" alt=""></p>
+<p align="center"><img src="art/ghost_watching_tv.svg" width="420" alt="The ghost watching TV"></p>
 <h1 align="center">Ghost Cable TV</h1>
 
 An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: the app contains no channels.
@@ -6,7 +6,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml` or `.xml.gz`, matched to channels automatically
 - **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, search, parental locks
-- **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes, 14 languages
+- **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes (Ghost Glass is the default), 14 languages
 
 Android 7.1 or newer. It is made for a TV remote; on a phone it runs in landscape with touch.
 
@@ -51,7 +51,7 @@ Never commit the key. Raise `versionCode` and `versionName` in `app/build.gradle
 
 ## Changing the look
 
-`python3 art/make_logo.py && sh art/render.sh` redraws the logo, icons and TV banner. The name is `app_name` in
+`python3 art/make_logo.py && python3 art/make_scene.py && sh art/render.sh` redraws the logo, icons and TV banner from `art/badge.png`. The name is `app_name` in
 `app/src/main/res/values/strings.xml`.
 
 ## Credit and licence

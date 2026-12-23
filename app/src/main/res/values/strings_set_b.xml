@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Send Logs</string>
     <string name="set_b_send_logs_expl">Send this app\'s log to support from your phone</string>
     <string name="set_b_qr_log">QR Code for the Log File</string>
-    <string name="set_b_log_ready">%1$s\n\nScan with your phone on the same Wi-Fi, then email the file to %2$s</string>
     <string name="set_b_log_no_net">No Wi-Fi or Ethernet address found. Connect the TV to your home network and try again</string>
     <string name="set_b_log_preparing">Preparing the log...</string>
     <string name="set_b_enter_full_url">Enter a full URL, e.g. http://example.com:8080</string>

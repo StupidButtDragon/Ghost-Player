@@ -46,7 +46,7 @@ class ThemesTest {
     @Test fun lightIsUnchanged() {
         assertEquals(colorsOf(ThemeId.CELESTIAL_GLASS), colorsOf(ThemeId.CELESTIAL_GLASS, ThemeColour.DEFAULT, dark = false))
         ThemeId.entries.forEach { id -> ThemeColour.entries.forEach { c -> assertEquals("$id $c", colorsOf(id, c), colorsOf(id, c, false)) } }
-        assertEquals(androidx.compose.ui.graphics.Color(0xFF0A1753), colorsOf(ThemeId.CELESTIAL_GLASS).bg[0])
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF040A0C), colorsOf(ThemeId.CELESTIAL_GLASS).bg[0])
     }
 
     @Test fun darkIgnoredByOtherThemes() = listOf(ThemeId.CELESTIAL_PLUS, ThemeId.CELESTIAL_RETRO, ThemeId.XCUBE_180, ThemeId.TELETEXT)

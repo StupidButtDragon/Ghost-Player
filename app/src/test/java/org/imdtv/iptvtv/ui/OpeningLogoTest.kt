@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
@@ -30,18 +31,20 @@ class OpeningLogoTest {
 
     private val parts by lazy { logoParts(rule.activity.resources) }
 
+    private val badge by lazy { ImageBitmap.imageResource(rule.activity.resources, org.imdtv.iptvtv.R.drawable.badge) }
+
     private fun frame(draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit): android.graphics.Bitmap {
         val image = ImageBitmap(960, 540)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(960f, 540f)) { drawRect(Color(0xFF1A39A6)); draw() }
         return image.asAndroidBitmap()
     }
-    private fun frame(ms: Float) = frame { drawOpening(parts, openingFrame(ms)) }
+    private fun frame(ms: Float) = frame { drawOpening(badge, parts, openingFrame(ms)) }
 
     @Test fun endsOnTheLogoAtRest() {
         val f = openingFrame(OPENING_MS.toFloat())
-        assertEquals(OpeningFrame(1f, 1f, 1f), f)
+        assertEquals(OpeningFrame(1f, 0f, 1f), f)
         assertEquals(f, openingFrame(9_999f))
-        assertEquals(4, parts.size)
+        assertEquals(2, parts.size)
     }
 
     @Test fun nothingShowsAtTheStart() {
@@ -53,7 +56,8 @@ class OpeningLogoTest {
     @Test fun landsOnTheStillLogo() {
         val u = openingUnit(Size(960f, 540f))
         val still = frame { withTransform({ translate((960 - LOGO_W * u) / 2, (540 - LOGO_H * u) / 2); scale(u, u, androidx.compose.ui.geometry.Offset.Zero) }) {
-            parts.forEach { (p, b) -> drawPath(p, b) } } }
+            parts.forEach { (p, b) -> drawPath(p, b) }
+            drawImage(badge, dstSize = androidx.compose.ui.unit.IntSize(200, 200), filterQuality = androidx.compose.ui.graphics.FilterQuality.Medium) } }
         val end = frame(OPENING_MS.toFloat())
         var off = 0
         for (x in 0 until 960) for (y in 0 until 540) if (end.getPixel(x, y) != still.getPixel(x, y)) off++

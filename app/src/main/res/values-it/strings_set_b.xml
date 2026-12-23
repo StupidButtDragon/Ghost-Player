@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Invia log</string>
     <string name="set_b_send_logs_expl">Invia dal telefono il log di questa app all\'assistenza</string>
     <string name="set_b_qr_log">Codice QR per il file di log</string>
-    <string name="set_b_log_ready">%1$s\n\nInquadra con il telefono sulla stessa rete Wi-Fi, poi invia il file per e-mail a %2$s</string>
     <string name="set_b_log_no_net">Nessun indirizzo Wi-Fi o Ethernet trovato. Collega la TV alla rete di casa e riprova</string>
     <string name="set_b_log_preparing">Preparazione del log...</string>
     <string name="set_b_enter_full_url">Inserisci un URL completo, ad es. http://example.com:8080</string>

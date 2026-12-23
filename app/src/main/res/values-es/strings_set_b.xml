@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Enviar registros</string>
     <string name="set_b_send_logs_expl">Envía el registro de esta aplicación al soporte desde tu teléfono</string>
     <string name="set_b_qr_log">Código QR del archivo de registro</string>
-    <string name="set_b_log_ready">%1$s\n\nEscanea con tu teléfono en la misma red Wi-Fi y envía el archivo por correo a %2$s</string>
     <string name="set_b_log_no_net">No se encontró dirección Wi-Fi ni Ethernet. Conecta la TV a tu red doméstica e inténtalo de nuevo</string>
     <string name="set_b_log_preparing">Preparando el registro...</string>
     <string name="set_b_enter_full_url">Introduce una URL completa, p. ej. http://example.com:8080</string>

@@ -223,7 +223,6 @@
     <string name="set_b_send_logs">Envoyer les journaux</string>
     <string name="set_b_send_logs_expl">Envoyer le journal de l\'application au support depuis votre téléphone</string>
     <string name="set_b_qr_log">QR code du fichier journal</string>
-    <string name="set_b_log_ready">%1$s\n\nScannez avec votre téléphone sur le même Wi-Fi, puis envoyez le fichier par e-mail à %2$s</string>
     <string name="set_b_log_no_net">Aucune adresse Wi-Fi ou Ethernet trouvée. Connectez la TV à votre réseau domestique et réessayez</string>
     <string name="set_b_log_preparing">Préparation du journal...</string>
     <string name="set_b_enter_full_url">Saisissez une URL complète, p. ex. http://example.com:8080</string>

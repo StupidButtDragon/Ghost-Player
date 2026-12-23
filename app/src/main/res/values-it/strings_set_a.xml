@@ -28,7 +28,7 @@
     <string name="set_a_page_subtitles_expl">Film &amp; serie e TV live</string>
     <string name="set_a_page_date_time">Data e ora</string>
     <string name="set_a_page_date_time_expl">L\'orologio e la data in alto sullo schermo e nel player</string>
-    <string name="set_a_theme_celestial_glass">Celestial Glass</string>
+    <string name="set_a_theme_celestial_glass">Ghost Glass</string>
     <string name="set_a_theme_celestial_plus">Celestial +</string>
     <string name="set_a_theme_celestial_retro">Celestial Retro</string>
     <string name="set_a_theme_liquid_glass">Liquid Glass</string>
@@ -95,9 +95,9 @@
     <string name="set_a_vod_rows_1">1 riga</string>
     <string name="set_a_title_size">Dimensione del testo</string>
     <string name="set_a_multi_line">Nomi su più righe</string>
-    <string name="set_a_multi_line_expl">Permette ai nomi dei canali e ai titoli dei programmi di andare su 2 righe nella guida. In Celestial Glass e Liquid Glass servono righe più alte: 5 canali nella guida (o 6 in Celestial Glass)</string>
+    <string name="set_a_multi_line_expl">Permette ai nomi dei canali e ai titoli dei programmi di andare su 2 righe nella guida. In Ghost Glass e Liquid Glass servono righe più alte: 5 canali nella guida (o 6 in Ghost Glass)</string>
     <string name="set_a_wide_names">Larghezza nomi dei canali</string>
-    <string name="set_a_wide_names_expl">Quanto spazio la guida dà ai nomi dei canali; il resto va ai programmi. Con Grande ed Extra grande, Celestial Glass e Liquid Glass mostrano anche il nome del canale accanto al logo in alto</string>
+    <string name="set_a_wide_names_expl">Quanto spazio la guida dà ai nomi dei canali; il resto va ai programmi. Con Grande ed Extra grande, Ghost Glass e Liquid Glass mostrano anche il nome del canale accanto al logo in alto</string>
     <string name="set_a_reset_appearance">Ripristina aspetto</string>
     <string name="set_a_reset_appearance_confirm">Premi di nuovo OK per riportare ogni impostazione dell\'aspetto al valore predefinito</string>
     <string name="set_a_reset_appearance_expl">Tema, colori, layout della guida e orologio ai valori predefiniti</string>
