@@ -2,6 +2,9 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.0.3
+- The add playlist screen shows where to find playlists and services: GhostCable.vip
+
 ## 1.0.2
 - Updates are found in files named with their version number
 

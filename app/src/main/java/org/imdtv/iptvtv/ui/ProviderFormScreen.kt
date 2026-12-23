@@ -235,6 +235,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
             Column(Modifier.width(240.dp).padding(top = 56.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 phoneForm(Modifier.fillMaxWidth())
+                if (editing == null) ServicesHint()
             }
         }
     }

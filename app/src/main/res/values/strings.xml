@@ -8,5 +8,7 @@
     <string name="about_based_on" translatable="false">Based on IMD TV</string>
     <string name="about_based_on_expl" translatable="false">Copyright © 2026 Jonathan Whittall, GPL-3.0</string>
     <string name="about_log_ready" translatable="false">%1$s\n\nScan with your phone on the same Wi-Fi to save the log</string>
+    <string name="pl_services" translatable="false">If you\'re looking for playlists and services, visit %1$s</string>
+    <string name="pl_services_site" translatable="false">GhostCable.vip</string>
     <string name="set_a_colour_blue" translatable="false">Blue</string>
 </resources>

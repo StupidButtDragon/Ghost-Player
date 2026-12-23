@@ -120,6 +120,19 @@ internal fun Heading(title: String, text: String) {
 internal fun GhostScene(modifier: Modifier) = androidx.compose.foundation.Image(
     androidx.compose.ui.res.painterResource(R.drawable.ghost_watching_tv), contentDescription = null, modifier = modifier)
 
+/** Where to get a playlist, for someone adding one without having it yet. */
+@Composable
+internal fun ServicesHint(modifier: Modifier = Modifier) {
+    val site = stringResource(R.string.pl_services_site)
+    val text = stringResource(R.string.pl_services, site)
+    val accent = LocalTheme.current.colors.accent
+    Text(androidx.compose.ui.text.buildAnnotatedString {
+        append(text)
+        val at = text.indexOf(site)
+        addStyle(androidx.compose.ui.text.SpanStyle(color = accent, fontWeight = FontWeight.Bold), at, at + site.length)
+    }, fontSize = 14.sp, color = Color.White, textAlign = TextAlign.Center, modifier = modifier)
+}
+
 /** First run: the phone's QR code, or on with the remote; or a backup (#37), or another box, instead. */
 @Composable
 fun WelcomeScreen(phoneForm: @Composable (Modifier) -> Unit, onRemote: () -> Unit, onRestore: () -> Unit, onFollow: () -> Unit) {
@@ -136,7 +149,10 @@ fun WelcomeScreen(phoneForm: @Composable (Modifier) -> Unit, onRemote: () -> Uni
                 PillButton(stringResource(R.string.pl_sync_follower), onClick = onFollow)
             }
         }
-        phoneForm(Modifier.width(280.dp))
+        Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            phoneForm(Modifier.fillMaxWidth())
+            ServicesHint()
+        }
     }
 }
 

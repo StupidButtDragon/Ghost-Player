@@ -53,6 +53,11 @@ class PlaylistFlowTest {
     private fun picks(country: String, base: Long) = PopularCountry(country, PopularKind.entries.flatMapIndexed { r, k -> (0 until 12).map { PopularPick(base + r * 100 + it, k, "$country $k $it", null) } })
     private val state = FormState(popular = listOf(picks("GB", 0), picks("DE", 10_000)))
 
+    @Test fun welcomeSaysWhereToGetPlaylists() {
+        show { WelcomeScreen({}, {}, {}, {}) }
+        rule.onNodeWithText("If you're looking for playlists and services, visit GhostCable.vip").assertIsDisplayed()
+    }
+
     @Test fun pickThenBackTwiceKeepsThePick() {
         var done: List<Long>? = null
         show { FavouritesScreen(state) { done = it } }
