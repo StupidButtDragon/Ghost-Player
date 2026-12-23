@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Calendar</string>
+    <string name="sports_on_now">Acum la TV</string>
+    <string name="sports_fixtures">Meciuri viitoare</string>
+    <string name="sports_results">Rezultate</string>
+    <string name="sports_team_games">%1$s: meciuri și rezultate</string>
+    <string name="sports_team_hint">Ține apăsat OK pe o echipă pentru meciuri și rezultate</string>
+    <string name="sports_team_none">Nimic momentan.</string>
+    <string name="sports_calendar_hint">Alege echipe sau competiții favorite pentru a umple calendarul.</string>
+    <string name="sports_on_now_none">Ghidul TV nu arată sport acum sau în următoarea jumătate de oră.</string>
+    <string name="sports_other">Alte sporturi</string>
+    <string name="sports_likely">Canale probabile</string>
+    <string name="sports_alerts">Alerte de scor</string>
+    <string name="sports_alerts_expl">Un rând pe ecran când începe meciul unei echipe favorite, când cineva marchează și la final. Poate apărea înaintea imaginii. Scorurile sunt preluate cât timp aplicația e deschisă</string>
+    <string name="sports_alert_started">A început</string>
+    <string name="sports_alert_score">Marchează %1$s!</string>
+</resources>

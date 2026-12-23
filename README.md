@@ -78,3 +78,5 @@ number. The version is shown in Settings › About.
 Ghost Cable TV is a modified version of [IMD TV](https://github.com/majorleeevil/imd-tv) by majorleeevil,
 Copyright (C) 2026 Jonathan Whittall. Licensed under [GPL-3.0](LICENSE); see [NOTICE](NOTICE). You may use, change and
 share it, even for money, but anyone you give the APK to must be able to get its source code under the same licence.
+
+Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts) come from [OwnTV](https://github.com/ahXN00/OwnTV) by ahXN00, also GPL-3.0.

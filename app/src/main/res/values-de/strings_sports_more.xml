@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Kalender</string>
+    <string name="sports_on_now">Läuft jetzt</string>
+    <string name="sports_fixtures">Spielplan</string>
+    <string name="sports_results">Ergebnisse</string>
+    <string name="sports_team_games">%1$s: Spielplan und Ergebnisse</string>
+    <string name="sports_team_hint">OK auf einem Team gedrückt halten für Spielplan und Ergebnisse</string>
+    <string name="sports_team_none">Zurzeit nichts.</string>
+    <string name="sports_calendar_hint">Wähle Lieblingsteams oder -wettbewerbe, um den Kalender zu füllen.</string>
+    <string name="sports_on_now_none">Laut TV-Guide läuft jetzt und in der nächsten halben Stunde kein Sport.</string>
+    <string name="sports_other">Anderer Sport</string>
+    <string name="sports_likely">Mögliche Sender</string>
+    <string name="sports_alerts">Tor-Alarm</string>
+    <string name="sports_alerts_expl">Eine Zeile auf dem Bildschirm, wenn das Spiel eines Lieblingsteams beginnt, jemand trifft, und am Ende. Sie kann vor dem Bild kommen. Ergebnisse werden dann abgerufen, solange die App offen ist</string>
+    <string name="sports_alert_started">Hat begonnen</string>
+    <string name="sports_alert_score">%1$s trifft!</string>
+</resources>

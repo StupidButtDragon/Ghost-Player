@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import org.imdtv.iptvtv.IptvApp
 import org.imdtv.iptvtv.data.db.ChannelEntity
 import org.imdtv.iptvtv.data.repo.GuideProgramme
@@ -34,10 +35,14 @@ import org.imdtv.iptvtv.data.sports.teamNames
 import org.imdtv.iptvtv.data.sports.gameMatch
 import java.time.LocalDate
 
-enum class SportsPage { GAMES, TEAMS, LEAGUES, STANDINGS, SETTINGS }
+enum class SportsPage { GAMES, CALENDAR, ON_NOW, TEAMS, LEAGUES, STANDINGS, SETTINGS, /** A single team: its fixtures and results, opened from a game, a table or the teams. */ TEAM }
 
 /** Change sport's first choice, as [AppSettings.sportsSport] keeps it (#68). */
 const val ALL_SPORTS = "all"
+
+/** [loading]: more is coming; [failed]: nothing answered. */
+data class CalendarMonth(val days: Map<LocalDate, List<Game>>, val loading: Boolean, val failed: Boolean)
+data class TeamPage(val league: League, val side: Side)
 
 /** Where a game is on: the channel and the programme that names both teams. */
 data class OnTv(val ch: ChannelEntity, val p: GuideProgramme) { fun liveAt(t: Long) = p.start <= t && t < p.stop }
@@ -115,6 +120,35 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
             next.firstOrNull { it.start - REMIND_BEFORE_GAME <= now }?.takeIf { dueGame.value == null }?.let { reminded += it.id; dueGame.value = it }
             val wait = next.firstOrNull { it.id !in reminded }?.let { it.start - REMIND_BEFORE_GAME - now } ?: (30 * 60_000L)
             delay(wait.coerceIn(30_000L, 30 * 60_000L))
+        }
+    }
+
+    /** SportsHub › Score alerts: what just happened in a followed team's game, one at a time. */
+    val alerts = kotlinx.coroutines.flow.MutableSharedFlow<org.imdtv.iptvtv.data.sports.ScoreAlert>(extraBufferCapacity = 8)
+
+    /** While the app is open with alerts on: followed teams' games once a minute while one is on, else at the next start or half-hourly. */
+    suspend fun watchScores() {
+        var seen = emptyMap<String, Game>()
+        while (true) {
+            val s = settings.value
+            val keys = s.sportsTeams.map { org.imdtv.iptvtv.data.sports.favouriteTeamKey(it) }.toSet()
+            val sports = Sport.entries.filter { sp -> keys.any { it.startsWith(sp.key + ":") } }
+            val now = System.currentTimeMillis()
+            // Only the leagues with a followed game on are asked again within ten minutes.
+            val busy = seen.values.filter { it.state == GameState.IN || it.state == GameState.PRE && it.start < now + 90_000 }.map { it.league }.toSet()
+            val leagues = dayLeagues(sports)
+            val got = if (keys.isEmpty()) null else runCatching { espn.day(leagues, LocalDate.now(), quiet = leagues.toSet() - busy) }.getOrNull()
+            // A game from before midnight is still followed after it.
+            val late = busy.filter { l -> got != null && seen.values.any { it.league == l && got.value.none { g -> g.id == it.id } } }
+            val more = if (late.isEmpty()) emptyList() else runCatching { espn.day(late, LocalDate.now().minusDays(1)) }.getOrNull()?.value.orEmpty()
+            val mine = (got?.value.orEmpty() + more).filter { g -> g.race == null && keys.any(g::has) }.associateBy { it.id }
+            if (got != null) {
+                for (g in mine.values) org.imdtv.iptvtv.data.sports.scoreAlerts(seen[g.id], g, s.spoilerFree).forEach { alerts.tryEmit(it) }
+                seen = mine + seen.filter { (id, g) -> id !in mine && g.state != GameState.POST && g.start > now - 12 * 3_600_000L }
+            }
+            val next = seen.values.filter { it.state == GameState.PRE && it.start > now }.minOfOrNull { it.start }
+            delay(when { seen.values.any { it.state == GameState.IN || it.state == GameState.PRE && it.start <= now } -> 60_000L
+                next != null -> (next - now + 20_000).coerceIn(30_000L, 30 * 60_000L); else -> 30 * 60_000L })
         }
     }
 
@@ -295,6 +329,18 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         return found
     }
 
+    /** Channels named for the game's competition ("EPL 3") or for a broadcaster ESPN lists: worth a try when the guide says nothing. */
+    suspend fun likely(g: Game, strip: List<String>): List<ChannelEntity> {
+        if (over(g)) return emptyList()
+        val pid = c.providerRepository.activeProviderId.first() ?: return emptyList()
+        val lang = org.imdtv.iptvtv.data.catalogue.tvLanguage(); val keep = settings.value.matchTvLanguage
+        suspend fun find(q: String) = searchOrEmpty { c.search.universal(pid, strip, q, cap = 200, vod = { emptyList() }).channels.items }
+        val named = org.imdtv.iptvtv.data.sports.competitionNames(g.league).flatMap { find(it) }.filter { org.imdtv.iptvtv.data.sports.namedFor(it.name, g.league) }
+        val casts = g.broadcasts.distinct().take(4).flatMap { b -> find(b).filter { org.imdtv.iptvtv.data.sports.broadcasterChannel(it.name, b) } }
+        return (named + casts).distinctBy { it.id }.filter { !ENDED_EVENT.containsMatchIn(it.name) && !isRadio(it.name) &&
+            (!keep || org.imdtv.iptvtv.data.catalogue.matchesLanguage(org.imdtv.iptvtv.data.catalogue.detectCountry(it.name), lang)) }.take(20)
+    }
+
     /** The favourite team's card focused: its game in the preview (playing if on now, else its score card). */
     fun focusHero(g: Game, strip: List<String>) {
         paneManual = false
@@ -349,6 +395,77 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
             })
         }
     }
+
+    // --- Calendar ---
+    val month = MutableStateFlow(java.time.YearMonth.now())
+    val calendarDay = MutableStateFlow(LocalDate.now())
+
+    /** What the calendar covers: the favourite teams' and followed leagues' games; following nothing, one sport's main leagues. */
+    fun calendarLeagues(sports: List<Sport>, s: AppSettings): List<League> = LEAGUES.filter { it.sport in sports && it.id in s.sportsLeagues }.ifEmpty {
+        if (sports.size != 1 || s.sportsTeams.any { it.startsWith(sports[0].key + ":") }) emptyList() else LEAGUES.filter { it.sport == sports[0] && !it.optIn && !it.cup }.take(2)
+    }.filter { org.imdtv.iptvtv.data.sports.hasMonth(it) }
+
+    /** A month's games by local day, each part given as it arrives. */
+    fun calendar(sports: List<Sport>, month: java.time.YearMonth, s: AppSettings): kotlinx.coroutines.flow.Flow<CalendarMonth> = kotlinx.coroutines.flow.channelFlow {
+        val zone = java.time.ZoneId.systemDefault()
+        val leagues = calendarLeagues(sports, s)
+        val teams = s.sportsTeams.filter { t -> sports.any { t.startsWith(it.key + ":") } }
+        val games = LinkedHashMap<String, Game>(); var left = leagues.size + teams.size; var answered = false
+        val lock = kotlinx.coroutines.sync.Mutex()
+        suspend fun add(list: List<Game>?) = lock.withLock {
+            left--; if (list != null) answered = true
+            // Midnight to the month's other side: a day's worth either way is asked for by its own month.
+            list.orEmpty().filter { java.time.YearMonth.from(java.time.Instant.ofEpochMilli(it.start).atZone(zone)) == month }.forEach { games.putIfAbsent(it.league.id + it.id, it) }
+            send(CalendarMonth(games.values.sortedBy { it.start }.groupBy { java.time.Instant.ofEpochMilli(it.start).atZone(zone).toLocalDate() }, left > 0, !answered && left == 0))
+        }
+        if (left == 0) send(CalendarMonth(emptyMap(), false, false))
+        teams.forEach { t -> launch { add(leagueOf(t)?.let { espn.teamGames(it, idOf(it, t)) }) } }
+        leagues.forEach { l -> launch { add(espn.month(l, month)) } }
+    }
+
+    // --- A team's page ---
+    val team = MutableStateFlow<TeamPage?>(null)
+    private var teamFrom = SportsPage.GAMES
+    fun openTeam(l: League, side: Side) { if (page.value != SportsPage.TEAM) teamFrom = page.value; lastFocusedGame = null; team.value = TeamPage(l, side); page.value = SportsPage.TEAM }
+    fun closeTeam() { page.value = teamFrom; team.value = null }
+    suspend fun teamGames(t: TeamPage): List<Game>? = runCatching { espn.teamGames(t.league, t.side.id) }.getOrNull()
+
+    /** The league a favourite team plays in: its key names only the sport, so the league that lists it (a followed one, else a main one). */
+    suspend fun leagueOf(fav: String): League? {
+        val sp = Sport.entries.find { fav.startsWith(it.key + ":") } ?: return null
+        val key = org.imdtv.iptvtv.data.sports.favouriteTeamKey(fav)
+        val all = LEAGUES.filter { it.sport == sp && org.imdtv.iptvtv.data.sports.hasTeams(it) }
+        all.find { it.ownIds && key.startsWith("${sp.key}:${it.slug}-") }?.let { return it }
+        // Football's schedule is asked for across all competitions: any league will do.
+        if (sp == Sport.FOOTBALL) return all.first()
+        val likely = all.filter { !it.ownIds && (it.id in settings.value.sportsLeagues || !it.optIn) }
+        if (likely.size < 2) return likely.firstOrNull()
+        return likely.firstOrNull { l -> teams(l)?.any { org.imdtv.iptvtv.data.sports.teamKey(l, it.id) == key && it.name == org.imdtv.iptvtv.data.sports.favouriteName(fav) } == true } ?: likely.first()
+    }
+    fun idOf(l: League, fav: String) = org.imdtv.iptvtv.data.sports.favouriteTeamKey(fav).substringAfter(':').let { if (l.ownIds) it.removePrefix(l.slug + "-") else it }
+    suspend fun openFavourite(fav: String) {
+        val l = leagueOf(fav) ?: return
+        val id = idOf(l, fav); val name = org.imdtv.iptvtv.data.sports.favouriteName(fav)
+        openTeam(l, teams(l)?.find { it.id == id } ?: Side(id, name, name, name.take(3).uppercase(), null, null))
+    }
+
+    // --- On now: sport on the user's channels, by the guide alone ---
+    val onNow = MutableStateFlow<List<org.imdtv.iptvtv.data.sports.GuideSport>?>(null)
+    suspend fun pollOnNow(strip: List<String>) {
+        while (true) {
+            val pid = c.providerRepository.activeProviderId.first()
+            val now = System.currentTimeMillis()
+            val lang = org.imdtv.iptvtv.data.catalogue.tvLanguage(); val keep = settings.value.matchTvLanguage
+            val hits = if (pid == null) emptyList() else searchOrEmpty { c.search.between(pid, strip, now, now + 30 * 60_000L) { n -> !isRadio(n) &&
+                (!keep || org.imdtv.iptvtv.data.catalogue.matchesLanguage(org.imdtv.iptvtv.data.catalogue.detectCountry(n), lang)) } }
+            onNow.value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                org.imdtv.iptvtv.data.sports.guideSports(hits.map { Triple(it.p.title, it.p.start..it.p.stop, org.imdtv.iptvtv.data.sports.OnChannel(it.ch.id, it.ch.name)) },
+                    java.util.Locale.getDefault().country in setOf("US", "CA"))
+            }
+            delay(5 * 60_000L)
+        }
+    }
+    suspend fun channel(id: Long): ChannelEntity? = c.db.channelDao().get(id)
 
     // --- Standings and team picker: fetched when their page opens. ---
     suspend fun standings(l: League): Fetched<List<Table>>? = runCatching { espn.standings(l) }.getOrNull()

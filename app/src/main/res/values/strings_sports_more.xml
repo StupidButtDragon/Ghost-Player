@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Calendar</string>
+    <string name="sports_on_now">On Now</string>
+    <string name="sports_fixtures">Fixtures</string>
+    <string name="sports_results">Results</string>
+    <string name="sports_team_games">%1$s: Fixtures and Results</string>
+    <string name="sports_team_hint">Hold OK on a team for its fixtures and results</string>
+    <string name="sports_team_none">Nothing here right now.</string>
+    <string name="sports_calendar_hint">Pick favourite teams or competitions to fill the calendar.</string>
+    <string name="sports_on_now_none">Your TV guide shows no sport on now or in the next half hour.</string>
+    <string name="sports_other">Other Sport</string>
+    <string name="sports_likely">Likely channels</string>
+    <string name="sports_alerts">Score Alerts</string>
+    <string name="sports_alerts_expl">A line on screen when a favourite team\'s game starts, someone scores, and at the end. It can come before your picture shows it. Scores are then fetched while the app is open</string>
+    <string name="sports_alert_started">Under way</string>
+    <string name="sports_alert_score">%1$s score!</string>
+</resources>

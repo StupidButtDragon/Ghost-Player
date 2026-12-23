@@ -507,6 +507,8 @@ class MainActivity : ComponentActivity() {
                     }
                     // #96: a followed team's game about to start; Watch as from the reminder above.
                     LaunchedEffect(settings.sportsReminders, settings.sportsTeams) { if (settings.sportsReminders) sportsVm.watchReminders() }
+                    LaunchedEffect(settings.sportsAlerts, settings.sportsTeams) { if (settings.sportsAlerts) sportsVm.watchScores() }
+                    org.imdtv.iptvtv.ui.sports.ScoreAlertBar(sportsVm, Modifier.align(Alignment.TopCenter).padding(top = 24.dp))
                     org.imdtv.iptvtv.ui.sports.GameReminderPrompt(sportsVm, live, onWatch = { ch ->
                         while (app.stack.value.last() is Screen.Player && app.back()) Unit
                         selectTab(Tab.LIVE); searchChannel(ch)

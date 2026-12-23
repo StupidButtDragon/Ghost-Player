@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Ημερολόγιο</string>
+    <string name="sports_on_now">Τώρα στην TV</string>
+    <string name="sports_fixtures">Πρόγραμμα</string>
+    <string name="sports_results">Αποτελέσματα</string>
+    <string name="sports_team_games">%1$s: πρόγραμμα και αποτελέσματα</string>
+    <string name="sports_team_hint">Κρατήστε πατημένο το OK σε μια ομάδα για πρόγραμμα και αποτελέσματα</string>
+    <string name="sports_team_none">Τίποτα προς το παρόν.</string>
+    <string name="sports_calendar_hint">Επιλέξτε αγαπημένες ομάδες ή διοργανώσεις για να γεμίσει το ημερολόγιο.</string>
+    <string name="sports_on_now_none">Ο οδηγός TV δεν δείχνει σπορ τώρα ή την επόμενη μισή ώρα.</string>
+    <string name="sports_other">Άλλα σπορ</string>
+    <string name="sports_likely">Πιθανά κανάλια</string>
+    <string name="sports_alerts">Ειδοποιήσεις σκορ</string>
+    <string name="sports_alerts_expl">Μια γραμμή στην οθόνη όταν αρχίζει αγώνας αγαπημένης ομάδας, όταν κάποιος σκοράρει και στο τέλος. Μπορεί να έρθει πριν από την εικόνα. Τα σκορ λαμβάνονται όσο η εφαρμογή είναι ανοιχτή</string>
+    <string name="sports_alert_started">Ξεκίνησε</string>
+    <string name="sports_alert_score">Σκοράρει: %1$s!</string>
+</resources>

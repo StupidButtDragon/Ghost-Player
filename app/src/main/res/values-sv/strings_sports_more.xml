@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Kalender</string>
+    <string name="sports_on_now">Pågår nu</string>
+    <string name="sports_fixtures">Kommande</string>
+    <string name="sports_results">Resultat</string>
+    <string name="sports_team_games">%1$s: matcher och resultat</string>
+    <string name="sports_team_hint">Håll OK på ett lag för matcher och resultat</string>
+    <string name="sports_team_none">Inget just nu.</string>
+    <string name="sports_calendar_hint">Välj favoritlag eller tävlingar för att fylla kalendern.</string>
+    <string name="sports_on_now_none">TV-guiden visar ingen sport nu eller den närmaste halvtimmen.</string>
+    <string name="sports_other">Annan sport</string>
+    <string name="sports_likely">Troliga kanaler</string>
+    <string name="sports_alerts">Målnotiser</string>
+    <string name="sports_alerts_expl">En rad på skärmen när ett favoritlags match börjar, när någon gör mål och när den är slut. Den kan komma före bilden. Resultat hämtas då så länge appen är öppen</string>
+    <string name="sports_alert_started">Har börjat</string>
+    <string name="sports_alert_score">%1$s gör mål!</string>
+</resources>

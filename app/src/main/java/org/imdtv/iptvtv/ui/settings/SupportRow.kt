@@ -53,6 +53,8 @@ import org.imdtv.iptvtv.ui.MenuItem
 
 /** The app this one is built on. Its GPL licence asks for its notices to stay, so keep this row. */
 const val UPSTREAM_LABEL = "github.com/majorleeevil/imd-tv"
+/** Parts of SportsHub come from here (see NOTICE): keep this row too. */
+const val OWNTV_LABEL = "github.com/ahXN00/OwnTV"
 
 /** Settings › About: version, source, licence, credit and logs. */
 @Composable
@@ -65,6 +67,7 @@ fun AboutRows(first: Modifier) {
     }
     SettingRow(stringResource(R.string.set_b_licence), stringResource(R.string.set_b_licence_expl), "GPL-3.0") {}
     QrRow(stringResource(R.string.about_based_on), stringResource(R.string.about_based_on_expl), UPSTREAM_LABEL, UPSTREAM_LABEL)
+    QrRow(stringResource(R.string.live_tab_sports), stringResource(R.string.about_based_on) + ": OwnTV (GPL-3.0)", OWNTV_LABEL, OWNTV_LABEL)
     SendLogsRow()
 }
 

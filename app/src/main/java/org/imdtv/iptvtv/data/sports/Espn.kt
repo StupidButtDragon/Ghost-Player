@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -136,10 +137,10 @@ val LEAGUES = listOf(
     League(Sport.LACROSSE, "womens-college-lacrosse", "Women's College Lacrosse", table = false, optIn = true),
     League(Sport.GOLF, "pga", "PGA Tour", table = false), League(Sport.GOLF, "eur", "DP World Tour", table = false),
     League(Sport.GOLF, "lpga", "LPGA Tour", table = false),
-    League(Sport.TENNIS, "atp", "ATP", table = false), League(Sport.TENNIS, "wta", "WTA", table = false),
+    League(Sport.TENNIS, "atp", "ATP"), League(Sport.TENNIS, "wta", "WTA"),
     League(Sport.MMA, "ufc", "UFC", table = false), League(Sport.MMA, "pfl", "PFL", table = false),
-    League(Sport.NASCAR, "nascar-premier", "NASCAR Cup Series", table = false), League(Sport.NASCAR, "nascar-secondary", "NASCAR O'Reilly Auto Parts Series", table = false),
-    League(Sport.NASCAR, "nascar-truck", "NASCAR Truck Series", table = false),
+    League(Sport.NASCAR, "nascar-premier", "NASCAR Cup Series"), League(Sport.NASCAR, "nascar-secondary", "NASCAR O'Reilly Auto Parts Series"),
+    League(Sport.NASCAR, "nascar-truck", "NASCAR Truck Series"),
     sdb(Sport.MOTORSPORT, "4407", "MotoGP", "motogp", "moto gp"), sdb(Sport.MOTORSPORT, "4371", "Formula E", "formula e"), sdb(Sport.MOTORSPORT, "4489", "Supercars", "supercars"),
     sdb(Sport.BOXING, "4445", "Boxing", "boxing"), sdb(Sport.WRESTLING, "4444", "WWE", "wwe", "raw", "smackdown"), sdb(Sport.DARTS, "4554", "PDC Darts", "darts"),
     sdb(Sport.HANDBALL, "4533", "Handball-Bundesliga", "handball"), sdb(Sport.HANDBALL, "4536", "French LNH Division 1", "handball"),
@@ -150,7 +151,7 @@ val LEAGUES = listOf(
     sdb(Sport.GAELIC, "5570", "Munster Senior Hurling Championship", "gaa"), sdb(Sport.GAELIC, "5571", "Leinster Senior Hurling Championship", "gaa"),
     // Ghost Cable TV's own. ESPN's CFL feed stopped in 2022.
     League(Sport.BASKETBALL, "wnba", "WNBA", ownIds = true), League(Sport.AMERICAN_FOOTBALL, "ufl", "UFL"),
-    League(Sport.INDYCAR, "irl", "IndyCar Series", table = false), League(Sport.GOLF, "liv", "LIV Golf", table = false),
+    League(Sport.INDYCAR, "irl", "IndyCar Series"), League(Sport.GOLF, "liv", "LIV Golf", table = false),
     League(Sport.VOLLEYBALL, "womens-college-volleyball", "Women's College Volleyball", table = false, optIn = true),
     League(Sport.VOLLEYBALL, "mens-college-volleyball", "Men's College Volleyball", table = false, optIn = true),
     sdb(Sport.AMERICAN_FOOTBALL, "4405", "CFL", "cfl", "canadian football"), sdb(Sport.WRESTLING, "4563", "AEW", "aew", "all elite wrestling"),
@@ -165,6 +166,23 @@ val LEAGUES = listOf(
     more(Sport.ATHLETICS, "5007", "World Athletics Championships", "athletics"), more(Sport.ATHLETICS, "5785", "World Athletics Indoor Tour", "athletics"),
     more(Sport.SKATING, "5753", "ISU Grand Prix", "figure skating", "skating"), more(Sport.CURLING, "5436", "Scotties Tournament of Hearts", "curling"),
     more(Sport.WATER_POLO, "5809", "European Water Polo Championship", "water polo"),
+    // Also in OwnTV's list (github.com/ahXN00/OwnTV, GPL-3.0); followed only.
+    extra("fifa.wwc", "Women's World Cup", Region.INTERNATIONAL, cup = true, table = true), extra("fifa.cwc", "Club World Cup", Region.INTERNATIONAL, cup = true, table = true),
+    extra("fifa.worldq.conmebol", "World Cup Qualifying (South America)", Region.INTERNATIONAL, cup = true, table = true),
+    extra("fifa.worldq.concacaf", "World Cup Qualifying (Concacaf)", Region.INTERNATIONAL, cup = true, table = true),
+    extra("fifa.worldq.afc", "World Cup Qualifying (Asia)", Region.INTERNATIONAL, cup = true, table = true),
+    extra("fifa.worldq.caf", "World Cup Qualifying (Africa)", Region.INTERNATIONAL, cup = true, table = true),
+    extra("uefa.weuro", "Women's Euro", Region.INTERNATIONAL, cup = true, table = true), extra("ned.cup", "KNVB Cup", Region.NETHERLANDS, cup = true),
+    extra("afc.cup", "AFC Champions League Two", Region.ASIA, cup = true, table = true), extra("concacaf.leagues.cup", "Leagues Cup", Region.INTERNATIONAL, cup = true, table = true),
+    League(Sport.HOCKEY, "olympics-mens-ice-hockey", "Olympic Men's Ice Hockey", cup = true, table = true, optIn = true, ownIds = true),
+    League(Sport.HOCKEY, "olympics-womens-ice-hockey", "Olympic Women's Ice Hockey", cup = true, table = true, optIn = true, ownIds = true),
+    League(Sport.MMA, "ofc", "ONE Championship", table = false, optIn = true),
+    League(Sport.BASEBALL, "world-baseball-classic", "World Baseball Classic", cup = true, optIn = true, ownIds = true),
+    League(Sport.RUGBY, "242041", "Super Rugby Pacific", Region.INTERNATIONAL, optIn = true),
+    League(Sport.RUGBY, "289234", "International Test Matches", Region.INTERNATIONAL, cup = true, optIn = true),
+    League(Sport.RUGBY, "268565", "British and Irish Lions Tour", Region.INTERNATIONAL, cup = true, optIn = true),
+    League(Sport.RUGBY, "289237", "Women's Rugby World Cup", Region.INTERNATIONAL, cup = true, table = true, optIn = true),
+    League(Sport.LACROSSE, "nll", "National Lacrosse League", table = false, optIn = true),
     // Cricket has no league list: one header feed of the current series.
     League(Sport.CRICKET, "header", "Cricket"),
 )
@@ -263,8 +281,10 @@ fun tableColumns(s: Sport): List<String> = when (s) {
     Sport.RUGBY_LEAGUE -> listOf("gamesPlayed", "gamesWon", "gamesDrawn", "gamesLost", "pointsFor", "pointsAgainst", "pointsDifference", "points")
     Sport.AUSSIE_RULES -> listOf("gamesPlayed", "wins", "losses", "ties", "pointsFor", "pointsAgainst", "percentage", "points")
     Sport.F1 -> listOf("championshipPts")
-    Sport.CRICKET, Sport.GOLF, Sport.TENNIS, Sport.MMA, Sport.NASCAR, Sport.MOTORSPORT, Sport.BOXING, Sport.DARTS, Sport.HANDBALL, Sport.GAELIC, Sport.WRESTLING, Sport.LACROSSE,
-    Sport.INDYCAR, Sport.VOLLEYBALL, Sport.SNOOKER, Sport.CYCLING, Sport.NETBALL, Sport.BADMINTON, Sport.ATHLETICS, Sport.SKATING, Sport.CURLING, Sport.WATER_POLO -> emptyList()
+    Sport.NASCAR, Sport.INDYCAR -> listOf("championshipPts", "wins", "top5", "top10")
+    Sport.TENNIS -> listOf("points")
+    Sport.CRICKET, Sport.GOLF, Sport.MMA, Sport.MOTORSPORT, Sport.BOXING, Sport.DARTS, Sport.HANDBALL, Sport.GAELIC, Sport.WRESTLING, Sport.LACROSSE,
+    Sport.VOLLEYBALL, Sport.SNOOKER, Sport.CYCLING, Sport.NETBALL, Sport.BADMINTON, Sport.ATHLETICS, Sport.SKATING, Sport.CURLING, Sport.WATER_POLO -> emptyList()
 }
 /** [abbr]: ESPN's short heading for each stat name ("winPercent" → "PCT"). */
 data class Table(val name: String, val rows: List<TableRow>, val abbr: Map<String, String> = emptyMap())
@@ -667,6 +687,34 @@ fun parseStandings(root: JsonElement): List<Table> = root.a("children").ifEmpty 
     Table(child.s("name") ?: root.s("name").orEmpty(), rows, abbr)
 }
 
+/** A racing series' table: F1's constructors have plain "points" where its drivers have "championshipPts". */
+fun parseRacingTable(root: JsonElement): List<Table> = parseStandings(root).map { t ->
+    t.copy(rows = t.rows.map { r -> if ("championshipPts" in r.stats) r else r.copy(stats = r.stats + ("championshipPts" to r.stats["points"].orEmpty())) }, abbr = t.abbr + ("championshipPts" to "PTS"))
+}
+
+/** A tennis tour's rankings as a table: its singles players. */
+fun parseRankings(root: JsonElement): List<Table> = root.a("rankings").take(1).mapNotNull { list ->
+    val rows = list.a("ranks").mapNotNull { r ->
+        val a = r.o("athlete"); val name = a.s("displayName") ?: return@mapNotNull null
+        TableRow(r.s("current")?.toIntOrNull() ?: 0, Side(a.s("id") ?: return@mapNotNull null, name, a.s("shortname") ?: name, name.take(3).uppercase(), a.s("flag") ?: a.o("flag").s("href"), null),
+            mapOf("points" to (r.s("points")?.toDoubleOrNull()?.toInt()?.toString() ?: "")), null)
+    }
+    if (rows.isEmpty()) null else Table(list.s("name").orEmpty(), rows, mapOf("points" to "PTS"))
+}
+
+/** A team's schedule: a football club's games name their own competition, another sport's are all [league]'s. */
+fun parseSchedule(root: JsonElement, league: League): List<Game> = root.a("events").mapNotNull { e ->
+    runCatching {
+        val own = e.o("league")
+        val slug = own.s("slug")
+        val l = if (slug == null || slug == league.slug) league else leagueById("${league.sport.key}/$slug") ?: League(league.sport, slug, own.s("name") ?: slug, table = false)
+        game(e, e.first("competitions"), l, own.s("name") ?: l.name, own.first("logos").s("href"))?.copy(timed = e.s("timeValid") != "false")
+    }.getOrNull()
+}
+
+/** The leagues whose month ESPN gives in one answer: not cricket (a day at a time), tennis (whole tournaments) or TheSportsDB's. */
+fun hasMonth(l: League) = !l.sdb && l.sport != Sport.CRICKET && l.sport != Sport.TENNIS
+
 fun parseTeams(root: JsonElement): List<Side> = root.first("sports").first("leagues").a("teams").mapNotNull { side(it.o("team") ?: return@mapNotNull null) }
 
 /**
@@ -979,9 +1027,41 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
         return Fetched(parseSportsDb(JsonObject(mapOf("events" to JsonArray(f.value.a("events") + rounds))), l).distinctBy { it.id }, f.updatedAt, f.stale)
     }
 
+    /** Months and seasons are big answers (an NBA month is 4 MB): two at a time. */
+    private val big = kotlinx.coroutines.sync.Semaphore(2)
+
+    /** All of [l]'s games in [month] (the calendar). Null = no answer. */
+    suspend fun month(l: League, month: java.time.YearMonth): List<Game>? = if (!hasMonth(l)) null else big.withPermit { withContext(Dispatchers.Default) {
+        val now = java.time.YearMonth.now()
+        val age = when { month < now.minusMonths(1) -> Long.MAX_VALUE; month > now -> 6 * 3_600_000L; else -> 10 * 60_000L }
+        val f = runCatching { get("$site/${l.sport.path}/${l.slug}/scoreboard?dates=${month.toString().replace("-", "")}&limit=1000", maxAgeMs = age) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        f?.value?.let { root -> when (l.sport) { Sport.F1 -> parseRacing(root, l); Sport.GOLF, Sport.NASCAR, Sport.INDYCAR -> parseGolf(root, l); Sport.MMA -> parseFights(root, l); else -> parseScoreboard(root, l) } }
+    } }
+
+    /** A team's games, results and fixtures, soonest first: a football club's in every competition. Null = no answer. */
+    suspend fun teamGames(l: League, teamId: String): List<Game>? {
+        if (l.sdb || !hasTeams(l) || l.sport == Sport.CRICKET) return null
+        suspend fun schedule(slug: String, query: String) = big.withPermit { withContext(Dispatchers.Default) {
+            runCatching { parseSchedule(get("$site/${l.sport.path}/$slug/teams/$teamId/schedule$query", maxAgeMs = 10 * 60_000L).value, l) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        } }
+        val lists = when (l.sport) {
+            Sport.FOOTBALL -> listOf(schedule("all", ""), schedule("all", "?fixture=true"))
+            Sport.F1, Sport.RUGBY, Sport.RUGBY_LEAGUE -> emptyList() // ESPN has no schedules for these
+            else -> listOf(schedule(l.slug, ""))
+        }.filterNotNull()
+        val games = if (lists.isNotEmpty()) lists.flatten() else {
+            val now = java.time.YearMonth.now()
+            (-1L..2L).mapNotNull { month(l, now.plusMonths(it)) }.ifEmpty { return null }.flatten().filter { it.has(teamKey(l, teamId)) }
+        }
+        return games.distinctBy { it.id }.sortedBy { it.start }
+    }
+
     suspend fun match(g: Game): Fetched<Match> = get("$site/${g.league.sport.path}/${g.series ?: g.league.slug}/summary?event=${g.id}").let { Fetched(parseSummary(it.value, g.league), it.updatedAt, it.stale) }
 
     suspend fun standings(l: League): Fetched<List<Table>> =
+        if (l.sport == Sport.TENNIS) get("$site/tennis/${l.slug}/rankings", maxAgeMs = 6 * 3_600_000L).let { Fetched(parseRankings(it.value), it.updatedAt, it.stale) }
+        else if (l.sport.path == "racing") get("$ESPN_WEB/apis/v2/sports/racing/${l.slug}/standings", maxAgeMs = 15 * 60_000L).let { Fetched(parseRacingTable(it.value), it.updatedAt, it.stale) } else
         get("$ESPN_WEB/apis/v2/sports/${l.sport.path}/${l.slug}/standings", maxAgeMs = 15 * 60_000L).let { Fetched(parseStandings(it.value), it.updatedAt, it.stale) }
 
     suspend fun teams(l: League): List<Side> =

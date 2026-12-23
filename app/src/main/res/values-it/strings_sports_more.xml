@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Calendario</string>
+    <string name="sports_on_now">In onda ora</string>
+    <string name="sports_fixtures">Prossime partite</string>
+    <string name="sports_results">Risultati</string>
+    <string name="sports_team_games">%1$s: partite e risultati</string>
+    <string name="sports_team_hint">Tieni premuto OK su una squadra per partite e risultati</string>
+    <string name="sports_team_none">Niente al momento.</string>
+    <string name="sports_calendar_hint">Scegli squadre o competizioni preferite per riempire il calendario.</string>
+    <string name="sports_on_now_none">La guida TV non mostra sport ora né nella prossima mezz\'ora.</string>
+    <string name="sports_other">Altri sport</string>
+    <string name="sports_likely">Canali probabili</string>
+    <string name="sports_alerts">Avvisi punteggio</string>
+    <string name="sports_alerts_expl">Una riga sullo schermo quando inizia la partita di una squadra preferita, quando qualcuno segna e alla fine. Può arrivare prima dell\'immagine. I punteggi vengono scaricati mentre l\'app è aperta</string>
+    <string name="sports_alert_started">Iniziata</string>
+    <string name="sports_alert_score">Segna %1$s!</string>
+</resources>
