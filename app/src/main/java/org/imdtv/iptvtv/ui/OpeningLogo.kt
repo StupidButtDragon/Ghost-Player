@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.graphics.vector.toPath
@@ -59,23 +58,18 @@ fun ComponentActivity.setContentAfterLogo(opening: Opening, content: @Composable
     }
 }
 
-/** Where everything is [ms] into the animation; lengths are in the wordmark's own units (art/logo.svg, 910.7 x 248.6). */
-internal data class OpeningFrame(val imd: Float, val imdX: Float, val tvX: Float, val arrowIn: Float, val arrow: Float)
+/** Where everything is [ms] into the animation: how far the ghost, its aerial and the name have come in (0..1). */
+internal data class OpeningFrame(val ghost: Float, val aerial: Float, val name: Float)
 
-internal const val OPENING_MS = 2_550
+internal const val OPENING_MS = 1_900
 private val out = CubicBezierEasing(.2f, .75f, .2f, 1f)
-private val inOut = CubicBezierEasing(.42f, 0f, .58f, 1f)
 
 internal fun openingFrame(ms: Float): OpeningFrame {
     fun part(start: Int, length: Int, e: Easing) = e.transform(((ms - start) / length).coerceIn(0f, 1f))
-    return OpeningFrame(
-        imd = part(0, 350, LinearEasing), imdX = (part(0, 800, out) - 1) * 420f,
-        tvX = (part(650, 700, out) - 1) * 350f,
-        arrowIn = part(1_250, 250, out), arrow = part(1_400, 750, inOut),
-    )
+    return OpeningFrame(ghost = part(0, 800, out), aerial = part(600, 450, out), name = part(850, 800, out))
 }
 
-/** The wordmark's shapes in drawing order: I, M, D, TV, the arrow. */
+/** The wordmark's shapes in drawing order: the ghost, its aerial, Ghost Cable, TV. */
 internal fun logoParts(res: android.content.res.Resources): List<Pair<Path, Brush>> =
     ImageVector.vectorResource(null, res, R.drawable.logo).root.filterIsInstance<VectorPath>()
         .map { p -> p.pathData.toPath().apply { fillType = p.pathFillType } to p.fill!! }
@@ -83,7 +77,7 @@ internal fun logoParts(res: android.content.res.Resources): List<Pair<Path, Brus
 @Composable
 private fun OpeningLogo(opening: Opening) {
     val res = LocalContext.current.resources
-    val parts = remember { runCatching { logoParts(res) }.onFailure { android.util.Log.w("Opening", "no logo", it) }.getOrNull()?.takeIf { it.size == 5 } }
+    val parts = remember { runCatching { logoParts(res) }.onFailure { android.util.Log.w("Opening", "no logo", it) }.getOrNull()?.takeIf { it.size == 4 } }
     val ms = remember { Animatable(0f) }
     val fade = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
@@ -99,38 +93,31 @@ private fun OpeningLogo(opening: Opening) {
         opening.phase = Opening.Phase.GONE
     }
     Canvas(Modifier.fillMaxSize().graphicsLayer { alpha = fade.value }) {
-        drawRect(Brush.linearGradient(0f to Color(0xFF0A1753), .55f to Color(0xFF1A39A6), 1f to Color(0xFF3459CA), end = Offset(size.width, size.height)))
+        drawRect(Brush.linearGradient(0f to Color(0xFF4B3A8C), 1f to Color(0xFF120C26), end = Offset(size.width, size.height)))
         parts?.let { drawOpening(it, openingFrame(ms.value)) }
     }
 }
 
-private const val LOGO_W = 910.7387f
-private const val LOGO_H = 248.581f
-/** Where TV comes out: D's right edge, which is also T's left. */
-private const val D_RIGHT = 449.1712f
-/** The arrow's centre at rest; where it starts, in the gap of TV's V; and where it has risen out of the V. */
-private val ARROW_AT = Offset(828.75f, 124.29f)
-private val ARROW_IN_V = Offset(716f, 140f)
-private val ARROW_OUT = Offset(716f, 40f)
+// The wordmark's own units: art/logo.svg's viewBox.
+internal const val LOGO_W = 1333f
+internal const val LOGO_H = 200f
+/** Where the name comes out from: just right of the ghost. */
+private const val NAME_LEFT = 140f
+/** The foot of the aerial, on the ghost's head. */
+private val AERIAL_FOOT = Offset(65f, 54f)
 
 /** One wordmark unit in pixels: the logo is 40% of the screen's width. */
 internal fun openingUnit(size: Size) = size.width * .4f / LOGO_W
 
-/** IMD slides in from the left, TV out of the D, then a small V out of TV's V that turns and grows into the arrow. */
+/** The ghost floats up into view, its aerial pops up, then the name comes out from behind it. */
 internal fun DrawScope.drawOpening(parts: List<Pair<Path, Brush>>, f: OpeningFrame) {
     val u = openingUnit(size)
-    val left = (size.width - LOGO_W * u) / 2
-    val top = (size.height - LOGO_H * u) / 2
-    withTransform({ translate(left, top); scale(u, u, Offset.Zero) }) {
-        if (f.arrowIn > 0f) {
-            // Behind TV, so it comes out of the V. A V turned a quarter anticlockwise is the arrow.
-            val at = if (f.arrow > 0f) lerp(ARROW_OUT, ARROW_AT, f.arrow) else lerp(ARROW_IN_V, ARROW_OUT, f.arrowIn)
-            val s = if (f.arrow > 0f) .5f + .5f * f.arrow else .25f + .25f * f.arrowIn
-            withTransform({ translate(at.x - ARROW_AT.x, at.y - ARROW_AT.y); rotate(90f * (1 - f.arrow), ARROW_AT); scale(s, s, ARROW_AT) }) {
-                drawPath(parts[4].first, parts[4].second, alpha = f.arrowIn)
-            }
+    fun draw(i: Int, alpha: Float) = drawPath(parts[i].first, parts[i].second, alpha = alpha)
+    withTransform({ translate((size.width - LOGO_W * u) / 2, (size.height - LOGO_H * u) / 2); scale(u, u, Offset.Zero) }) {
+        withTransform({ translate(0f, (1 - f.ghost) * 160f) }) { draw(0, f.ghost) }
+        if (f.aerial > 0f) withTransform({ scale(f.aerial, f.aerial, AERIAL_FOOT) }) { draw(1, f.aerial) }
+        if (f.name > 0f) clipRect(left = NAME_LEFT, top = -LOGO_H, right = LOGO_W + LOGO_H, bottom = LOGO_H * 2) {
+            withTransform({ translate((f.name - 1) * 300f, 0f) }) { draw(2, f.name); draw(3, f.name) }
         }
-        withTransform({ translate(f.imdX, 0f) }) { for (i in 0..2) drawPath(parts[i].first, parts[i].second, alpha = f.imd) }
-        clipRect(left = D_RIGHT + f.imdX) { withTransform({ translate(f.imdX + f.tvX, 0f) }) { drawPath(parts[3].first, parts[3].second) } }
     }
 }

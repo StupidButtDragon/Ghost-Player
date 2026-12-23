@@ -42,7 +42,7 @@ import java.util.Locale
 class SetupLogoTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private val logo = Rect(848f, 24f, 912f, 88f)
+    private val logo = Rect(814f, 40f, 912f, 72f)
     private val codes = listOf("GB", "DE", "FR", "ES", "IT", "PT", "PL", "NL", "SE", "GR", "RO", "AL", "TR", "BA", "US", "BR")
     private val countries = FormState(countries = codes.map { CountryCount(it, 1_600, false) })
     private val popular = FormState(popular = codes.map { PopularCountry(it, listOf(PopularPick(it.hashCode().toLong(), PopularKind.NEWS, it, null))) })

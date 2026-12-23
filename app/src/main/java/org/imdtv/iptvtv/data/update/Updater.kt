@@ -28,8 +28,8 @@ import org.imdtv.iptvtv.IptvApp
 import java.io.File
 import java.io.IOException
 
-private const val RELEASES = "https://api.github.com/repos/majorleeevil/imd-tv/releases"
-private const val APK_NAME = "imd-tv.apk"
+private val RELEASES = "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases"
+private const val APK_NAME = "ghost-cable-tv.apk"
 private const val CHECK_EVERY_MS = 60 * 60 * 1000L
 private const val LATER_MS = 24 * 60 * 60 * 1000L
 
@@ -50,11 +50,13 @@ fun isNewer(tag: String, current: String): Boolean {
 }
 
 /**
- * One-click updates from GitHub Releases: the latest release's imd-tv.apk goes to Android's installer, which asks
- * the user to confirm (and, the first time, to allow installs from IMD TV). Releases must keep the same signing key.
+ * One-click updates from GitHub Releases: the latest release's ghost-cable-tv.apk goes to Android's installer, which asks
+ * the user to confirm (and, the first time, to allow installs from Ghost Cable TV). Releases must keep the same signing key.
  */
 class Updater(private val context: Context, private val http: OkHttpClient, private val json: Json, private val prefs: DataStore<Preferences>,
               /** Writes a backup and says where (null: nothing to back up), before the download (#195). */ private val backup: suspend () -> String? = { null }) {
+    /** Off until updateRepo in gradle.properties names the GitHub repo this app is released from. */
+    val enabled = BuildConfig.UPDATE_REPO.isNotEmpty()
     val available = MutableStateFlow<Update?>(null)
     /** The update prompt is open. Opens by itself once per version; About › Version opens it any time. */
     val prompt = MutableStateFlow(false)
@@ -75,6 +77,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
 
     /** After an update (not a fresh install), fetches this version's release notes once. Offline: tries next launch. */
     suspend fun checkWhatsNew() = withContext(Dispatchers.IO) {
+        if (!enabled) return@withContext
         val v = BuildConfig.VERSION_NAME
         if (prefs.data.first()[notesSeen] == v) return@withContext
         val pkg = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -94,6 +97,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
 
     /** Asks GitHub for the latest release; [manual] ignores the 1-hour spacing and "Later". Returns false on failure. */
     suspend fun check(manual: Boolean = false): Boolean = withContext(Dispatchers.IO) {
+        if (!enabled) return@withContext true
         if (!manual && System.currentTimeMillis() - lastCheck < CHECK_EVERY_MS) return@withContext true
         val release = try {
             release("latest")

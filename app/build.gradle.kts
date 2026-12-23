@@ -16,19 +16,21 @@ android {
     packaging { resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF" }
 
     defaultConfig {
-        applicationId = "org.imdtv.iptvtv"
+        // Its own id, so it installs beside the app it is based on. Never change it once people have installed the app.
+        applicationId = "io.github.ghostcabletv"
         // 25: Fire Stick 4K 1st gen (Fire OS 6 = Android 7.1) said "problem parsing the package" at 26 (#30).
         minSdk = 25
         targetSdk = 35
-        versionCode = 28
-        versionName = "1.3.1"
+        versionCode = 1
+        versionName = "1.0.0"
+        buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
     }
 
-    // Release key, kept outside the repo: ~/.config/iptv-tv/keystore.properties (storeFile, storePassword, keyAlias,
+    // Release key, kept outside the repo: ~/.config/ghost-cable-tv/keystore.properties (storeFile, storePassword, keyAlias,
     // keyPassword), or the file named by the IPTV_KEYSTORE_PROPERTIES environment variable. Without it, release builds
     // are signed with the debug key so anyone can build; those can't update an install signed with the release key.
     val keystoreProps = File(System.getenv("IPTV_KEYSTORE_PROPERTIES")
-        ?: "${System.getProperty("user.home")}/.config/iptv-tv/keystore.properties")
+        ?: "${System.getProperty("user.home")}/.config/ghost-cable-tv/keystore.properties")
     val releaseKey = if (keystoreProps.isFile) Properties().apply { keystoreProps.inputStream().use(::load) } else null
     signingConfigs {
         if (releaseKey != null) create("release") {

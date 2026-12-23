@@ -1,22 +1,18 @@
 package org.imdtv.iptvtv.ui.settings
 
+import org.imdtv.iptvtv.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SupportRowTest {
-    @Test fun supportLabelIsTheUrlWithoutScheme() {
-        assertEquals(SUPPORT_URL.removePrefix("https://"), SUPPORT_LABEL)
-        assertTrue(SUPPORT_URL.startsWith("https://ko-fi.com/"))
-    }
+    /** The GPL credit to the original app stays. */
+    @Test fun creditsTheOriginal() = assertEquals("github.com/majorleeevil/imd-tv", UPSTREAM_LABEL)
 
-    @Test fun siteLabelIsTheSiteUrlWithoutSchemeOrSlash() {
-        assertEquals("majorleeevil.github.io/imd-tv", SITE_LABEL)
-        assertEquals("https://$SITE_LABEL/", SITE_URL)
-    }
-
-    @Test fun websiteLabelIsTheWebsiteUrlWithoutSchemeOrSlash() {
-        assertEquals("imd-tv.com", WEBSITE_LABEL)
-        assertEquals("https://$WEBSITE_LABEL/", WEBSITE_URL)
+    /** Empty (updates off) or this app's own repo: the original's APKs are another app and can't update this one. */
+    @Test fun updatesNeverComeFromTheOriginal() {
+        val repo = BuildConfig.UPDATE_REPO
+        assertTrue(repo, repo.isEmpty() || Regex("[\\w.-]+/[\\w.-]+").matches(repo))
+        assertTrue(repo, !repo.equals("majorleeevil/imd-tv", ignoreCase = true))
     }
 }

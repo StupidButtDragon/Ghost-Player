@@ -306,7 +306,7 @@ private val DARK_LETTER_THEMES = setOf(org.imdtv.iptvtv.data.settings.ThemeId.LI
 fun AppLogo(modifier: Modifier = Modifier, onLight: Boolean = LocalTheme.current.let { t ->
     // The middle stop too: a light custom colour sits there (Celestial Glass and TV Friend darken their first stop).
     t.id in DARK_LETTER_THEMES || listOfNotNull(t.colors.bg.firstOrNull(), t.colors.bg.getOrNull(t.colors.bg.size / 2)).any { it.luminance() > .5f } }) =
-    androidx.compose.foundation.Image(painterResource(if (onLight) R.drawable.logo_on_light else R.drawable.logo), contentDescription = stringResource(R.string.app_name), modifier = modifier)
+    androidx.compose.foundation.Image(painterResource(if (onLight) R.drawable.logo_stacked_on_light else R.drawable.logo_stacked), contentDescription = stringResource(R.string.app_name), modifier = modifier)
 
 /** The small bottom information bar ("Press ↩ to exit application", "5 channels hidden"); the caller places and times it. */
 @Composable

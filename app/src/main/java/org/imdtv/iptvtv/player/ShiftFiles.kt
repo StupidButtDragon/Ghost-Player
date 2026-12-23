@@ -77,7 +77,7 @@ class LocalShiftFiles(private val dir: File) : ShiftFiles {
 }
 
 /**
- * One channel's folder on the Recording network share: <its folder>\IMD TV live pause\<[box]>\<[session]>. One connection for
+ * One channel's folder on the Recording network share: <its folder>\Ghost Cable TV live pause\<[box]>\<[session]>. One connection for
  * the channel, opened by the first file (the saving thread, not the main one), which also clears what this box left there
  * (the app was stopped before it could). Reads come [READ_AHEAD] at a time: the player asks ~9 KB a read, one round trip each was too many.
  */
@@ -159,6 +159,6 @@ class SmbShiftFiles(private val s: SmbSettings, box: String, private val session
     private companion object {
         const val READ_AHEAD = 512 shl 10
         const val WRITE_CHUNK = 256 shl 10
-        const val FOLDER = "IMD TV live pause"
+        const val FOLDER = "Ghost Cable TV live pause"
     }
 }

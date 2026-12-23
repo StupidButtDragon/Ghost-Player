@@ -766,7 +766,7 @@ private val DAY = DateTimeFormatter.BASIC_ISO_DATE
 private const val ESPN_API = "https://site.api.espn.com"
 private const val ESPN_WEB = "https://site.web.api.espn.com"
 private const val SDB = "https://www.thesportsdb.com/api/v1/json/123"
-private val USER_AGENT = "IMD TV/${org.imdtv.iptvtv.BuildConfig.VERSION_NAME} (Android; +https://github.com/majorleeevil/imd-tv)"
+private val USER_AGENT = "Ghost Cable TV/${org.imdtv.iptvtv.BuildConfig.VERSION_NAME} (Android)"
 
 /**
  * TheSportsDB's free key: 30 requests a minute by its docs, the 12th refused on 1 Dec 2026, then everything for two minutes. All sports asks for 17 leagues a

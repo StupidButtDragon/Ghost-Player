@@ -42,7 +42,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,26 +51,20 @@ import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.ui.MenuFrame
 import org.imdtv.iptvtv.ui.MenuItem
 
-const val SUPPORT_URL = "https://ko-fi.com/majorleeevil"
-const val SUPPORT_LABEL = "ko-fi.com/majorleeevil"
-const val WEBSITE_LABEL = "imd-tv.com"
-const val WEBSITE_URL = "https://$WEBSITE_LABEL/"
-const val SITE_LABEL = "majorleeevil.github.io/imd-tv"
-const val SITE_URL = "https://$SITE_LABEL/"
-const val CONTACT_EMAIL = "support@imd-tv.com"
+/** The app this one is built on. Its GPL licence asks for its notices to stay, so keep this row. */
+const val UPSTREAM_LABEL = "github.com/majorleeevil/imd-tv"
 
-/** Settings › About: version, website, source, licence, contact, and the quiet Support IMD TV entry. */
+/** Settings › About: version, source, licence, credit and logs. */
 @Composable
 fun AboutRows(first: Modifier) {
-    // Support IMD TV first (user, 15 Dec).
-    SettingsHeading(R.string.set_h_support, top = false)
-    QrRow(stringResource(R.string.set_b_support), stringResource(R.string.set_b_support_expl), null, R.drawable.support_qr, SUPPORT_LABEL, first)
-    SettingsHeading(R.string.app_name)
-    VersionRow(Modifier)
-    QrRow(stringResource(R.string.set_b_website), stringResource(R.string.set_b_website_expl), WEBSITE_LABEL, R.drawable.website_qr, WEBSITE_LABEL)
-    QrRow(stringResource(R.string.set_b_source), stringResource(R.string.set_b_source_expl), SITE_LABEL, R.drawable.site_qr, SITE_LABEL)
+    SettingsHeading(R.string.app_name, top = false)
+    VersionRow(first)
+    // The GPL gives everyone who gets the APK a right to this version's source: set UPDATE_REPO before sharing it.
+    if (BuildConfig.UPDATE_REPO.isNotEmpty()) "github.com/${BuildConfig.UPDATE_REPO}".let {
+        QrRow(stringResource(R.string.set_b_source), stringResource(R.string.set_b_source_expl), it, it)
+    }
     SettingRow(stringResource(R.string.set_b_licence), stringResource(R.string.set_b_licence_expl), "GPL-3.0") {}
-    SettingRow(stringResource(R.string.set_b_contact), stringResource(R.string.set_b_contact_expl), CONTACT_EMAIL) {}
+    QrRow(stringResource(R.string.about_based_on), stringResource(R.string.about_based_on_expl), UPSTREAM_LABEL, UPSTREAM_LABEL)
     SendLogsRow()
 }
 
@@ -84,6 +77,7 @@ private fun VersionRow(first: Modifier) {
     var result by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val u = update
+    if (!updater.enabled) return SettingRow(stringResource(R.string.set_b_version), stringResource(R.string.about_version_expl), BuildConfig.VERSION_NAME, first) {}
     val msgCheckFailed = stringResource(R.string.set_b_check_failed)
     val msgLatest = stringResource(R.string.set_b_latest)
     SettingRow(stringResource(R.string.set_b_version), result ?: if (u != null) stringResource(R.string.set_b_version_available, u.version) else stringResource(R.string.set_b_version_check),
@@ -100,13 +94,13 @@ private fun VersionRow(first: Modifier) {
 
 /** A row whose OK shows a QR code for [label] (a TV has no browser) with the address written out. Never prompts. */
 @Composable
-private fun QrRow(title: String, explanation: String, value: String?, qr: Int, label: String, modifier: Modifier = Modifier) {
+private fun QrRow(title: String, explanation: String, value: String?, label: String, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     SettingRow(title, explanation, value, modifier) { open = true }
     if (open) MenuFrame(title, onDismiss = { open = false }) { first ->
         Box(Modifier.fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
             // The QR is drawn at 1 px per module: scale without smoothing or phones can't read it.
-            Image(ImageBitmap.imageResource(qr), contentDescription = stringResource(R.string.set_b_qr_for, label), filterQuality = FilterQuality.None,
+            Image(remember(label) { qrImage("https://$label") }, contentDescription = stringResource(R.string.set_b_qr_for, label), filterQuality = FilterQuality.None,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).padding(12.dp).size(200.dp))
         }
         Text(stringResource(R.string.set_b_scan_visit, label), fontSize = 15.sp, color = Color.White, textAlign = TextAlign.Center,
@@ -207,7 +201,7 @@ fun SendLogsPage(extraSecrets: List<String> = emptyList(), onClose: () -> Unit) 
                 val c = app.container
                 val providers = c.db.providerDao().all()
                 val (prev, cur) = LogCollector.read(ctx)
-                val header = "IMD TV ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
+                val header = "Ghost Cable TV ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\n" +
                     // Guide layout reports (multi-line names, email 11 Dec) depend on these.
                     ctx.resources.configuration.let { "Screen: ${it.screenWidthDp}x${it.screenHeightDp} dp, ${it.densityDpi} dpi, font ${it.fontScale}\n" } +
                     "Theme: ${c.settings.settings.first().theme}\nPlaylists: ${providers.size} ${providers.map { it.type }}\n" +

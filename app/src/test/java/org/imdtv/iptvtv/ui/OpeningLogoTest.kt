@@ -39,9 +39,9 @@ class OpeningLogoTest {
 
     @Test fun endsOnTheLogoAtRest() {
         val f = openingFrame(OPENING_MS.toFloat())
-        assertEquals(OpeningFrame(1f, 0f, 0f, 1f, 1f), f)
+        assertEquals(OpeningFrame(1f, 1f, 1f), f)
         assertEquals(f, openingFrame(9_999f))
-        assertEquals(5, parts.size)
+        assertEquals(4, parts.size)
     }
 
     @Test fun nothingShowsAtTheStart() {
@@ -49,10 +49,10 @@ class OpeningLogoTest {
         for (x in 0 until 960 step 3) for (y in 0 until 540 step 3) assertEquals("$x,$y", 0xFF1A39A6.toInt(), b.getPixel(x, y))
     }
 
-    /** The last frame is the wordmark exactly as the app shows it: the arrow lands in its place. */
+    /** The last frame is the wordmark exactly as the app shows it: every part lands in its place. */
     @Test fun landsOnTheStillLogo() {
         val u = openingUnit(Size(960f, 540f))
-        val still = frame { withTransform({ translate((960 - 910.7387f * u) / 2, (540 - 248.581f * u) / 2); scale(u, u, androidx.compose.ui.geometry.Offset.Zero) }) {
+        val still = frame { withTransform({ translate((960 - LOGO_W * u) / 2, (540 - LOGO_H * u) / 2); scale(u, u, androidx.compose.ui.geometry.Offset.Zero) }) {
             parts.forEach { (p, b) -> drawPath(p, b) } } }
         val end = frame(OPENING_MS.toFloat())
         var off = 0

@@ -63,8 +63,8 @@ data class FoundBox(val name: String, val host: String, val port: Int)
 private const val TAG = "IptvSync"
 private const val MAX_HISTORY = 8 shl 20
 /** Android 14's advertiser wants names unique across service types, and a TV's own services already use its name. */
-private const val SERVICE_SUFFIX = " (IMD TV)"
-/** The box name in an advertised service name. Android numbers a name it sees taken ("Box (IMD TV) (5)", from an earlier
+private const val SERVICE_SUFFIX = " (Ghost Cable TV)"
+/** The box name in an advertised service name. Android numbers a name it sees taken ("Box (Ghost Cable TV) (5)", from an earlier
  *  registration still cached on the network), and a follower then never found its master by name again (#167). */
 internal fun advertisedBox(serviceName: String) = serviceName.replace(Regex(" \\(\\d+\\)$"), "").removeSuffix(SERVICE_SUFFIX)
 

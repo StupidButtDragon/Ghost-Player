@@ -24,11 +24,11 @@ class LogShareTest {
     }
     @Test fun requestMatching() {
         val t = "abc123"
-        assertTrue(logRequestMatches("GET /abc123/imd-tv-log.txt HTTP/1.1", t))
-        assertFalse(logRequestMatches("GET /abc123/imd-tv-log.txt?x=1 HTTP/1.1", t))
-        assertFalse(logRequestMatches("GET /abc124/imd-tv-log.txt HTTP/1.1", t))
+        assertTrue(logRequestMatches("GET /abc123/ghost-cable-tv-log.txt HTTP/1.1", t))
+        assertFalse(logRequestMatches("GET /abc123/ghost-cable-tv-log.txt?x=1 HTTP/1.1", t))
+        assertFalse(logRequestMatches("GET /abc124/ghost-cable-tv-log.txt HTTP/1.1", t))
         assertFalse(logRequestMatches("GET / HTTP/1.1", t))
-        assertFalse(logRequestMatches("POST /abc123/imd-tv-log.txt HTTP/1.1", t))
+        assertFalse(logRequestMatches("POST /abc123/ghost-cable-tv-log.txt HTTP/1.1", t))
         assertFalse(logRequestMatches("", t))
     }
 }

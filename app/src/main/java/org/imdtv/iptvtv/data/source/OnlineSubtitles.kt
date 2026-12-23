@@ -96,7 +96,7 @@ class OnlineSubtitles(private val http: OkHttpClient, private val cacheDir: File
         const val TAG = "IptvSubs"
         const val TIMEOUT_MS = 6_000L
         const val OS_API = "https://api.opensubtitles.com/api/v1"
-        const val OS_UA = "IMD TV v1.2"
+        const val OS_UA = "Ghost Cable TV v1.0"
         const val SUBDL_API = "https://api.subdl.com/api/v1"
         const val SUBDL_DL = "https://dl.subdl.com"
         val OnlineSubs.label get() = if (this == OnlineSubs.SUBDL) "SubDL" else "OpenSubtitles"
