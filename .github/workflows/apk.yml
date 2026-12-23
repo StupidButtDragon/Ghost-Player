@@ -6,6 +6,7 @@ name: APK
 on:
   push:
     branches: ["**"]
+    paths-ignore: ["desktop/**", ".github/workflows/windows.yml"] # the Windows app builds by itself
   workflow_dispatch:
 permissions:
   contents: write

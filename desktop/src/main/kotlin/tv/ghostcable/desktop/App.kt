@@ -1,0 +1,230 @@
+package tv.ghostcable.desktop
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import org.imdtv.iptvtv.data.model.Channel
+import org.imdtv.iptvtv.data.model.Episode
+import org.imdtv.iptvtv.data.model.Kind
+import org.imdtv.iptvtv.data.model.Movie
+import org.imdtv.iptvtv.data.model.MovieDetail
+import org.imdtv.iptvtv.data.model.Series
+import org.imdtv.iptvtv.data.model.SeriesDetail
+import org.imdtv.iptvtv.ui.vod.VersionRow
+import org.imdtv.iptvtv.ui.vod.searchRun
+import org.imdtv.iptvtv.ui.vod.versionsOf
+import java.io.File
+
+enum class Page { LIVE, GUIDE, MOVIES, SERIES, SETTINGS }
+
+/** What's on the player: a channel, a film or an episode. */
+data class Playing(val title: String, val channel: Channel? = null, val place: String? = null, val next: (() -> Unit)? = null)
+
+/** One line of the quality pop-up. */
+data class Choice(val label: String, val start: () -> Unit)
+data class QualityAsk(val title: String, val poster: String?, val choices: List<Choice>)
+
+const val FAVOURITES = "\u0001favourites"
+const val ALL = "\u0001all"
+
+/** The app's state. Everything here is read and written on the UI thread; slow work goes to IO. */
+class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main), dir: File = dataDir) {
+    private val file = ConfigFile(File(dir, "config.json"))
+    private val playlistsDir = File(dir, "playlists").apply { mkdirs() }
+    var config by mutableStateOf(file.read()); private set
+    val player = Player(config.volume, config.hardware)
+
+    var page by mutableStateOf(Page.LIVE)
+    var library by mutableStateOf<Library?>(null); private set
+    var catalogue by mutableStateOf<Catalogue?>(null); private set
+    var guide by mutableStateOf<Guide?>(null); private set
+    /** What's loading, for the screen; null = nothing. */
+    var step by mutableStateOf<String?>(null); private set
+    var guideLoading by mutableStateOf(false); private set
+    var problem by mutableStateOf<String?>(null)
+    /** Adding a playlist (null = not), or changing one. */
+    var editing by mutableStateOf<Playlist?>(null)
+    var adding by mutableStateOf(false)
+    var newVersion by mutableStateOf<NewVersion?>(null); private set
+
+    var playing by mutableStateOf<Playing?>(null); private set
+    /** The player fills the window (else it's the small one on Live TV). */
+    var theatre by mutableStateOf(false)
+    var fullscreen by mutableStateOf(false)
+    var ask by mutableStateOf<QualityAsk?>(null)
+
+    var liveCategory by mutableStateOf(ALL)
+    var movieCategory by mutableStateOf(ALL)
+    var seriesCategory by mutableStateOf(ALL)
+    var movie by mutableStateOf<Movie?>(null); private set
+    var movieDetail by mutableStateOf<MovieDetail?>(null); private set
+    var show by mutableStateOf<Series?>(null); private set
+    var showDetail by mutableStateOf<SeriesDetail?>(null); private set
+    var detailProblem by mutableStateOf<String?>(null); private set
+
+    private var loading: Job? = null
+    private var guiding: Job? = null
+    private var detailing: Job? = null
+
+    init {
+        config.active?.let { id -> config.playlists.find { it.id == id } }?.let { open(it.opened()) }
+        scope.launch { while (true) { delay(10_000); keepPlace() } }
+        scope.launch { runCatching { newVersion = newerVersion() }.onFailure { log("Version check: $it") } }
+    }
+
+    fun set(f: (Config) -> Config) { config = f(config); val c = config; scope.launch(Dispatchers.IO) { runCatching { file.write(c) }.onFailure { log("Settings not saved: $it") } } }
+
+    // Playlists
+
+    /** Loads [p] and only then saves it, so a wrong login never replaces a working one. */
+    fun add(p: Playlist) = open(p, save = true)
+    fun choose(id: String) { config.playlists.find { it.id == id }?.let { open(it.opened()); set { c -> c.copy(active = id) } } }
+    fun refresh() { library?.let { open(it.playlist, fresh = true) } }
+
+    private fun open(p: Playlist, save: Boolean = false, fresh: Boolean = false) {
+        loading?.cancel(); problem = null
+        val lib = Library(p, config.hls, playlistsDir)
+        loading = scope.launch {
+            step = "Opening ${p.name}…"
+            try {
+                val old = if (save || fresh) null else withContext(Dispatchers.IO) { lib.saved() }
+                if (old != null) { show(lib, old, false); step = null }
+                // The provider's list is asked again once a day.
+                if (old == null || System.currentTimeMillis() - old.loadedAt > 24 * 3_600_000L) {
+                    val new = lib.load { s -> scope.launch { if (step != null) step = s } }
+                    if (save) set { c -> c.copy(playlists = c.playlists.filter { it.id != p.id } + p.saved(), active = p.id) }
+                    adding = false; editing = null
+                    show(lib, new, save || fresh)
+                }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                log("Playlist failed: ${e.javaClass.simpleName}")
+                if (save || catalogue == null || fresh) problem = plainError(e)
+            } finally { step = null }
+        }
+    }
+
+    private fun show(lib: Library, c: Catalogue, freshGuide: Boolean) {
+        if (library?.playlist?.id != lib.playlist.id) { stop(); guide = null; liveCategory = ALL; movieCategory = ALL; seriesCategory = ALL; closeDetail() }
+        library = lib; catalogue = c
+        guiding?.cancel(); guiding = scope.launch {
+            guideLoading = true
+            try { guide = lib.guide(c, freshGuide) } catch (e: CancellationException) { throw e } catch (e: Exception) { log("Guide failed: $e") } finally { guideLoading = false }
+        }
+    }
+
+    fun remove(id: String) {
+        config.playlists.find { it.id == id }?.let { Library(it.opened(), false, playlistsDir).forget() }
+        set { c -> c.copy(playlists = c.playlists.filter { it.id != id }, active = c.active.takeIf { it != id }, favourites = c.favourites.filterNot { it.startsWith("$id/") }.toSet(),
+            places = c.places.filterKeys { !it.startsWith("$id/") }, lastChannel = c.lastChannel - id) }
+        if (library?.playlist?.id == id) { loading?.cancel(); guiding?.cancel(); stop(); library = null; catalogue = null; guide = null; config.playlists.firstOrNull()?.let { choose(it.id) } }
+    }
+
+    private fun key(kind: String, id: String) = "${library?.playlist?.id}/$kind/$id"
+
+    // Live TV
+
+    fun isFavourite(c: Channel) = key("live", c.remoteId) in config.favourites
+    fun favourite(c: Channel) = key("live", c.remoteId).let { k -> set { it.copy(favourites = if (k in it.favourites) it.favourites - k else it.favourites + k) } }
+    fun channelsIn(category: String): List<Channel> = catalogue?.channels.orEmpty().let { l -> when (category) { ALL -> l; FAVOURITES -> l.filter(::isFavourite); else -> l.filter { it.categoryRemoteId == category } } }
+
+    fun watch(c: Channel, full: Boolean = false) {
+        if (playing?.channel?.remoteId == c.remoteId && player.state != PlayState.FAILED) { theatre = theatre || full; return }
+        val lib = library ?: return
+        keepPlace(); playing = Playing(c.name, channel = c); if (full) theatre = true
+        if (c.drm != null) { player.stop(); problem = "${c.name} is copy-protected, which the Windows app can't play yet."; playing = null; return }
+        set { it.copy(lastChannel = it.lastChannel + (lib.playlist.id to c.remoteId)) }
+        player.play(lib.stream(c.streamUrl), live = true)
+    }
+    /** The channel [by] places away in the list on screen. */
+    fun zap(by: Int) {
+        val now = playing?.channel ?: return
+        val l = channelsIn(liveCategory).filter { !isDivider(it) }.ifEmpty { return }
+        val i = l.indexOfFirst { it.remoteId == now.remoteId }
+        watch(l[if (i < 0) 0 else (i + by).mod(l.size)])
+    }
+
+    // Movies and series
+
+    fun open(m: Movie) {
+        movie = m; movieDetail = null; detailProblem = null
+        detailing?.cancel(); detailing = scope.launch { movieDetail = detail { library!!.movie(m.remoteId) } }
+    }
+    fun open(s: Series) {
+        show = s; showDetail = null; detailProblem = null
+        detailing?.cancel(); detailing = scope.launch { showDetail = detail { library!!.series(s.remoteId) } }
+    }
+    private suspend fun <T> detail(f: suspend () -> T): T? = try { f() } catch (e: CancellationException) { throw e } catch (e: Exception) { log("Details failed: $e"); detailProblem = plainError(e); null }
+    fun closeDetail() { detailing?.cancel(); movie = null; show = null; movieDetail = null; showDetail = null; detailProblem = null }
+
+    fun place(kind: Kind, id: String): Place? = config.places[key(if (kind == Kind.MOVIE) "movie" else "episode", id)]
+    /** Watched to the end, or near it. */
+    fun seen(p: Place?) = p != null && p.length > 0 && p.at > p.length * 95 / 100
+
+    /** Asks which quality first when the playlist has this film in several. */
+    fun start(m: Movie, resume: Boolean) {
+        val key = key("movie", m.remoteId); val at = if (resume) config.places[key]?.at ?: 0 else 0
+        fun go(v: Movie) { val url = v.streamUrl; if (url == null) detailProblem = "The playlist has no link for this movie." else run(Playing(v.name, place = key), url, at) }
+        if (!config.askQuality) return go(m)
+        scope.launch {
+            val c = catalogue ?: return@launch
+            val versions = withContext(Dispatchers.Default) {
+                val run = searchRun(m.name); val cats = c.movieCategories.associate { it.remoteId to it.name }
+                val near = c.movies.filter { it.remoteId == m.remoteId || it.name.contains(run, true) }
+                fun row(i: Int) = VersionRow(i.toLong(), near[i].name, near[i].year, i.toLong())
+                val me = near.indexOfFirst { it.remoteId == m.remoteId }; if (me < 0) return@withContext emptyList()
+                versionsOf(row(me), near.indices.map(::row)) { i -> i?.let { cats[near[it.toInt()].categoryRemoteId] } }.map { (r, n) -> near[r.id.toInt()] to choiceName(n) }
+            }
+            if (movie?.remoteId != m.remoteId) return@launch
+            if (versions.size < 2) go(m) else ask = QualityAsk(m.name, m.poster, versions.map { (v, label) -> Choice(label) { ask = null; go(v) } })
+        }
+    }
+
+    fun start(s: Series, all: List<Episode>, e: Episode, resume: Boolean) {
+        val key = key("episode", e.remoteId); val at = if (resume) config.places[key]?.takeIf { !seen(it) }?.at ?: 0 else 0
+        val following = all.getOrNull(all.indexOfFirst { it.remoteId == e.remoteId } + 1)
+        run(Playing("${s.name} · S${e.season} E${e.number}", place = key, next = following?.let { n -> { start(s, all, n, true) } }), e.streamUrl, at)
+    }
+
+    private fun run(p: Playing, url: String, at: Long) {
+        val lib = library ?: return
+        keepPlace(); playing = p; theatre = true
+        player.play(lib.stream(url), live = false, from = at) { keepPlace(ended = true); p.next?.invoke() }
+    }
+
+    /** Remembers where the film or episode is, for Resume. */
+    fun keepPlace(ended: Boolean = false) {
+        val k = playing?.place ?: return; val len = player.length
+        if (len < 60_000 || (!ended && (player.position < 20_000 || player.state !in setOf(PlayState.PLAYING, PlayState.PAUSED)))) return
+        val p = Place(if (ended) len else player.position, len, System.currentTimeMillis())
+        // The newest 500 are kept.
+        set { c -> c.copy(places = (c.places + (k to p)).let { m -> if (m.size > 500) m.entries.sortedByDescending { it.value.seen }.take(500).associate { it.toPair() } else m }) }
+    }
+
+    fun stop() { keepPlace(); player.stop(); playing = null; theatre = false; fullscreen = false }
+    /** Leaves the big player: a channel plays on in the small one, a film stops. */
+    fun leaveTheatre() { fullscreen = false; if (playing?.channel != null && page == Page.LIVE) theatre = false else stop() }
+    fun volume(v: Int) { player.changeVolume(v); set { it.copy(volume = player.volume) } }
+
+    fun close() { keepPlace(); runCatching { file.write(config) }; player.close() }
+}
+
+/** Rows such as "#### SPORTS ####" that playlists use as headings. */
+fun isDivider(c: Channel) = c.name.trimStart().startsWith('#')
+
+private fun choiceName(n: org.imdtv.iptvtv.ui.vod.VersionName) = listOfNotNull(n.quality.label, n.language).joinToString(" · ").ifEmpty { "Other version" }
+
+fun plainError(e: Throwable): String = when (e) {
+    is java.net.UnknownHostException -> "Can't find that server. Check the address and your internet connection."
+    is java.net.ConnectException, is java.net.SocketTimeoutException, is java.net.NoRouteToHostException -> "The server isn't answering. Check the address and port, or try again later."
+    is IllegalArgumentException -> if (e is kotlinx.serialization.SerializationException) "The server's answer wasn't understood. Check that the address is right." else "That address isn't a valid link."
+    is javax.net.ssl.SSLException -> "A secure connection couldn't be made. If the address starts with https, try http."
+    else -> e.message?.takeIf { it.length < 200 } ?: "Something went wrong (${e.javaClass.simpleName})."
+}
