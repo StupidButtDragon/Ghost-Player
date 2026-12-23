@@ -32,7 +32,7 @@ fun main() {
         LaunchedEffect(app.fullscreen) {
             if (app.fullscreen) { before = window.placement; window.placement = WindowPlacement.Fullscreen } else if (window.placement == WindowPlacement.Fullscreen) window.placement = before
         }
-        Window({ app.close(); exitApplication() }, window, title = "Ghost Cable TV", icon = painterResource("badge.png"), onPreviewKeyEvent = { playerKey(app, it) },
+        Window({ app.close(); exitApplication() }, window, title = "Ghost Cable TV", icon = painterResource("mark.png"), onPreviewKeyEvent = { playerKey(app, it) },
             onKeyEvent = { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.Escape) { if (app.ask != null) app.ask = null else app.closeDetail(); true } else false }) {
             LaunchedEffect(Unit) { this@Window.window.minimumSize = java.awt.Dimension(1080, 640) }
             Look { Shell(app) }

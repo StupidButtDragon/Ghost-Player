@@ -39,7 +39,7 @@ sourceSets.main {
     kotlin.srcDir(appDir.resolve("java")).include { f -> !f.file.startsWith(appDir) || f.isDirectory || sharedFiles.any { f.file.invariantSeparatorsPath.endsWith(it) } }
 }
 tasks.processResources {
-    from(appDir.resolve("res/font/inter.ttf")); from("../art/badge.png"); from("../LICENSE"); from("../NOTICE")
+    from(appDir.resolve("res/font/inter.ttf")); from("../art/mark.png"); from("../LICENSE"); from("../NOTICE")
 }
 
 dependencies {

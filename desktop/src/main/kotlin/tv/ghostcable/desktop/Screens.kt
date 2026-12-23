@@ -53,7 +53,7 @@ fun Shell(app: App) {
 
 @Composable
 private fun Rail(app: App) = Column(Modifier.width(92.dp).fillMaxHeight().background(C.panel).padding(vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    Image(painterResource("badge.png"), "Ghost Cable TV", Modifier.size(62.dp)); Spacer(Modifier.height(16.dp))
+    Image(painterResource("mark.png"), "Ghost Cable TV", Modifier.size(62.dp)); Spacer(Modifier.height(16.dp))
     @Composable fun tab(p: Page, icon: ImageVector, name: String) {
         val on = app.page == p
         Column(Modifier.padding(vertical = 3.dp).size(78.dp, 64.dp).pressable(on, 12.dp) {
@@ -162,7 +162,7 @@ private fun Progress(part: Float, modifier: Modifier = Modifier.fillMaxWidth()) 
 private fun ColumnScope.Preview(app: App) {
     val c = app.playing?.channel; val now = LocalNow.current
     Box(Modifier.fillMaxWidth().aspectRatio(16f / 9).clip(RoundedCornerShape(12.dp)).background(Color.Black).clickable(enabled = c != null) { app.theatre = true }, Alignment.Center) {
-        if (c == null) Image(painterResource("badge.png"), null, Modifier.size(130.dp), alpha = .5f) else Screen(app)
+        if (c == null) Image(painterResource("mark.png"), null, Modifier.size(130.dp), alpha = .5f) else Screen(app)
     }
     Spacer(Modifier.height(12.dp))
     if (c == null) { app.problem?.let { T(it, color = C.bad, lines = 4) } ?: T("Choose a channel to watch it here. Click it again for the full window.", color = C.muted, lines = 3); return }
@@ -374,7 +374,7 @@ private fun PlaylistForm(app: App) = Box(Modifier.fillMaxSize().verticalScroll(r
     var password by remember { mutableStateOf(old?.password.orEmpty()) }; var epg by remember { mutableStateOf(old?.epgUrl.orEmpty()) }
     val busy = app.step != null
     Column(Modifier.width(520.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource("badge.png"), null, Modifier.size(130.dp)); T(if (old != null) "Change playlist" else "Add your playlist", Modifier.padding(top = 12.dp, bottom = 16.dp), 24.sp, weight = FontWeight.Bold)
+        Image(painterResource("mark.png"), null, Modifier.size(130.dp)); T(if (old != null) "Change playlist" else "Add your playlist", Modifier.padding(top = 12.dp, bottom = 16.dp), 24.sp, weight = FontWeight.Bold)
         Row(Modifier.clip(RoundedCornerShape(10.dp)).background(C.panel).padding(4.dp)) { for ((t, n) in listOf(PlaylistType.XTREAM to "Xtream Codes", PlaylistType.M3U to "M3U link or file")) Box(Modifier.width(200.dp).pressable(type == t) { type = t }.padding(10.dp), Alignment.Center) { T(n, weight = FontWeight.Medium) } }
         Spacer(Modifier.height(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
