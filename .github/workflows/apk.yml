@@ -1,18 +1,22 @@
-# Builds the APK on every push (download it from the run's Artifacts). Pushing a tag like v1.0.0 also makes a release.
-# To sign with your own key, add these repository secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
-# Without them each build has a throwaway debug key, so a new build can't install over an old one.
+# Every push builds the APK (download it from the run's Artifacts). A push to main with a new versionName also publishes it
+# as a release, and installed apps then offer it as an update.
+# Releases need your signing key, as repository secrets: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
+# Without them the build uses a throwaway debug key, which can't update an installed app, so nothing is published.
 name: APK
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: apk-${{ github.ref }}
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,8 +30,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            case "$GITHUB_REF" in refs/tags/*) echo "::error::A release needs the signing secrets"; exit 1;; esac
-            echo "::warning::No signing secrets: using a throwaway debug key"; exit 0
+            echo "::warning::No signing secrets: using a throwaway debug key, and not publishing"; exit 0
           fi
           printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
@@ -36,12 +39,20 @@ jobs:
       - name: Version
         run: |
           V=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          [ -n "$V" ] || { echo "::error::No versionName found"; exit 1; }
           echo "VERSION=$V" >> "$GITHUB_ENV"
-          case "$GITHUB_REF" in refs/tags/*) [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match version $V"; exit 1; };; esac
-      - run: ./gradlew assembleRelease --no-daemon -PupdateRepo="$GITHUB_REPOSITORY"
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ -n "$IPTV_KEYSTORE_PROPERTIES" ]; then
+            if gh release list --limit 1000 --json tagName --jq '.[].tagName' > tags.txt && ! grep -qxF "v$V" tags.txt; then
+              echo "PUBLISH=1" >> "$GITHUB_ENV"
+            else echo "::notice::v$V is already published. Raise the version to publish again."; fi
+          fi
+      - run: ./gradlew testDebugUnitTest assembleRelease --no-daemon -PupdateRepo="$GITHUB_REPOSITORY"
       - run: cp app/build/outputs/apk/release/app-release.apk ghost-cable-tv.apk && cp ghost-cable-tv.apk "ghost-cable-tv-$VERSION.apk"
       - uses: actions/upload-artifact@v4
         with: { name: "ghost-cable-tv-${{ env.VERSION }}", path: "ghost-cable-tv-${{ env.VERSION }}.apk" }
-      - if: startsWith(github.ref, 'refs/tags/')
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" ghost-cable-tv.apk "ghost-cable-tv-$VERSION.apk" --generate-notes
+      - name: Publish the update
+        if: env.PUBLISH == '1'
+        run: |
+          awk -v v="## $VERSION" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          gh release create "v$VERSION" "ghost-cable-tv-$VERSION.apk" ghost-cable-tv.apk \
+            --target "$GITHUB_SHA" --title "Ghost Cable TV $VERSION" --notes-file notes.md --latest

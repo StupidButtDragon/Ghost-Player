@@ -10,13 +10,14 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
    out their `site/` and Pages workflow. Look for new "IMD TV" text, links and update addresses: `git grep -nE "IMD|majorleeevil|imd-tv"`.
 2. **Make the change** they asked for.
 3. **Give it a new version:** `tools/bump-version.sh` (patch for fixes, `minor` for features or a merge of a new original
-   release). Never build two different APKs with the same version.
+   release), and describe it for users in `CHANGELOG.md`. Never build two different APKs with the same version.
 4. **Test and build:** `./gradlew testDebugUnitTest assembleRelease`, signed with the release key, never the debug key.
 5. **Hand over** the APK as `ghost-cable-tv-<version>.apk`. Say the version, what changed, and what the check in step 1 found.
 
 ## Releases
 
-Tag `v<versionName>` and push the tag; `.github/workflows/apk.yml` publishes it. It attaches the APK as
+Pushing a new version to `main` publishes it: `.github/workflows/apk.yml` tests, builds, signs and releases it, and installed
+apps offer it within an hour of being opened. Only push to `main` what users should get. It attaches the APK as
 `ghost-cable-tv-<version>.apk`, and again as `ghost-cable-tv.apk`, the only name version 1.0.1 looks for.
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).

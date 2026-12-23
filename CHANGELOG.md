@@ -1,0 +1,12 @@
+# What's new
+
+The section for a version becomes its release notes, which the app shows after updating.
+
+## 1.0.2
+- Updates are found in files named with their version number
+
+## 1.0.1
+- The app tells you when a new version is ready
+
+## 1.0.0
+- First version of Ghost Cable TV

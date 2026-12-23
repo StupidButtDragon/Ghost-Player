@@ -25,7 +25,8 @@ for the first load. Extra guides are under **Settings**, in the guide section.
 ## Build the APK
 
 **On GitHub, nothing to install:** push this project to a repository. The *APK* workflow builds it; download the APK from
-the run's **Artifacts**. Pushing a tag such as `v1.0.0` also publishes a release, which installed apps offer as an update.
+the run's **Artifacts**. Once your signing key is in the repository's secrets, pushing a new version to `main` also publishes a
+release, which installed apps offer as an update.
 
 **On a computer** with JDK 17 or newer and the Android SDK (platform 35):
 
