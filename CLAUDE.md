@@ -19,5 +19,6 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
 Pushing a new version to `main` publishes it: `.github/workflows/apk.yml` tests, builds, signs and releases it, and installed
 apps offer it within an hour of being opened. Only push to `main` what users should get. It attaches the APK as
 `ghost-cable-tv-<version>.apk`, and again as `ghost-cable-tv.apk`, the only name version 1.0.1 looks for.
+Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/download/ghost-cable-tv.apk`: never drop or rename that file.
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).

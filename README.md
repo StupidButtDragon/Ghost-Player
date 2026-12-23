@@ -12,14 +12,25 @@ Android 7.1 or newer. It is made for a TV remote; on a phone it runs in landscap
 
 ## Install
 
-Copy `ghost-cable-tv.apk` to the device and open it, or use a computer:
+### Downloader code: `8877900`
+
+1. On the Fire TV or Android TV, install the **Downloader** app by AFTVnews.
+2. Type **8877900** in its address box and press **Go**.
+3. Open the download, and allow installs from Downloader if asked.
+
+The code always gets the newest version. After that, the app tells you about updates itself.
+
+**Other ways:** open [aftv.news/8877900](http://aftv.news/8877900), or get the APK from the
+[latest release](https://github.com/StupidButtDragon/Ghost-Player/releases/latest). From a computer:
 
 ```sh
 adb connect <TV address>
 adb install ghost-cable-tv.apk
 ```
 
-Then choose **Xtream Codes** or **M3U**, enter your details (or scan the QR code and type them on your phone), and wait
+### First start
+
+Choose **Xtream Codes** or **M3U**, enter your details (or scan the QR code and type them on your phone), and wait
 for the first load. Extra guides are under **Settings**, in the guide section.
 
 ## Build the APK
