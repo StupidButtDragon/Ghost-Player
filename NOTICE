@@ -9,6 +9,7 @@ SportsHub's calendar, team pages, On Now, likely channels, score alerts and some
 parts of their code were adapted in December 2026 (data/sports/CompetitionNames.kt, GuideSports.kt, ScoreAlerts.kt).
 Skip Intro and the profiles follow them too; Skip Intro's code was adapted in December 2026 (data/addons/IntroDb.kt).
 The TV guide's buttons and the layout of the TV guide settings follow OwnTV's too (ui/live/LiveGuideScreen.kt, ui/settings/EpgSettings.kt); no code was copied.
+The phone version's bottom bar, live preview and player gestures follow the ideas of OwnTV Mobile (ui/phone); no code was copied.
 Intro, recap and credits times come from TheIntroDB (https://theintrodb.org) while a title plays.
 
 The original notice:

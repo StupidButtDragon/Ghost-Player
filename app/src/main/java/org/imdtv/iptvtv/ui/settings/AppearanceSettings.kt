@@ -246,6 +246,16 @@ private fun ThemePreview(t: ThemeId) = androidx.compose.foundation.Image(
 )
 
 /** Settings › System › Language. Not an AppSettings value: Android (13+) or AppLanguage keeps it, and the screen restarts in the new language. */
+/** TV or phone layout, asked when the app is first opened: the app starts again in the other one. */
+@Composable
+fun DeviceRow() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val activity = remember(ctx) { generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<org.imdtv.iptvtv.MainActivity>().firstOrNull() }
+    val now = org.imdtv.iptvtv.ui.DeviceChoice.get(ctx) ?: org.imdtv.iptvtv.ui.DeviceMode.TV
+    ChoiceRow(stringResource(R.string.device_row), stringResource(R.string.device_row_expl), org.imdtv.iptvtv.ui.DeviceMode.entries.toList(), now,
+        { stringResource(if (it == org.imdtv.iptvtv.ui.DeviceMode.TV) R.string.device_tv else R.string.device_phone) }) { m -> if (m != now) activity?.useLayout(m) }
+}
+
 @Composable
 fun LanguageChoiceRow() {
     val ctx = androidx.compose.ui.platform.LocalContext.current

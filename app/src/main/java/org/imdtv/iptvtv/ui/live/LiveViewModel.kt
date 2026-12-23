@@ -419,6 +419,9 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun windowProgrammes(ch: ChannelEntity): List<org.imdtv.iptvtv.data.repo.GuideProgramme> =
         guide.programmes(listOf(ch), minOf(windowStart.value, System.currentTimeMillis()), windowStart.value + WINDOW)[ch.id].orEmpty()
 
+    /** [list]'s programmes between two times: the phone's guide, a day at a time. */
+    suspend fun programmesBetween(list: List<ChannelEntity>, from: Long, to: Long): Map<Long, List<GuideProgramme>> = guide.programmes(list, from, to)
+
     // --- Catch-up (Xtream) ---
 
     /** [ch]'s programmes still in its catch-up window, the one on now included (#98), newest first. */

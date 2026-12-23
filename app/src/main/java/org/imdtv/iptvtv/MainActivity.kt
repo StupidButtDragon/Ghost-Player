@@ -79,6 +79,7 @@ import org.imdtv.iptvtv.ui.vod.VodViewModel
 import org.imdtv.iptvtv.ui.settings.SettingsScreen
 import org.imdtv.iptvtv.ui.settings.SettingsViewModel
 import org.imdtv.iptvtv.work.CatalogueSyncWorker
+import androidx.activity.enableEdgeToEdge
 
 class MainActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: android.content.Context) {
@@ -97,12 +98,20 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         alive++
         if (savedInstanceState == null) AppViewModel.homeCard = intent?.takeIf { it.action == org.imdtv.iptvtv.home.WatchNext.ACTION }?.getStringExtra(org.imdtv.iptvtv.home.WatchNext.EXTRA)
+        val mode = org.imdtv.iptvtv.ui.DeviceChoice.get(this)
+        val tv = isTv(this) || !packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TOUCHSCREEN) // a box without a touchscreen can only be a TV
+        phone = mode == org.imdtv.iptvtv.ui.DeviceMode.PHONE
+        AppViewModel.phone = phone
+        if (!phone && (mode != null || tv)) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         crashScreen = org.imdtv.iptvtv.data.support.CrashReport.showIfPending(this) { recreate() }
         if (crashScreen) return
         // Phones and tablets (#60): Android 15 draws apps under the status bar, which sat over the top of every screen.
         // Full screen like a video app instead; a swipe from the edge shows the bars for a moment.
         // Never fatal: uncertified boxes that report themselves as phones (Ugoos) stopped opening after 0.8.x (Reddit, #69).
-        if (!isTv(this)) runCatching { androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run {
+        // The phone layout has its own top and bottom margins, and shows the bars.
+        val bars = phone || mode == null && !tv
+        if (bars) runCatching { edgeToEdge() }
+        else if (!isTv(this)) runCatching { androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).run {
             systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         } }
@@ -154,6 +163,7 @@ class MainActivity : ComponentActivity() {
             if (!org.imdtv.iptvtv.ui.opensWithLogo(start)) opening.skip()
         }
         setContentAfterLogo(opening) {
+            var asked by remember { mutableStateOf(mode) }
             val themeId = app.settings.collectAsState().value.theme
             val themeColour = app.settings.collectAsState().value.themeColour
             val themeDark = app.settings.collectAsState().value.themeDark
@@ -169,7 +179,8 @@ class MainActivity : ComponentActivity() {
             // The same goes for density: layouts are designed on a 960x540 dp canvas (1080p at 320 dpi); a box reporting a lower
             // dpi (ugoos SK4, issue #3) drew everything smaller and the guide stopped short of the right edge.
             val fit = minOf(conf.screenWidthDp / 960f, conf.screenHeightDp / 540f) * density.density
-            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(fit, 1f),
+            // A phone is drawn at its own size, with the text size its owner chose.
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides if (bars) density else androidx.compose.ui.unit.Density(fit, 1f),
                 LocalTheme provides theme, LocalGlassBackdrop provides backdrop,
                 org.imdtv.iptvtv.ui.LocalShowNumbers provides app.settings.collectAsState().value.showChannelNumbers,
                 org.imdtv.iptvtv.ui.LocalRailHoldJump provides app.settings.collectAsState().value.railHoldJump,
@@ -190,7 +201,23 @@ class MainActivity : ComponentActivity() {
             // otherwise sets its own sans-serif text style over anything provided outside it.
             CompositionLocalProvider(androidx.tv.material3.LocalTextStyle provides androidx.tv.material3.LocalTextStyle.current.copy(
                 fontFamily = org.imdtv.iptvtv.ui.theme.themeFont(themeId) ?: androidx.tv.material3.LocalTextStyle.current.fontFamily)) {
+                if (phone) {
+                    org.imdtv.iptvtv.ui.phone.PhoneApp(remember { org.imdtv.iptvtv.ui.phone.PhoneModels(app, live, vod, settingsVm, searchVm, sportsVm, (application as IptvApp).container) }, this@MainActivity,
+                        inPip = inPip, canPip = canPip, onPip = ::enterPip, onTvLayout = { useLayout(org.imdtv.iptvtv.ui.DeviceMode.TV) }, onExit = { exiting = true; finishAndRemoveTask() })
+                    return@CompositionLocalProvider
+                }
                 val stack by app.stack.collectAsState()
+                if (asked == null) {
+                    // Known a moment later, once the playlists are read: a TV that already has one just stays a TV.
+                    if (stack == listOf(Screen.Loading)) return@CompositionLocalProvider
+                    if (org.imdtv.iptvtv.ui.DeviceChoice.asks(tv, newInstall = stack.first() is Screen.Setup)) {
+                        org.imdtv.iptvtv.ui.DeviceChoiceScreen(if (tv) org.imdtv.iptvtv.ui.DeviceMode.TV else org.imdtv.iptvtv.ui.DeviceMode.PHONE) { m ->
+                            if (m == org.imdtv.iptvtv.ui.DeviceMode.TV && tv) { org.imdtv.iptvtv.ui.DeviceChoice.set(this@MainActivity, m); asked = m } else useLayout(m)
+                        }
+                        return@CompositionLocalProvider
+                    }
+                    LaunchedEffect(Unit) { org.imdtv.iptvtv.ui.DeviceChoice.set(this@MainActivity, org.imdtv.iptvtv.ui.DeviceMode.TV); asked = org.imdtv.iptvtv.ui.DeviceMode.TV }
+                }
                 val tab by app.tab.collectAsState()
                 val grid by vod.gridCategory.collectAsState()
                 val top = stack.last()
@@ -540,6 +567,46 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The phone layout is in use. */
+    private var phone = false
+    private var inPip by mutableStateOf(false)
+    private val canPip get() = android.os.Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    /** TV or phone layout: everything starts again in it. */
+    fun useLayout(m: org.imdtv.iptvtv.ui.DeviceMode) {
+        org.imdtv.iptvtv.ui.DeviceChoice.set(this, m)
+        app.player.stop()
+        viewModelStore.clear()
+        recreate()
+    }
+
+    /** The app draws behind the phone's own bars, their signs in white. */
+    private fun edgeToEdge() {
+        val clear = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(clear, clear)
+        @Suppress("DEPRECATION") window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+    }
+
+    /** What's playing goes on in a small window over the phone's other apps. */
+    private fun enterPip() {
+        if (!canPip || android.os.Build.VERSION.SDK_INT < 26) return
+        val v = app.player.player.videoSize
+        // The system refuses anything much wider or taller than this.
+        val shape = if (v.width > 0 && v.height > 0) android.util.Rational(v.width, v.height).takeIf { it.toFloat() in .42f..2.38f } else null
+        runCatching { enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().setAspectRatio(shape ?: android.util.Rational(16, 9)).build()) }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Only from the player: leaving a list means leaving the app.
+        if (phone && !crashScreen && app.stack.value.last() is Screen.Player && app.player.player.isPlaying) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(on: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(on, newConfig)
+        inPip = on
+    }
+
     private var opening = org.imdtv.iptvtv.ui.Opening(play = false)
     /** The key that skipped the opening logo: its release mustn't reach the screen under it. */
     private var skipKey = 0
@@ -638,7 +705,7 @@ class MainActivity : ComponentActivity() {
         (application as IptvApp).container.sync.onForeground()
         org.imdtv.iptvtv.work.EpgRefreshWorker.runOverdue(this)
         // shortcut: "a while" = 2 min, so a quick trip to the box's home screen keeps the guide; tune if testers want otherwise.
-        if (stoppedAt > 0 && android.os.SystemClock.elapsedRealtime() - stoppedAt > 2 * 60_000) app.lastChannelAfterAway()
+        if (!phone && stoppedAt > 0 && android.os.SystemClock.elapsedRealtime() - stoppedAt > 2 * 60_000) app.lastChannelAfterAway()
     }
 
     /** When the app last went to the background (elapsedRealtime: counts while the box sleeps); 0 = not yet. */

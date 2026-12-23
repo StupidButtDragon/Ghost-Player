@@ -74,8 +74,9 @@ fun rootBack(top: Screen, menuFocused: Boolean, hintShowing: Boolean, confirmExi
 }
 
 /** The screens at launch; the Player's title is filled in once the channel has loaded. */
-fun startStack(hasProvider: Boolean, s: AppSettings, lastChannelExists: Boolean): List<Screen> = when {
+fun startStack(hasProvider: Boolean, s: AppSettings, lastChannelExists: Boolean, /** A phone opens on Home, never on a channel playing by itself. */ phone: Boolean = false): List<Screen> = when {
     !hasProvider -> listOf(Screen.Setup())
+    phone -> listOf(Screen.Home)
     s.lastChannelOnStart && s.lastLiveChannelId != null && lastChannelExists -> listOf(Screen.Live, Screen.Player("", live = true))
     s.homePage -> listOf(Screen.Home)
     else -> listOf(Screen.Live)
@@ -166,7 +167,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val s = c.settings.settings.first().let { if (link == org.imdtv.iptvtv.home.WatchNext.LIVE) it.copy(lastChannelOnStart = true) else it }
             // Must belong to the active playlist: the id may be left over from one since switched or deleted.
             val last = s.lastLiveChannelId?.let { c.db.channelDao().get(it) }?.takeIf { it.providerId == active }
-            val start = startStack(hasProvider, s, last != null)
+            val start = startStack(hasProvider, s, last != null, phone)
             if (start.last() is Screen.Player && last != null) {
                 startChannel.value = last
                 stack.value = listOf(Screen.Live, Screen.Player(last.displayName(org.imdtv.iptvtv.data.catalogue.channelStrip(c.db.providerDao().get(last.providerId)?.nameStrip, s.removeNameSymbols, s.capitaliseNames)), live = true))
@@ -196,6 +197,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** The home screen card the app was opened from, set by MainActivity before this is created. */
         @Volatile var homeCard: String? = null
+        /** The phone layout is in use (DeviceChoice), set by MainActivity before this is created. */
+        @Volatile var phone = false
     }
 
     private fun push(s: Screen) {
@@ -587,7 +590,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (wasActive) {
                 importRun++
                 form.value = FormState() // first-run setup must not show the last add/edit result
-                stack.value = startStack(hasProvider, settings.value, lastChannelExists = false)
+                stack.value = startStack(hasProvider, settings.value, lastChannelExists = false, phone)
                 tab.value = if (stack.value == listOf(Screen.Home)) Tab.HOME else Tab.LIVE
             }
         }

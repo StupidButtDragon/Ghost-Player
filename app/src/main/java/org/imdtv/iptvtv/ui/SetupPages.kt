@@ -78,7 +78,7 @@ internal fun toggled(selected: Set<String?>, countries: List<CountryCount>): Set
     countries.mapTo(HashSet()) { it.country }.let { if (selected.containsAll(it)) selected - it else selected + it }
 
 /** languageOf's English name, in the app's language. */
-private fun languageName(english: String, locale: Locale): String =
+internal fun languageName(english: String, locale: Locale): String =
     Locale.getISOLanguages().firstOrNull { Locale(it).getDisplayLanguage(Locale.ENGLISH) == english }?.let { Locale(it).getDisplayLanguage(locale).replaceFirstChar { c -> c.titlecase(locale) } } ?: english
 
 /** A new playlist's languages and countries: the ones switched off are hidden. [onDone] also gets whether the TV's language was matched (the setting of that name). Back goes to Continue, then on. */

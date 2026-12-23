@@ -2,6 +2,15 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.8.0
+- A phone and tablet version, in the same app. The first time it opens, the app asks TV, or Phone or Tablet. Change it any time under Settings, App, Device Type. A TV that already has the app stays as it is
+- Phones: upright pages with a bar at the bottom for Home, Live, TV Guide, Movies & Series and Sports
+- Phones: Live TV plays above the channel list, with categories, a search box and a star for favourites. Hold a channel for more
+- Phones: a TV guide to move with a finger, by day and category
+- Phones: in the full-screen player, swipe up or down on the left for brightness and on the right for volume, swipe sideways to skip in films, and double-tap the sides
+- Phones: the picture carries on in a small window when you leave the app while watching
+- Support chat: a QR code beside the add-playlist form and in Settings, About. On a phone, a button opens it
+
 ## 1.7.0
 - TV guide: buttons above the channels to pick the category, jump to another day, go back to Now, and sort. Press Up from the first channel, or Down from the top menu
 - TV guide: jump up to two weeks ahead, as far as your guide goes

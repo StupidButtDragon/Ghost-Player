@@ -427,6 +427,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         SwitchRow(stringResource(R.string.set_b_home_vod), stringResource(R.string.set_b_home_vod_expl), s.homeVod) { on -> vm.update { it.copy(homeVod = on) } }
                         SettingsHeading(R.string.set_h_general)
                         LanguageChoiceRow()
+                        DeviceRow()
                         var confirmHistory by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                         val historyCleared = stringResource(R.string.set_b_clear_history)
                         val cleared = stringResource(R.string.set_b_history_cleared)
