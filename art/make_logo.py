@@ -1,6 +1,5 @@
-"""Writes the Ghost Cable TV logo SVGs from art/badge.png and the name. Letters are outlines of the app's Inter, so nothing needs the font afterwards.
+"""Writes the Ghost Cable TV logo SVGs from art/mark.svg (art/make_mark.py) and the name. Letters are outlines of the app's Inter, so nothing needs the font afterwards.
 Needs: pip install fonttools. Then run art/render.sh."""
-import base64
 import os
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -23,8 +22,8 @@ def word(text, x, y, size):
         x += (glyphs[g].width - upm * .02) * k
     return pen.getCommands(), x
 
-BADGE = "data:image/png;base64," + base64.b64encode(open(os.path.join(HERE, "badge.png"), "rb").read()).decode()
-def badge(x, y, size): return f'<image href="{BADGE}" x="{x}" y="{y}" width="{size}" height="{size}"/>'
+MARK = open(os.path.join(HERE, "mark.svg")).read().split(">", 1)[1].rsplit("</svg>", 1)[0].strip()
+def badge(x, y, size): return f'<g transform="translate({x},{y}) scale({size / 512:g})">{MARK}</g>'
 def paths(*parts): return "".join(f'<path d="{d}" fill="{c}"/>' for d, c in parts)
 
 # One line, then two lines (for the corners of the app's screens): the badge takes the first 200 units.
@@ -55,5 +54,5 @@ for name, colours in (("logo_stacked", (LIGHT, GLOW)), ("logo_stacked_on_light",
 body, w = stacked(LIGHT, GLOW)
 s = 1060 / w
 save("banner.svg", 1280, 720, BG.format(1280, 720, 30) + f'<g transform="translate(110,{360-100*s:.1f}) scale({s:.4f})">{badge(0, 0, H)}{body}</g>')
-save("launcher.svg", 512, 512, BG.format(512, 512, 5) + badge(16, 16, 480))
+save("launcher.svg", 512, 512, BG.format(512, 512, 5) + badge(26, 28, 460))
 print("wordmark", W, "x", H)
