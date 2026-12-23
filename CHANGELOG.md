@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.2.0
+- SportsHub: WNBA, UFL, CFL, IndyCar, LIV Golf, AEW, snooker, cycling and volleyball
+- College volleyball: follow it under Favourite Competitions
+
 ## 1.1.0
 - Series: a pop-up in the last 10 seconds of an episode says what's next, with a Play Now button
 - Turn it on or off under Settings, Movies & Series, Up Next Pop-Up

@@ -240,10 +240,11 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         val golf = g.league.sport == org.imdtv.iptvtv.data.sports.Sport.GOLF
         // Golf: programmes naming golf, the tournament's own first.
         val nascar = g.league.sport == org.imdtv.iptvtv.data.sports.Sport.NASCAR
+        val indy = g.league.sport == org.imdtv.iptvtv.data.sports.Sport.INDYCAR
         val tennis = g.league.sport == org.imdtv.iptvtv.data.sports.Sport.TENNIS
         val sdb = g.league.sdbWords?.takeIf { race != null }
-        val names = when { sdb != null -> sdb.toSet(); nascar -> listOf("nascar"); tennis -> teamNames(g.home) + "tennis"; golf -> listOf("golf") + race!!.place; race != null -> listOf("formula 1", "f1", "grand prix"); else -> teamNames(g.home) + teamNames(g.away) } // the away side too: a guide may name only it (Bradford, 15 Dec)
-        fun strength(text: String) = when { sdb != null -> org.imdtv.iptvtv.data.sports.sdbMatch(text, g); nascar -> org.imdtv.iptvtv.data.sports.nascarMatch(text, race!!); tennis -> org.imdtv.iptvtv.data.sports.tennisMatch(text, g); golf -> org.imdtv.iptvtv.data.sports.golfMatch(text, race!!); race != null -> org.imdtv.iptvtv.data.sports.raceMatch(text, race); else -> gameMatch(text, g.home, g.away) }
+        val names = when { sdb != null -> sdb.toSet(); nascar -> listOf("nascar"); indy -> listOf("indycar", "indianapolis 500"); tennis -> teamNames(g.home) + "tennis"; golf -> listOf("golf") + race!!.place; race != null -> listOf("formula 1", "f1", "grand prix"); else -> teamNames(g.home) + teamNames(g.away) } // the away side too: a guide may name only it (Bradford, 15 Dec)
+        fun strength(text: String) = when { sdb != null -> org.imdtv.iptvtv.data.sports.sdbMatch(text, g); nascar -> org.imdtv.iptvtv.data.sports.nascarMatch(text, race!!); indy -> org.imdtv.iptvtv.data.sports.indyMatch(text, race!!); tennis -> org.imdtv.iptvtv.data.sports.tennisMatch(text, g); golf -> org.imdtv.iptvtv.data.sports.golfMatch(text, race!!); race != null -> org.imdtv.iptvtv.data.sports.raceMatch(text, race); else -> gameMatch(text, g.home, g.away) }
         for (q in names) {
             // From kick-off (not now), so earlier mentions of a common word ("Villa") can't use up the cap before the game.
             searchOrEmpty { c.search.guide(pid, strip, q, at, cap = 300, inDesc = true, startsBy = at + 10 * 60_000) }

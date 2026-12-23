@@ -373,6 +373,35 @@ class EspnTest {
         assertEquals("ICC Cricket World Cup Qualifier Play-off", games.first().leagueName)
     }
 
+    @Test fun wnbaTeamsAreNotNbaTeams() {
+        val wnba = leagueById("basketball/wnba")!!; val nba = leagueById("basketball/nba")!!
+        val g = parseScoreboard(fx("scoreboard-wnba.json"), wnba).first()
+        assertEquals("Chicago Sky", g.home.name)
+        assertTrue(g.has(favouriteTeamKey(favouriteKey(wnba, g.home.id, g.home.name))))
+        assertFalse(g.has(teamKey(nba, g.home.id)))
+        assertEquals("Chicago Sky", favouriteName(favouriteKey(wnba, g.home.id, g.home.name)))
+        assertEquals("basketball:20", teamKey(nba, "20")) // as favourites were always kept
+    }
+
+    @Test fun indyCarRaces() {
+        val g = parseGolf(fx("scoreboard-indycar.json"), leagueById("indycar/irl")!!).single()
+        assertEquals("Kyle Kirkwood", g.race!!.order.first().name)
+        assertEquals(GameState.POST, g.state)
+        assertEquals(0, indyMatch("IndyCar: Grand Prix of Washington", g.race!!))
+        assertEquals(1, indyMatch("Live IndyCar Racing", g.race!!))
+        assertEquals(null, indyMatch("Washington Commanders", g.race!!))
+        val indy = g.race!!.copy(gp = "Indianapolis 500")
+        assertEquals(0, indyMatch("The 110th Indianapolis 500", indy))
+        assertEquals(null, indyMatch("News from Indianapolis", indy))
+    }
+
+    @Test fun snookerIsADayWithoutATime() {
+        val g = parseSportsDb(fx("sdb-snooker.json"), leagueById("snooker/4555")!!).single()
+        assertFalse(g.timed); assertEquals(GameState.POST, g.state)
+        assertEquals(0, sdbMatch("Snooker: Championship League Invitation", g))
+        assertEquals(1, sdbMatch("Live Snooker", g)); assertEquals(null, sdbMatch("Championship League", g))
+    }
+
     @Test fun onlySomeSportsKickOff() =
         assertEquals(listOf(Sport.FOOTBALL, Sport.AMERICAN_FOOTBALL, Sport.RUGBY, Sport.RUGBY_LEAGUE), Sport.entries.filter(::kicksOff))
 }

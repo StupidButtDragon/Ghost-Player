@@ -101,4 +101,7 @@
     <string name="sports_sport_aussie_rules">Australian football</string>
     <string name="sports_sport_tennis">Tennis</string>
     <string name="sports_no_team_list">Deze sport heeft geen teams om te volgen.</string>
+    <string name="sports_sport_volleyball">Volleybal</string>
+    <string name="sports_sport_snooker">Snooker</string>
+    <string name="sports_sport_cycling">Wielrennen</string>
 </resources>

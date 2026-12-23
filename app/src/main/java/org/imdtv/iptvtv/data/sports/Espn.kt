@@ -25,7 +25,7 @@ enum class Sport(val key: String, private val espn: String? = null) { FOOTBALL("
     GOLF("golf"), TENNIS("tennis"), MMA("mma"), NASCAR("nascar", "racing"),
     // Not on ESPN: TheSportsDB (#68).
     MOTORSPORT("motorsport"), BOXING("boxing"), DARTS("darts"), HANDBALL("handball"), GAELIC("gaelic"), WRESTLING("wrestling"),
-    LACROSSE("lacrosse");
+    LACROSSE("lacrosse"), INDYCAR("indycar", "racing"), VOLLEYBALL("volleyball"), SNOOKER("snooker"), CYCLING("cycling");
     val path get() = espn ?: key
 }
 
@@ -39,7 +39,9 @@ data class League(val sport: Sport, val slug: String, val name: String, val regi
                   /** From TheSportsDB ([slug] is its league id); programmes on TV name it by one of these words. */
                   val sdbWords: List<String>? = null,
                   /** Added to its day's request. */
-                  val query: String = "") {
+                  val query: String = "",
+                  /** Its ESPN team ids are another league's in the same sport (WNBA 20 = the Dream, NBA 20 = the 76ers): favourites keep them apart. */
+                  val ownIds: Boolean = false) {
     val sdb get() = sdbWords != null
     val id get() = "${sport.key}/$slug"
 }
@@ -141,6 +143,14 @@ val LEAGUES = listOf(
     sdb(Sport.GAELIC, "5566", "Connacht Senior Football Championship", "gaa"), sdb(Sport.GAELIC, "5567", "Leinster Senior Football Championship", "gaa"),
     sdb(Sport.GAELIC, "5568", "Munster Senior Football Championship", "gaa"), sdb(Sport.GAELIC, "5569", "Ulster Senior Football Championship", "gaa"),
     sdb(Sport.GAELIC, "5570", "Munster Senior Hurling Championship", "gaa"), sdb(Sport.GAELIC, "5571", "Leinster Senior Hurling Championship", "gaa"),
+    // Ghost Cable TV's own. ESPN's CFL feed stopped in 2022.
+    League(Sport.BASKETBALL, "wnba", "WNBA", ownIds = true), League(Sport.AMERICAN_FOOTBALL, "ufl", "UFL"),
+    League(Sport.INDYCAR, "irl", "IndyCar Series", table = false), League(Sport.GOLF, "liv", "LIV Golf", table = false),
+    League(Sport.VOLLEYBALL, "womens-college-volleyball", "Women's College Volleyball", table = false, optIn = true),
+    League(Sport.VOLLEYBALL, "mens-college-volleyball", "Men's College Volleyball", table = false, optIn = true),
+    sdb(Sport.AMERICAN_FOOTBALL, "4405", "CFL", "cfl", "canadian football"), sdb(Sport.WRESTLING, "4563", "AEW", "aew", "all elite wrestling"),
+    sdb(Sport.SNOOKER, "4555", "World Snooker Tour", "snooker"), sdb(Sport.CYCLING, "4465", "UCI World Tour", "cycling", "tour de france", "giro", "vuelta"),
+    sdb(Sport.VOLLEYBALL, "5083", "Men's Volleyball Nations League", "volleyball"), sdb(Sport.VOLLEYBALL, "5084", "Women's Volleyball Nations League", "volleyball"),
     // Cricket has no league list: one header feed of the current series.
     League(Sport.CRICKET, "header", "Cricket"),
 )
@@ -166,7 +176,7 @@ data class Game(
     val timed: Boolean = true,
 ) {
     // Every F1 team is in every session.
-    fun has(teamKey: String) = if (race != null) teamKey.startsWith(league.sport.key + ":") else teamKey == teamKey(league.sport, home.id) || teamKey == teamKey(league.sport, away.id)
+    fun has(teamKey: String) = if (race != null) teamKey.startsWith(league.sport.key + ":") else teamKey == teamKey(league, home.id) || teamKey == teamKey(league, away.id)
 }
 
 enum class RaceSession { FP1, FP2, FP3, SPRINT_QUALIFYING, SPRINT, QUALIFYING, RACE }
@@ -185,7 +195,9 @@ data class DriverTeam(val name: String, val code: String, val number: String?, v
 
 /** Favourite teams are kept as "soccer:362:Aston Villa" (ESPN team ids are per sport). */
 fun teamKey(sport: Sport, id: String) = "${sport.key}:$id"
+fun teamKey(l: League, id: String) = teamKey(l.sport, if (l.ownIds) "${l.slug}-$id" else id)
 fun favouriteKey(sport: Sport, id: String, name: String) = "${teamKey(sport, id)}:$name"
+fun favouriteKey(l: League, id: String, name: String) = "${teamKey(l, id)}:$name"
 fun favouriteName(fav: String) = fav.split(':', limit = 3).getOrNull(2).orEmpty()
 fun favouriteTeamKey(fav: String) = fav.split(':', limit = 3).take(2).joinToString(":")
 
@@ -237,13 +249,14 @@ fun tableColumns(s: Sport): List<String> = when (s) {
     Sport.RUGBY_LEAGUE -> listOf("gamesPlayed", "gamesWon", "gamesDrawn", "gamesLost", "pointsFor", "pointsAgainst", "pointsDifference", "points")
     Sport.AUSSIE_RULES -> listOf("gamesPlayed", "wins", "losses", "ties", "pointsFor", "pointsAgainst", "percentage", "points")
     Sport.F1 -> listOf("championshipPts")
-    Sport.CRICKET, Sport.GOLF, Sport.TENNIS, Sport.MMA, Sport.NASCAR, Sport.MOTORSPORT, Sport.BOXING, Sport.DARTS, Sport.HANDBALL, Sport.GAELIC, Sport.WRESTLING, Sport.LACROSSE -> emptyList()
+    Sport.CRICKET, Sport.GOLF, Sport.TENNIS, Sport.MMA, Sport.NASCAR, Sport.MOTORSPORT, Sport.BOXING, Sport.DARTS, Sport.HANDBALL, Sport.GAELIC, Sport.WRESTLING, Sport.LACROSSE,
+    Sport.INDYCAR, Sport.VOLLEYBALL, Sport.SNOOKER, Sport.CYCLING -> emptyList()
 }
 /** [abbr]: ESPN's short heading for each stat name ("winPercent" → "PCT"). */
 data class Table(val name: String, val rows: List<TableRow>, val abbr: Map<String, String> = emptyMap())
 
 /** Golfers, fighters, players and drivers aren't teams, and TheSportsDB's lists aren't read. */
-fun hasTeams(l: League) = l.sport != Sport.GOLF && l.sport != Sport.TENNIS && l.sport != Sport.MMA && l.sport != Sport.NASCAR && !l.sdb
+fun hasTeams(l: League) = l.sport != Sport.GOLF && l.sport != Sport.TENNIS && l.sport != Sport.MMA && l.sport != Sport.NASCAR && l.sport != Sport.INDYCAR && !l.sdb
 
 /** The sports that start with a kick-off; the others just start. */
 fun kicksOff(s: Sport) = s == Sport.FOOTBALL || s == Sport.AMERICAN_FOOTBALL || s == Sport.RUGBY || s == Sport.RUGBY_LEAGUE
@@ -422,7 +435,7 @@ fun parseSportsDb(root: JsonElement, league: League, now: Long = System.currentT
 }
 
 // Words an event's name shares with any other: they don't tell which one a programme is.
-private val DB_COMMON = setOf("race", "grand", "final", "finals", "prix", "eprix", "practice", "free", "qualifying", "sprint", "shootout", "round", "championship", "world", "players", "darts", "boxing", "motogp")
+private val DB_COMMON = setOf("race", "grand", "final", "finals", "prix", "eprix", "practice", "free", "qualifying", "sprint", "shootout", "round", "championship", "world", "players", "darts", "boxing", "motogp", "tour", "stage", "snooker", "cycling")
 
 /** How well [text] names a TheSportsDB event with no teams: null = not its sport; 0 = this event by name; 1 = the sport only. */
 fun sdbMatch(text: String, g: Game): Int? {
@@ -440,6 +453,16 @@ fun nascarMatch(text: String, r: Race): Int? {
     if (mine != null && named != null && mine != named) return null
     val track = normTeam(r.gp.substringAfter(" at ", ""))
     return if (track.length >= 3 && t.contains(" $track ")) 0 else 1
+}
+
+private val INDY_PLACE = Regex("^(grand prix (of|at) )?(the )?")
+/** How well [text] names an IndyCar race: null = not IndyCar; 0 = this race ("Indianapolis 500", "… Washington"); 1 = no place named. */
+fun indyMatch(text: String, r: Race): Int? {
+    val t = " ${normTeam(text)} "
+    val place = normTeam(r.gp).replace(INDY_PLACE, "")
+    val named = place.length >= 4 && t.contains(" $place ") || place.split(' ').any { it.length >= 5 && it.toIntOrNull() == null && t.contains(" $it ") }
+    val own = place.endsWith(" 500") && t.contains(" $place ") // "Indianapolis 500" names itself
+    return if (!own && !t.contains(" indycar ")) null else if (named) 0 else 1
 }
 
 /** A golf tour's (or NASCAR series') scoreboard → one "game" per tournament: its leaderboard as the race order. */
@@ -518,7 +541,7 @@ internal fun localDay(at: Long, zone: java.time.ZoneId): LocalDate = Instant.ofE
  * ESPN's day is the US Eastern one, so a game after midnight here is in its answer for the day before. True where [l]'s games
  * can be: not Europe's own leagues in Europe (that's most leagues, and a request each).
  */
-internal fun startsTheDayBefore(l: League, offsetHours: Int) = l.sport !in setOf(Sport.CRICKET, Sport.F1, Sport.GOLF, Sport.NASCAR, Sport.TENNIS) && !l.sdb &&
+internal fun startsTheDayBefore(l: League, offsetHours: Int) = l.sport !in setOf(Sport.CRICKET, Sport.F1, Sport.GOLF, Sport.NASCAR, Sport.INDYCAR, Sport.TENNIS) && !l.sdb &&
     (offsetHours >= 4 || l.region.late && !(l.sport == Sport.RUGBY && l.region == Region.INTERNATIONAL))
 
 /** How long the day before's answer keeps: while one of its games ([spill], those on the day shown) is on, or about to be, not at all. */
@@ -640,6 +663,7 @@ fun usualEnd(g: Game): Long = g.start + 60_000L * when (g.race?.session.takeIf {
         Sport.FOOTBALL -> 115; Sport.RUGBY -> 100; Sport.AMERICAN_FOOTBALL -> 195; Sport.BASKETBALL, Sport.HOCKEY -> 150
         Sport.CRICKET -> 480; Sport.F1 -> 120; Sport.GOLF -> 600; Sport.BASEBALL -> 190; Sport.RUGBY_LEAGUE -> 105; Sport.AUSSIE_RULES, Sport.TENNIS -> 150; Sport.MMA -> 30; Sport.NASCAR -> 240
         Sport.MOTORSPORT -> 120; Sport.BOXING -> 240; Sport.DARTS -> 240; Sport.HANDBALL, Sport.GAELIC -> 100; Sport.WRESTLING -> 180; Sport.LACROSSE -> 150
+        Sport.INDYCAR -> 180; Sport.VOLLEYBALL -> 120; Sport.SNOOKER -> 240; Sport.CYCLING -> 300
     }
     else -> 60 // practice and qualifying
 }
@@ -858,7 +882,7 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
                         Fetched(parseRacing(f.value, l).filter { java.time.Instant.ofEpochMilli(it.start).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == day }, f.updatedAt, f.stale)
                     } else if (l.sdb) sdbDay(l, day, cacheOnly)
                     else get(board(l, day), cacheOnly, maxAge(l)).let {
-                        fun games(root: JsonElement) = when (l.sport) { Sport.GOLF, Sport.NASCAR -> parseGolf(root, l); Sport.MMA -> parseFights(root, l)
+                        fun games(root: JsonElement) = when (l.sport) { Sport.GOLF, Sport.NASCAR, Sport.INDYCAR -> parseGolf(root, l); Sport.MMA -> parseFights(root, l)
                             Sport.TENNIS -> parseTennis(root, l, day, zone); else -> parseScoreboard(root, l) }
                         // After midnight here: in ESPN's answer for the day before. A game is on both days (the one before says "Wed 00:30").
                         fun spill(root: JsonElement) = games(root).filter { g -> localDay(g.start, zone) == day }

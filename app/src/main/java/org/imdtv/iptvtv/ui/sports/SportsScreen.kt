@@ -110,6 +110,7 @@ fun sportName(s: Sport) = stringResource(when (s) {
     Sport.F1 -> R.string.sports_sport_f1; Sport.GOLF -> R.string.sports_sport_golf; Sport.MMA -> R.string.sports_sport_mma; Sport.NASCAR -> R.string.sports_sport_nascar; Sport.MOTORSPORT -> R.string.sports_sport_motorsport
     Sport.BOXING -> R.string.sports_sport_boxing; Sport.DARTS -> R.string.sports_sport_darts; Sport.HANDBALL -> R.string.sports_sport_handball; Sport.GAELIC -> R.string.sports_sport_gaelic
     Sport.WRESTLING -> R.string.sports_sport_wrestling; Sport.LACROSSE -> R.string.sports_sport_lacrosse
+    Sport.INDYCAR -> R.string.sports_sport_indycar; Sport.VOLLEYBALL -> R.string.sports_sport_volleyball; Sport.SNOOKER -> R.string.sports_sport_snooker; Sport.CYCLING -> R.string.sports_sport_cycling
     Sport.BASEBALL -> R.string.sports_sport_baseball; Sport.RUGBY_LEAGUE -> R.string.sports_sport_rugby_league; Sport.AUSSIE_RULES -> R.string.sports_sport_aussie_rules; Sport.TENNIS -> R.string.sports_sport_tennis
 })
 
@@ -207,7 +208,7 @@ internal fun GameCard(g: Game, favTeams: Set<String>, modifier: Modifier = Modif
                 if (g.race != null) RaceCardLines(g, fg)
                 else for (side in listOf(g.home, g.away)) Row(verticalAlignment = Alignment.CenterVertically) {
                     Badge(side.logo, 16.dp)
-                    val fav = teamKey(g.league.sport, side.id) in favTeams
+                    val fav = teamKey(g.league, side.id) in favTeams
                     // Two innings ("356 & 307/5d") leave no room for the name (#70).
                     Text(if ('&' in side.shortScore) side.abbr else side.short, fontSize = 12.sp, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         fontWeight = if (fav) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.padding(start = 6.dp).weight(1f))
@@ -356,9 +357,9 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
             add(stringResource(R.string.multi_add) to { close(); scope.launch { vm.onTv(g, strip)?.takeIf { it.liveAt(System.currentTimeMillis()) }?.let { live.multiWatch.tryEmit(it.ch) } ?: vm.preview(g, strip) } })
             // F1: both "sides" are the Grand Prix; teams are followed on Favourite teams.
             if (g.race == null) for (side in listOf(g.home, g.away)) {
-                val key = teamKey(g.league.sport, side.id)
+                val key = teamKey(g.league, side.id)
                 if (key in favTeams) add(stringResource(R.string.sports_fav_remove, side.name) to { close(); vm.update { st -> st.copy(sportsTeams = st.sportsTeams.filterNot { favouriteTeamKey(it) == key }.toSet()) } })
-                else add(stringResource(R.string.sports_fav_add, side.name) to { close(); vm.update { st -> st.copy(sportsTeams = st.sportsTeams + favouriteKey(g.league.sport, side.id, side.name)) } })
+                else add(stringResource(R.string.sports_fav_add, side.name) to { close(); vm.update { st -> st.copy(sportsTeams = st.sportsTeams + favouriteKey(g.league, side.id, side.name)) } })
             }
         }, onDismiss = close)
     }
@@ -529,8 +530,8 @@ private fun Countdown(to: Long, @androidx.annotation.StringRes res: Int, style: 
 @Composable
 private fun Hero(g: Game, favTeams: Set<String>, lineupsOut: Boolean, tv: OnTv?, modifier: Modifier, drivers: List<String>, statsModifier: Modifier, onFocused: (Boolean) -> Unit, onStats: () -> Unit) {
     val colors = LocalTheme.current.colors
-    val favHome = teamKey(g.league.sport, g.home.id) in favTeams
-    val (fav, other) = if (favHome || teamKey(g.league.sport, g.away.id) !in favTeams) g.home to g.away else g.away to g.home
+    val favHome = teamKey(g.league, g.home.id) in favTeams
+    val (fav, other) = if (favHome || teamKey(g.league, g.away.id) !in favTeams) g.home to g.away else g.away to g.home
     // The whole card takes focus, so moving onto it scrolls all of it into view; OK = Stats.
     FocusBox(onStats, modifier.then(statsModifier).onFocusChanged { onFocused(it.isFocused) }) { f ->
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))) {
@@ -553,7 +554,7 @@ private fun Hero(g: Game, favTeams: Set<String>, lineupsOut: Boolean, tv: OnTv?,
             } else {
                 // Home team first (as listed everywhere); the favourite larger and bold.
                 // Neither followed (a game browsed with no favourites): both plain.
-                @Composable fun Name(side: org.imdtv.iptvtv.data.sports.Side, m: Modifier = Modifier) = (side == fav && teamKey(g.league.sport, side.id) in favTeams).let { big ->
+                @Composable fun Name(side: org.imdtv.iptvtv.data.sports.Side, m: Modifier = Modifier) = (side == fav && teamKey(g.league, side.id) in favTeams).let { big ->
                     Text(side.name, modifier = m, fontSize = if (big) 22.sp else 18.sp,
                         fontWeight = if (big) FontWeight.Bold else FontWeight.Normal, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 // A cricket score ("356 & 307/5d") is too long to share a line (#70).
@@ -648,9 +649,10 @@ private fun TeamsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
                 else -> if (list.isEmpty()) Text(stringResource(if (league?.let { hasTeams(it) } == false) R.string.sports_no_team_list else R.string.sports_unavailable), fontSize = 12.sp, color = colors.muted)
                 else LazyVerticalGrid(GridCells.Fixed(3), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(list.sortedBy { it.name }, key = { it.id }) { t ->
-                        val key = favouriteKey(sport, t.id, t.name)
-                        val on = s.sportsTeams.any { favouriteTeamKey(it) == teamKey(sport, t.id) }
-                        FocusBox({ vm.update { st -> st.copy(sportsTeams = if (on) st.sportsTeams.filterNot { favouriteTeamKey(it) == teamKey(sport, t.id) }.toSet() else st.sportsTeams + key,
+                        val id = league?.let { teamKey(it, t.id) } ?: teamKey(sport, t.id)
+                        val key = "$id:${t.name}"
+                        val on = s.sportsTeams.any { favouriteTeamKey(it) == id }
+                        FocusBox({ vm.update { st -> st.copy(sportsTeams = if (on) st.sportsTeams.filterNot { favouriteTeamKey(it) == id }.toSet() else st.sportsTeams + key,
                             // A followed-only competition has no games to show until it's followed.
                             sportsLeagues = league?.takeIf { !on && it.optIn }?.let { st.sportsLeagues + it.id } ?: st.sportsLeagues) } }) { f ->
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White else colors.cell).padding(horizontal = 8.dp, vertical = 6.dp),
@@ -769,7 +771,8 @@ private fun StandingsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
             .focusProperties { exit = { if (it == androidx.compose.ui.focus.FocusDirection.Up) picker else FocusRequester.Default } }.focusGroup()) {
             val t = tables
             // Each sport's own columns (ESPN stat names); football's headings are translated, the others are ESPN's own.
-            val cols = org.imdtv.iptvtv.data.sports.tableColumns(sport)
+            val cols = org.imdtv.iptvtv.data.sports.tableColumns(sport).let { cs -> // a smaller league (UFL) may lack some
+                if (football || t == null) cs else cs.filter { c -> t.value.any { x -> x.rows.any { c in it.stats } } } }
             val footballHeads = listOf(R.string.sports_col_played, R.string.sports_col_won, R.string.sports_col_drawn, R.string.sports_col_lost,
                 R.string.sports_col_gf, R.string.sports_col_ga, R.string.sports_col_gd, R.string.sports_col_pts).map { stringResource(it) }
             val heads = if (football) footballHeads else cols.map { c -> t?.value?.firstNotNullOfOrNull { it.abbr[c] } ?: c }
@@ -790,7 +793,7 @@ private fun StandingsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
                             FocusBox({}) { f ->
                                 TableLine(if (r.rank > 0) r.rank.toString() else "", r.team.logo, r.team.name, cols.map { c -> r.stats[c].orEmpty().let { if (c == "percentage") it.replace(Regex("(\\.\\d)\\d+$"), "$1") else it } }, // "137.200" is too wide
                                    
-                                    focused = f, fav = teamKey(sport, r.team.id) in favTeams, zone = r.zone?.let(::colour), form = if (football) form[r.team.id].orEmpty() else null, bold = bold)
+                                    focused = f, fav = (league?.let { teamKey(it, r.team.id) } ?: "") in favTeams, zone = r.zone?.let(::colour), form = if (football) form[r.team.id].orEmpty() else null, bold = bold)
                             }
                         }
                     }
