@@ -14,4 +14,6 @@
     <string name="sports_sport_skating">Figure Skating</string>
     <string name="sports_sport_curling">Curling</string>
     <string name="sports_sport_water_polo">Water Polo</string>
+    <string name="sports_sport_field_hockey">Field Hockey</string>
+    <string name="sports_sport_esports">Esports</string>
 </resources>

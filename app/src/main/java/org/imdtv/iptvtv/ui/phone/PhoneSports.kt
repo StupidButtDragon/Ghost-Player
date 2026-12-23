@@ -60,6 +60,8 @@ internal fun PhoneSports(vm: SportsViewModel, live: LiveViewModel, onMatch: (Gam
     val sports = remember(s.sportsSport, s.sports) { vm.gameSports(s) }
     var pick by remember { mutableStateOf(false) }
     var tables by remember { mutableStateOf(false) }
+    var picks by rememberSaveable { mutableStateOf(false) }
+    if (picks) return PhonePicks(vm, s, vm.sport(s)) { picks = false }
     LaunchedEffect(sports, offset) { vm.poll(sports, offset, strip) } // stops when the page closes
     LaunchedEffect(strip) { vm.warm(strip) }
     val own = Sport.entries.filter { it.key in s.sports }
@@ -71,7 +73,7 @@ internal fun PhoneSports(vm: SportsViewModel, live: LiveViewModel, onMatch: (Gam
         listOfNotNull(mine.takeIf { it.isNotEmpty() }?.let { null to liveFirst(it) }) + games.groupBy { it.leagueName }.map { (n, l) -> n to liveFirst(l) }.sortedByDescending { (_, l) -> l.any { it.state == GameState.IN } }
     }
     Column(Modifier.fillMaxSize()) {
-        PageBar(stringResource(R.string.live_tab_sports))
+        PageBar(stringResource(R.string.live_tab_sports)) { IconTap(R.drawable.ic_ph_star, stringResource(R.string.sports_fav_teams)) { picks = true } }
         Row(Modifier.padding(horizontal = EDGE, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(if (every) stringResource(R.string.vod_all) else sportName(vm.sport(s)), modifier = Modifier.weight(1f, fill = false), icon = R.drawable.ic_ph_down) { pick = true }
             if (!every && vm.leagues(vm.sport(s)).any { it.table }) Chip(stringResource(R.string.sports_standings), tables) { tables = !tables }
@@ -91,6 +93,55 @@ internal fun PhoneSports(vm: SportsViewModel, live: LiveViewModel, onMatch: (Gam
     }
     if (pick) PickSheet(stringResource(R.string.live_tab_sports), listOf(stringResource(R.string.vod_all)) + own.map { sportName(it) }, if (every) 0 else own.indexOf(vm.sport(s)) + 1, { pick = false }) { i ->
         vm.update { it.copy(sportsSport = if (i == 0) ALL_SPORTS else own[i - 1].key) }; pick = false; tables = false
+    }
+}
+
+/** What to follow: a sport's competitions, and each one's teams. */
+@Composable
+internal fun PhonePicks(vm: SportsViewModel, s: org.imdtv.iptvtv.data.settings.AppSettings, start: Sport, onBack: () -> Unit) {
+    val c = LocalTheme.current.colors
+    val sports = Sport.entries.filter { it.key in s.sports }.ifEmpty { listOf(start) }
+    var sport by rememberSaveable { mutableStateOf(start) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var pick by remember { mutableStateOf(false) }
+    val leagues = remember(sport) { vm.leagues(sport) }
+    val league = leagues.find { it.id == open }
+    BackHandler { if (league != null) open = null else onBack() }
+    Column(Modifier.fillMaxSize()) {
+        PageBar(league?.name ?: bare(stringResource(R.string.live_rail_favourites)), { if (league != null) open = null else onBack() })
+        if (league == null) {
+            Row(Modifier.padding(horizontal = EDGE, vertical = 6.dp)) { Chip(sportName(sport), icon = R.drawable.ic_ph_down) { pick = true } }
+            val byRegion = remember(leagues) { leagues.groupBy { it.region } }
+            LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+                byRegion.forEach { (region, list) ->
+                    if (region != Region.NONE) item("r$region") { Head(regionName(region)) }
+                    items(list, key = { it.id }) { l ->
+                        PickLine(l.name, null, l.id in s.sportsLeagues, { vm.follow(l, it) }, if (hasTeams(l)) ({ open = l.id }) else null)
+                    }
+                }
+            }
+        } else {
+            val favs = remember(s.sportsTeams) { s.sportsTeams.map(::favouriteTeamKey).toSet() }
+            // Null: asking; an empty list: no answer.
+            val teams by produceState<List<Side>?>(null, league) { value = null; value = vm.teams(league).orEmpty().sortedBy { it.name } }
+            val list = teams
+            if (list == null) Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { Spinner(size = 28.dp) }
+            else if (list.isEmpty()) Quiet(stringResource(R.string.sports_unavailable))
+            else LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+                items(list, key = { it.id }) { t -> PickLine(t.name, t, teamKey(league, t.id) in favs, { vm.star(league, t, it) }, null) }
+            }
+        }
+    }
+    if (pick) PickSheet(stringResource(R.string.live_tab_sports), sports.map { sportName(it) }, sports.indexOf(sport), { pick = false }) { i -> sport = sports[i]; pick = false }
+}
+
+/** One line to follow or not by its star; [onOpen]: the rest of the line opens its teams, else it does what the star does. */
+@Composable
+private fun PickLine(name: String, team: Side?, on: Boolean, onStar: (Boolean) -> Unit, onOpen: (() -> Unit)?) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 3.dp).clip(CARD).background(VEIL).clickable { onOpen?.invoke() ?: onStar(!on) }.padding(start = 14.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (team != null) { Badge(team.logo, 26.dp); Spacer(Modifier.width(12.dp)) }
+        Text(name, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        IconTap(if (on) R.drawable.ic_ph_star else R.drawable.ic_ph_star_off, stringResource(if (on) R.string.live_menu_fav_remove else R.string.live_menu_fav_add) + " " + name, size = 20.dp, tint = if (on) Color(0xFFFFD54F) else Color.White) { onStar(!on) }
     }
 }
 

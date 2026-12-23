@@ -114,11 +114,12 @@ fun sportName(s: Sport) = stringResource(when (s) {
     Sport.INDYCAR -> R.string.sports_sport_indycar; Sport.VOLLEYBALL -> R.string.sports_sport_volleyball; Sport.SNOOKER -> R.string.sports_sport_snooker; Sport.CYCLING -> R.string.sports_sport_cycling
     Sport.NETBALL -> R.string.sports_sport_netball; Sport.BADMINTON -> R.string.sports_sport_badminton; Sport.ATHLETICS -> R.string.sports_sport_athletics
     Sport.SKATING -> R.string.sports_sport_skating; Sport.CURLING -> R.string.sports_sport_curling; Sport.WATER_POLO -> R.string.sports_sport_water_polo
+    Sport.FIELD_HOCKEY -> R.string.sports_sport_field_hockey; Sport.ESPORTS -> R.string.sports_sport_esports
     Sport.BASEBALL -> R.string.sports_sport_baseball; Sport.RUGBY_LEAGUE -> R.string.sports_sport_rugby_league; Sport.AUSSIE_RULES -> R.string.sports_sport_aussie_rules; Sport.TENNIS -> R.string.sports_sport_tennis
 })
 
 @Composable
-private fun regionName(r: org.imdtv.iptvtv.data.sports.Region) = when (r) {
+internal fun regionName(r: org.imdtv.iptvtv.data.sports.Region) = when (r) {
     org.imdtv.iptvtv.data.sports.Region.NONE -> ""
     org.imdtv.iptvtv.data.sports.Region.ENGLAND -> stringResource(R.string.sports_region_england)
     org.imdtv.iptvtv.data.sports.Region.SCOTLAND -> stringResource(R.string.sports_region_scotland)
@@ -154,7 +155,7 @@ internal fun Modifier.panel(): Modifier = clip(RoundedCornerShape(20.dp)).backgr
 @Composable
 internal fun Pill(text: String, modifier: Modifier = Modifier, selected: Boolean = false, small: Boolean = false, onClick: () -> Unit) =
     FocusBox(onClick, modifier) { f ->
-        Text(text, fontSize = if (small) 11.sp else 12.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+        Text(text, fontSize = if (small) 11.sp else 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
             color = when { f -> Color.Black; selected -> Color.White; else -> LocalTheme.current.colors.muted },
             modifier = Modifier.clip(RoundedCornerShape(15.dp))
                 .background(when { f -> Color.White; selected -> Color(0x33FFFFFF); else -> Color(0x14FFFFFF) })
@@ -652,7 +653,7 @@ private fun TeamsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
     val driverTeams by vm.driverTeams.collectAsState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Row(Modifier.padding(start = 24.dp, top = 104.dp, end = 24.dp, bottom = 12.dp)) {
-        LazyColumn(Modifier.width(210.dp).fillMaxSize().panel().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyColumn(Modifier.width(250.dp).fillMaxSize().panel().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(leagues, key = { it.id }) { l -> Pill(l.name, Modifier.fillMaxWidth(), selected = l == league) { league = l } }
         }
         Column(Modifier.padding(start = 12.dp).fillMaxSize().panel().padding(12.dp)) {

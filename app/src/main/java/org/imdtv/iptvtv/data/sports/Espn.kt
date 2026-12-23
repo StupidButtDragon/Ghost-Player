@@ -27,7 +27,8 @@ enum class Sport(val key: String, private val espn: String? = null) { FOOTBALL("
     // Not on ESPN: TheSportsDB (#68).
     MOTORSPORT("motorsport"), BOXING("boxing"), DARTS("darts"), HANDBALL("handball"), GAELIC("gaelic"), WRESTLING("wrestling"),
     LACROSSE("lacrosse"), INDYCAR("indycar", "racing"), VOLLEYBALL("volleyball"), SNOOKER("snooker"), CYCLING("cycling"),
-    NETBALL("netball"), BADMINTON("badminton"), ATHLETICS("athletics"), SKATING("skating"), CURLING("curling"), WATER_POLO("water-polo");
+    NETBALL("netball"), BADMINTON("badminton"), ATHLETICS("athletics"), SKATING("skating"), CURLING("curling"), WATER_POLO("water-polo"),
+    FIELD_HOCKEY("field-hockey"), ESPORTS("esports");
     val path get() = espn ?: key
 }
 
@@ -54,7 +55,11 @@ data class League(val sport: Sport, val slug: String, val name: String, val regi
 enum class Region(val country: String? = null, val late: Boolean = false) {
     NONE(late = true), ENGLAND, SCOTLAND, IRELAND("IE"), SPAIN("ES"), GERMANY("DE"), ITALY("IT"), FRANCE("FR"), NETHERLANDS("NL"), PORTUGAL("PT"), BELGIUM("BE"), TURKEY("TR"),
     GREECE("GR"), AUSTRIA("AT"), DENMARK("DK"), NORWAY("NO"), SWEDEN("SE"), USA("US", true), MEXICO("MX", true), BRAZIL("BR", true), ARGENTINA("AR", true),
-    AUSTRALIA("AU", true), JAPAN("JP", true), CHINA("CN", true), INDIA("IN", true), SOUTH_AFRICA("ZA"), SAUDI_ARABIA("SA"), EUROPE, ASIA(late = true), INTERNATIONAL(late = true)
+    AUSTRALIA("AU", true), JAPAN("JP", true), CHINA("CN", true), INDIA("IN", true), SOUTH_AFRICA("ZA"), SAUDI_ARABIA("SA"),
+    CANADA("CA", true), SWITZERLAND("CH"), POLAND("PL"), CZECHIA("CZ"), SLOVAKIA("SK"), HUNGARY("HU"), CROATIA("HR"), SERBIA("RS"), ROMANIA("RO"), BULGARIA("BG"), UKRAINE("UA"),
+    RUSSIA("RU"), ALBANIA("AL"), CYPRUS("CY"), ISRAEL("IL"), LITHUANIA("LT"), FINLAND("FI"), ICELAND("IS"), EGYPT("EG"), MOROCCO("MA"), QATAR("QA"), UAE("AE"), IRAN("IR"), SOUTH_KOREA("KR", true),
+    TAIWAN("TW", true), NEW_ZEALAND("NZ", true), COLOMBIA("CO", true), CHILE("CL", true), URUGUAY("UY", true), PERU("PE", true), ECUADOR("EC", true), VENEZUELA("VE", true), PARAGUAY("PY", true),
+    BOLIVIA("BO", true), COSTA_RICA("CR", true), GUATEMALA("GT", true), HONDURAS("HN", true), EL_SALVADOR("SV", true), EUROPE, ASIA(late = true), INTERNATIONAL(late = true)
 }
 
 private fun soccer(slug: String, name: String, r: Region, cup: Boolean = false, table: Boolean = !cup) = League(Sport.FOOTBALL, slug, name, r, cup, table)
@@ -63,6 +68,11 @@ private fun extra(slug: String, name: String, r: Region, cup: Boolean = false, t
 private fun sdb(sport: Sport, id: String, name: String, vararg words: String) = League(sport, id, name, table = false, sdbWords = words.toList())
 
 private fun more(sport: Sport, id: String, name: String, vararg words: String) = sdb(sport, id, name, *words).copy(extra = true)
+
+/** TheSportsDB's leagues of one country (or none), fetched once followed. */
+private fun followed(sport: Sport, id: String, name: String, r: Region, vararg words: String) = sdb(sport, id, name, *words).copy(region = r, optIn = true)
+
+private fun soccerDb(id: String, name: String, r: Region) = followed(Sport.FOOTBALL, id, name, r, "football", "soccer")
 
 /** ESPN's college basketball day is only the top 25 teams' games (11 of 121 on 5 Dec 2026) unless asked for all of Division I. */
 private const val ALL_COLLEGES = "&groups=50&limit=300"
@@ -82,7 +92,8 @@ val LEAGUES = listOf(
     soccer("uefa.europa.conf", "Conference League", Region.EUROPE, cup = true, table = true),
     // #68: Ireland, Saudi Arabia, Asia and national teams, fetched once followed (SportsHub › Competitions).
     extra("eng.3", "League One", Region.ENGLAND), extra("eng.4", "League Two", Region.ENGLAND), extra("eng.5", "National League", Region.ENGLAND),
-    extra("irl.1", "League of Ireland Premier Division", Region.IRELAND),
+    // ESPN has had no League of Ireland games since 2025.
+    soccerDb("4643", "League of Ireland Premier Division", Region.IRELAND),
     extra("ksa.1", "Saudi Pro League", Region.SAUDI_ARABIA), extra("ksa.kings.cup", "King's Cup", Region.SAUDI_ARABIA, cup = true),
     extra("afc.champions", "AFC Champions League Elite", Region.ASIA, cup = true, table = true),
     extra("fifa.world", "World Cup", Region.INTERNATIONAL, cup = true, table = true),
@@ -154,7 +165,7 @@ val LEAGUES = listOf(
     League(Sport.INDYCAR, "irl", "IndyCar Series"), League(Sport.GOLF, "liv", "LIV Golf", table = false),
     League(Sport.VOLLEYBALL, "womens-college-volleyball", "Women's College Volleyball", table = false, optIn = true),
     League(Sport.VOLLEYBALL, "mens-college-volleyball", "Men's College Volleyball", table = false, optIn = true),
-    sdb(Sport.AMERICAN_FOOTBALL, "4405", "CFL", "cfl", "canadian football"), sdb(Sport.WRESTLING, "4563", "AEW", "aew", "all elite wrestling"),
+    sdb(Sport.AMERICAN_FOOTBALL, "4405", "CFL", "cfl", "canadian football").copy(region = Region.CANADA), sdb(Sport.WRESTLING, "4563", "AEW", "aew", "all elite wrestling"),
     sdb(Sport.SNOOKER, "4555", "World Snooker Tour", "snooker"), sdb(Sport.CYCLING, "4465", "UCI World Tour", "cycling", "tour de france", "giro", "vuelta"),
     sdb(Sport.VOLLEYBALL, "5083", "Men's Volleyball Nations League", "volleyball"), sdb(Sport.VOLLEYBALL, "5084", "Women's Volleyball Nations League", "volleyball"),
     more(Sport.MOTORSPORT, "4409", "World Rally Championship", "wrc", "rally"), more(Sport.MOTORSPORT, "4413", "World Endurance Championship", "wec", "endurance", "le mans"),
@@ -183,6 +194,114 @@ val LEAGUES = listOf(
     League(Sport.RUGBY, "268565", "British and Irish Lions Tour", Region.INTERNATIONAL, cup = true, optIn = true),
     League(Sport.RUGBY, "289237", "Women's Rugby World Cup", Region.INTERNATIONAL, cup = true, table = true, optIn = true),
     League(Sport.LACROSSE, "nll", "National Lacrosse League", table = false, optIn = true),
+    // 1.9.0: leagues missing from their sports. Women's and Canadian junior hockey, asked for by a user (23 Dec 2026).
+    League(Sport.HOCKEY, "pwhl", "PWHL", Region.NONE, ownIds = true),
+    more(Sport.HOCKEY, "5159", "OHL (CHL)", "hockey").copy(region = Region.CANADA), more(Sport.HOCKEY, "5160", "WHL (CHL)", "hockey").copy(region = Region.CANADA),
+    more(Sport.HOCKEY, "5161", "QMJHL (CHL)", "hockey").copy(region = Region.CANADA), followed(Sport.HOCKEY, "5643", "Memorial Cup (CHL)", Region.CANADA, "hockey").copy(cup = true),
+    more(Sport.HOCKEY, "4738", "AHL", "hockey").copy(region = Region.USA), followed(Sport.HOCKEY, "4916", "ECHL", Region.USA, "hockey"), followed(Sport.HOCKEY, "4917", "USHL", Region.USA, "hockey"),
+    more(Sport.HOCKEY, "5998", "World Junior Championship", "hockey").copy(region = Region.INTERNATIONAL), followed(Sport.HOCKEY, "4976", "Ice Hockey World Championship", Region.INTERNATIONAL, "hockey"),
+    followed(Sport.HOCKEY, "5277", "Champions Hockey League", Region.EUROPE, "hockey"), followed(Sport.HOCKEY, "4381", "Elite Ice Hockey League", Region.ENGLAND, "hockey"),
+    followed(Sport.HOCKEY, "4419", "SHL", Region.SWEDEN, "hockey"), followed(Sport.HOCKEY, "5158", "SDHL (Women)", Region.SWEDEN, "hockey"), followed(Sport.HOCKEY, "4931", "Liiga", Region.FINLAND, "hockey"),
+    followed(Sport.HOCKEY, "4925", "DEL", Region.GERMANY, "hockey"), followed(Sport.HOCKEY, "4934", "Swiss National League", Region.SWITZERLAND, "hockey"),
+    followed(Sport.HOCKEY, "4923", "Czech Extraliga", Region.CZECHIA, "hockey"), followed(Sport.HOCKEY, "4932", "Slovak Extraliga", Region.SLOVAKIA, "hockey"),
+    followed(Sport.HOCKEY, "4920", "KHL", Region.RUSSIA, "hockey"), followed(Sport.HOCKEY, "4927", "Ligue Magnus", Region.FRANCE, "hockey"), followed(Sport.HOCKEY, "4928", "Polish Hockey League", Region.POLAND, "hockey"),
+    followed(Sport.HOCKEY, "4930", "Metal Ligaen", Region.DENMARK, "hockey"), followed(Sport.HOCKEY, "4926", "Norwegian Hockey League", Region.NORWAY, "hockey"),
+    more(Sport.AMERICAN_FOOTBALL, "5350", "U Sports Football", "american football").copy(region = Region.CANADA), followed(Sport.AMERICAN_FOOTBALL, "4471", "Indoor Football League", Region.USA, "american football"),
+    followed(Sport.AMERICAN_FOOTBALL, "5877", "American Football League Europe", Region.EUROPE, "american football"), followed(Sport.AMERICAN_FOOTBALL, "5336", "German Football League", Region.GERMANY, "american football"),
+    followed(Sport.AMERICAN_FOOTBALL, "5921", "LFA", Region.MEXICO, "american football"),
+    League(Sport.BASKETBALL, "nba-development", "NBA G League", Region.USA, optIn = true, ownIds = true), League(Sport.BASKETBALL, "nbl", "NBL", Region.AUSTRALIA, optIn = true, ownIds = true),
+    more(Sport.BASKETBALL, "4546", "EuroLeague", "basketball").copy(region = Region.EUROPE), more(Sport.BASKETBALL, "5266", "Canadian Elite Basketball League", "basketball").copy(region = Region.CANADA),
+    followed(Sport.BASKETBALL, "4408", "Liga ACB", Region.SPAIN, "basketball"), followed(Sport.BASKETBALL, "4433", "Lega Basket Serie A", Region.ITALY, "basketball"),
+    followed(Sport.BASKETBALL, "4423", "Betclic Élite", Region.FRANCE, "basketball"), followed(Sport.BASKETBALL, "4441", "Basketball Bundesliga", Region.GERMANY, "basketball"),
+    followed(Sport.BASKETBALL, "4452", "Greek Basket League", Region.GREECE, "basketball"), followed(Sport.BASKETBALL, "4431", "Super League Basketball", Region.ENGLAND, "basketball"),
+    followed(Sport.BASKETBALL, "4477", "ABA League", Region.EUROPE, "basketball"), followed(Sport.BASKETBALL, "5270", "BNXT League", Region.EUROPE, "basketball"),
+    followed(Sport.BASKETBALL, "4478", "Lithuanian LKL", Region.LITHUANIA, "basketball"), followed(Sport.BASKETBALL, "4474", "Israeli Basketball Premier League", Region.ISRAEL, "basketball"),
+    followed(Sport.BASKETBALL, "4442", "Chinese Basketball Association", Region.CHINA, "basketball"), followed(Sport.BASKETBALL, "4977", "B.League", Region.JAPAN, "basketball"),
+    followed(Sport.BASKETBALL, "5124", "Korean Basketball League", Region.SOUTH_KOREA, "basketball"), followed(Sport.BASKETBALL, "5113", "WNBL", Region.AUSTRALIA, "basketball"),
+    followed(Sport.BASKETBALL, "5066", "New Zealand NBL", Region.NEW_ZEALAND, "basketball"), followed(Sport.BASKETBALL, "4831", "EuroBasket", Region.INTERNATIONAL, "basketball"),
+    followed(Sport.BASKETBALL, "5269", "Basketball Africa League", Region.INTERNATIONAL, "basketball"),
+    more(Sport.BASEBALL, "4591", "Nippon Professional Baseball", "baseball").copy(region = Region.JAPAN), more(Sport.BASEBALL, "4830", "KBO League", "baseball").copy(region = Region.SOUTH_KOREA),
+    League(Sport.BASEBALL, "college-softball", "College Softball", Region.USA, table = false, optIn = true, ownIds = true),
+    League(Sport.BASEBALL, "caribbean-series", "Caribbean Series", Region.INTERNATIONAL, optIn = true, ownIds = true),
+    followed(Sport.BASEBALL, "5064", "Mexican Baseball League", Region.MEXICO, "baseball"), followed(Sport.BASEBALL, "5109", "Mexican Pacific League", Region.MEXICO, "baseball"),
+    followed(Sport.BASEBALL, "5112", "Venezuelan Professional Baseball League", Region.VENEZUELA, "baseball"), followed(Sport.BASEBALL, "5107", "Australian Baseball League", Region.AUSTRALIA, "baseball"),
+    followed(Sport.BASEBALL, "5111", "Chinese Professional Baseball League", Region.TAIWAN, "baseball"), followed(Sport.BASEBALL, "5065", "Pacific Coast League", Region.USA, "baseball"),
+    followed(Sport.BASEBALL, "5085", "International League", Region.USA, "baseball"), followed(Sport.BASEBALL, "5929", "Women's Pro Baseball League", Region.USA, "baseball"),
+    League(Sport.RUGBY, "289262", "Major League Rugby", Region.USA, optIn = true), League(Sport.RUGBY, "270563", "NPC", Region.NEW_ZEALAND, table = false, optIn = true),
+    League(Sport.RUGBY, "289279", "URBA Top 14", Region.ARGENTINA, table = false, optIn = true),
+    followed(Sport.RUGBY, "4722", "RFU Championship", Region.ENGLAND, "rugby"), followed(Sport.RUGBY, "5166", "Premiership Women's Rugby", Region.ENGLAND, "rugby"),
+    followed(Sport.RUGBY, "5172", "Pro D2", Region.FRANCE, "rugby"), followed(Sport.RUGBY, "5167", "Japan Rugby League One", Region.JAPAN, "rugby"), followed(Sport.RUGBY, "5069", "Currie Cup", Region.SOUTH_AFRICA, "rugby"),
+    followed(Sport.RUGBY, "5852", "Nations Championship", Region.INTERNATIONAL, "rugby"), followed(Sport.RUGBY, "5563", "Women's Six Nations", Region.INTERNATIONAL, "rugby"),
+    followed(Sport.RUGBY, "4983", "Rugby Europe Championship", Region.INTERNATIONAL, "rugby"),
+    more(Sport.RUGBY_LEAGUE, "5978", "NRL Women's", "rugby league", "nrl").copy(region = Region.AUSTRALIA), followed(Sport.RUGBY_LEAGUE, "5835", "State of Origin", Region.AUSTRALIA, "rugby league", "nrl"),
+    followed(Sport.RUGBY_LEAGUE, "4589", "RFL Championship", Region.ENGLAND, "rugby league"), followed(Sport.RUGBY_LEAGUE, "5806", "Rugby League World Cup", Region.INTERNATIONAL, "rugby league"),
+    more(Sport.HANDBALL, "4895", "World Men's Handball Championship", "handball").copy(region = Region.INTERNATIONAL), followed(Sport.HANDBALL, "4896", "World Women's Handball Championship", Region.INTERNATIONAL, "handball"),
+    followed(Sport.HANDBALL, "4894", "European Men's Handball Championship", Region.INTERNATIONAL, "handball"), followed(Sport.HANDBALL, "4893", "European Women's Handball Championship", Region.INTERNATIONAL, "handball"),
+    followed(Sport.HANDBALL, "4534", "Liga ASOBAL", Region.SPAIN, "handball"), followed(Sport.HANDBALL, "5135", "Danish Handball League", Region.DENMARK, "handball"),
+    followed(Sport.VOLLEYBALL, "5616", "CEV Champions League", Region.EUROPE, "volleyball"), followed(Sport.VOLLEYBALL, "4544", "SuperLega", Region.ITALY, "volleyball"),
+    followed(Sport.VOLLEYBALL, "4543", "Turkish Volleyball League", Region.TURKEY, "volleyball"), followed(Sport.VOLLEYBALL, "5619", "PlusLiga", Region.POLAND, "volleyball"),
+    followed(Sport.VOLLEYBALL, "5618", "Volleyball Bundesliga", Region.GERMANY, "volleyball"), followed(Sport.VOLLEYBALL, "4582", "Ligue A", Region.FRANCE, "volleyball"),
+    followed(Sport.VOLLEYBALL, "5344", "Men's Volleyball World Championship", Region.INTERNATIONAL, "volleyball"), followed(Sport.VOLLEYBALL, "5613", "Men's European Volleyball Championship", Region.INTERNATIONAL, "volleyball"),
+    followed(Sport.VOLLEYBALL, "5612", "Women's European Volleyball Championship", Region.INTERNATIONAL, "volleyball"),
+    more(Sport.NETBALL, "4539", "Netball Super League", "netball").copy(region = Region.ENGLAND), followed(Sport.NETBALL, "5790", "Netball World Cup", Region.INTERNATIONAL, "netball"),
+    followed(Sport.LACROSSE, "5797", "World Lacrosse Championship", Region.INTERNATIONAL, "lacrosse"),
+    more(Sport.FIELD_HOCKEY, "4558", "FIH Pro League", "hockey"), more(Sport.FIELD_HOCKEY, "4560", "Hockey World Cup", "hockey"), more(Sport.FIELD_HOCKEY, "5645", "FIH Nations Cup", "hockey"),
+    more(Sport.FIELD_HOCKEY, "4559", "Euro Hockey League", "hockey"), more(Sport.FIELD_HOCKEY, "5813", "EuroHockey Championship", "hockey"),
+    more(Sport.ESPORTS, "4514", "League of Legends World Championship", "esports", "league of legends"), more(Sport.ESPORTS, "4529", "LCK", "esports", "league of legends"),
+    more(Sport.ESPORTS, "4531", "LCS", "esports", "league of legends"), more(Sport.ESPORTS, "5422", "Valorant Champions Tour", "esports", "valorant"),
+    more(Sport.ESPORTS, "5426", "BLAST Premier", "esports", "counter strike"), more(Sport.ESPORTS, "4715", "Call of Duty League", "esports", "call of duty"),
+    followed(Sport.GAELIC, "5577", "National Football League Division 1", Region.NONE, "gaa"), followed(Sport.GAELIC, "5581", "National Football League Division 2", Region.NONE, "gaa"),
+    followed(Sport.GAELIC, "5578", "National Hurling League Division 1A", Region.NONE, "gaa"), followed(Sport.GAELIC, "5579", "National Hurling League Division 1B", Region.NONE, "gaa"),
+    followed(Sport.GAELIC, "5576", "Tailteann Cup", Region.NONE, "gaa"), followed(Sport.GAELIC, "5572", "Joe McDonagh Cup", Region.NONE, "gaa"),
+    followed(Sport.MOTORSPORT, "4436", "Moto2", Region.NONE, "moto2"), followed(Sport.MOTORSPORT, "4437", "Moto3", Region.NONE, "moto3"), followed(Sport.MOTORSPORT, "4487", "Formula 3", Region.NONE, "formula 3", "f3"),
+    followed(Sport.MOTORSPORT, "5382", "F1 Academy", Region.NONE, "f1 academy"), followed(Sport.MOTORSPORT, "4488", "IMSA SportsCar Championship", Region.NONE, "imsa"),
+    followed(Sport.MOTORSPORT, "4447", "Dakar Rally", Region.NONE, "dakar"), followed(Sport.MOTORSPORT, "5264", "British Superbikes", Region.NONE, "bsb", "british superbike", "british superbikes"),
+    followed(Sport.MOTORSPORT, "4587", "MXGP", Region.NONE, "mxgp", "motocross"), followed(Sport.MOTORSPORT, "5412", "SuperMotocross", Region.NONE, "supercross", "supermotocross", "motocross"),
+    followed(Sport.MOTORSPORT, "4412", "Super GT", Region.NONE, "super gt"), followed(Sport.MOTORSPORT, "5309", "NHRA Drag Racing", Region.NONE, "nhra", "drag racing"),
+    followed(Sport.MOTORSPORT, "5094", "ARCA Menards Series", Region.NONE, "arca"),
+    followed(Sport.BOXING, "4567", "BKFC", Region.NONE, "bkfc", "bare knuckle"), followed(Sport.BOXING, "4798", "Glory Kickboxing", Region.NONE, "glory", "kickboxing"),
+    League(Sport.MMA, "lfa", "LFA", table = false, optIn = true),
+    followed(Sport.WRESTLING, "4593", "AAA", Region.NONE, "lucha libre", "aaa"), followed(Sport.WRESTLING, "4595", "CMLL", Region.NONE, "cmll", "lucha libre"),
+    followed(Sport.WRESTLING, "4594", "All Japan Pro Wrestling", Region.NONE, "ajpw", "all japan"), followed(Sport.WRESTLING, "4991", "MLW", Region.NONE, "mlw", "major league wrestling"),
+    followed(Sport.WRESTLING, "4611", "GCW", Region.NONE, "gcw", "game changer wrestling"),
+    followed(Sport.SNOOKER, "5931", "Q Tour", Region.NONE, "snooker"), followed(Sport.CYCLING, "5312", "UCI Women's World Tour", Region.NONE, "cycling"), followed(Sport.CYCLING, "5330", "UCI ProSeries", Region.NONE, "cycling"),
+    more(Sport.ATHLETICS, "5282", "Diamond League", "athletics", "diamond league"), followed(Sport.ATHLETICS, "5283", "World Athletics Indoor Championships", Region.NONE, "athletics"),
+    followed(Sport.ATHLETICS, "5285", "European Athletics Championships", Region.NONE, "athletics"),
+    League(Sport.GOLF, "champions-tour", "PGA Tour Champions", table = false, optIn = true), League(Sport.GOLF, "ntw", "Korn Ferry Tour", table = false, optIn = true),
+    // Football: ESPN's others with games this season, then TheSportsDB's for countries ESPN doesn't have.
+    extra("eng.w.fa", "Women's FA Cup", Region.ENGLAND, cup = true), extra("eng.w.league_cup", "Women's League Cup", Region.ENGLAND, cup = true), soccerDb("5212", "Women's Super League 2", Region.ENGLAND),
+    extra("sco.2", "Scottish Championship", Region.SCOTLAND), extra("sco.challenge", "Scottish Challenge Cup", Region.SCOTLAND, cup = true),
+    extra("esp.w.1", "Liga F", Region.SPAIN), extra("fra.w.1", "Première Ligue (Women)", Region.FRANCE), soccerDb("5205", "Serie A Women", Region.ITALY),
+    soccerDb("4639", "3. Liga", Region.GERMANY), soccerDb("5204", "Frauen-Bundesliga", Region.GERMANY),
+    extra("ned.2", "Eerste Divisie", Region.NETHERLANDS), extra("ned.w.1", "Vrouwen Eredivisie", Region.NETHERLANDS), soccerDb("4662", "Liga Portugal 2", Region.PORTUGAL),
+    soccerDb("4623", "Challenger Pro League", Region.BELGIUM), soccerDb("4676", "TFF 1. Lig", Region.TURKEY), soccerDb("4683", "Danish 1st Division", Region.DENMARK),
+    soccerDb("4820", "Canadian Premier League", Region.CANADA), soccerDb("5602", "Northern Super League", Region.CANADA), soccerDb("5922", "Canadian Championship", Region.CANADA).copy(cup = true),
+    extra("usa.usl.1", "USL Championship", Region.USA), extra("usa.usl.l1", "USL League One", Region.USA), extra("usa.open", "US Open Cup", Region.USA, cup = true), soccerDb("5498", "USL Super League", Region.USA),
+    extra("mex.2", "Liga de Expansión MX", Region.MEXICO), extra("mex.w.1", "Liga MX Femenil", Region.MEXICO),
+    extra("arg.2", "Primera Nacional", Region.ARGENTINA), extra("arg.copa", "Copa Argentina", Region.ARGENTINA, cup = true),
+    extra("bra.camp.paulista", "Campeonato Paulista", Region.BRAZIL), extra("bra.camp.carioca", "Campeonato Carioca", Region.BRAZIL), extra("bra.copa_do_nordeste", "Copa do Nordeste", Region.BRAZIL, cup = true, table = true),
+    extra("col.1", "Colombian Primera A", Region.COLOMBIA), extra("chi.1", "Chilean Primera División", Region.CHILE), extra("uru.1", "Liga AUF Uruguaya", Region.URUGUAY), extra("per.1", "Peruvian Liga 1", Region.PERU),
+    extra("ecu.1", "LigaPro Ecuador", Region.ECUADOR), extra("ven.1", "Venezuelan Primera División", Region.VENEZUELA), extra("par.1", "Paraguayan Primera División", Region.PARAGUAY),
+    extra("bol.1", "Bolivian Liga Profesional", Region.BOLIVIA), extra("crc.1", "Costa Rican Primera División", Region.COSTA_RICA), extra("gua.1", "Guatemalan Liga Nacional", Region.GUATEMALA),
+    extra("hon.1", "Honduran Liga Nacional", Region.HONDURAS), extra("slv.1", "Salvadoran Primera División", Region.EL_SALVADOR),
+    extra("rus.1", "Russian Premier League", Region.RUSSIA), extra("aus.w.1", "A-League Women", Region.AUSTRALIA), extra("ind.2", "Indian Football League", Region.INDIA),
+    soccerDb("4675", "Swiss Super League", Region.SWITZERLAND), soccerDb("4422", "Ekstraklasa", Region.POLAND), soccerDb("4631", "Czech First League", Region.CZECHIA), soccerDb("4672", "Slovak First League", Region.SLOVAKIA),
+    soccerDb("4690", "Hungarian NB I", Region.HUNGARY), soccerDb("4629", "Croatian HNL", Region.CROATIA), soccerDb("4671", "Serbian SuperLiga", Region.SERBIA), soccerDb("4691", "Romanian Liga I", Region.ROMANIA),
+    soccerDb("4626", "Bulgarian First League", Region.BULGARIA), soccerDb("4354", "Ukrainian Premier League", Region.UKRAINE), soccerDb("4617", "Albanian Superliga", Region.ALBANIA), soccerDb("4630", "Cypriot First Division", Region.CYPRUS),
+    soccerDb("4644", "Israeli Premier League", Region.ISRAEL), soccerDb("4636", "Veikkausliiga", Region.FINLAND), soccerDb("4642", "Icelandic Besta deild", Region.ICELAND),
+    soccerDb("4829", "Egyptian Premier League", Region.EGYPT), soccerDb("4520", "Botola Pro", Region.MOROCCO), soccerDb("4663", "Qatar Stars League", Region.QATAR), soccerDb("4678", "UAE Pro League", Region.UAE),
+    soccerDb("4742", "Persian Gulf Pro League", Region.IRAN), soccerDb("4689", "K League 1", Region.SOUTH_KOREA), soccerDb("4824", "J2 League", Region.JAPAN),
+    extra("uefa.champions_qual", "Champions League Qualifying", Region.EUROPE, cup = true), extra("uefa.europa_qual", "Europa League Qualifying", Region.EUROPE, cup = true),
+    extra("uefa.europa.conf_qual", "Conference League Qualifying", Region.EUROPE, cup = true), extra("uefa.w.europa", "Women's Europa Cup", Region.EUROPE, cup = true),
+    extra("club.friendly", "Club Friendlies", Region.INTERNATIONAL, cup = true), extra("fifa.friendly.w", "Women's International Friendlies", Region.INTERNATIONAL, cup = true),
+    extra("uefa.w.nations", "Women's Nations League", Region.INTERNATIONAL, cup = true, table = true), extra("fifa.wworldq.uefa", "Women's World Cup Qualifying (Europe)", Region.INTERNATIONAL, cup = true, table = true),
+    extra("uefa.euro_u21", "European Under-21 Championship", Region.INTERNATIONAL, cup = true, table = true), extra("uefa.euro_u21_qual", "Under-21 Euro Qualifying", Region.INTERNATIONAL, cup = true, table = true),
+    extra("fifa.world.u20", "Under-20 World Cup", Region.INTERNATIONAL, cup = true, table = true), extra("fifa.world.u17", "Under-17 World Cup", Region.INTERNATIONAL, cup = true, table = true),
+    extra("fifa.olympics", "Men's Olympic Football", Region.INTERNATIONAL, cup = true, table = true), extra("fifa.w.olympics", "Women's Olympic Football", Region.INTERNATIONAL, cup = true, table = true),
+    extra("fifa.intercontinental_cup", "Intercontinental Cup", Region.INTERNATIONAL, cup = true), extra("conmebol.recopa", "Recopa Sudamericana", Region.INTERNATIONAL, cup = true),
+    extra("caf.nations_qual", "Africa Cup of Nations Qualifying", Region.INTERNATIONAL, cup = true, table = true), extra("caf.w.nations", "Women's Africa Cup of Nations", Region.INTERNATIONAL, cup = true, table = true),
+    extra("caf.confed", "CAF Confederation Cup", Region.INTERNATIONAL, cup = true, table = true), extra("concacaf.w.champions_cup", "CONCACAF Women's Champions Cup", Region.INTERNATIONAL, cup = true, table = true),
+    extra("concacaf.w.gold", "Women's Gold Cup", Region.INTERNATIONAL, cup = true, table = true), extra("concacaf.central.american.cup", "Central American Cup", Region.INTERNATIONAL, cup = true, table = true),
     // Cricket has no league list: one header feed of the current series.
     League(Sport.CRICKET, "header", "Cricket"),
 )
@@ -208,7 +327,7 @@ data class Game(
     val timed: Boolean = true,
 ) {
     // Every F1 team is in every session.
-    fun has(teamKey: String) = if (race != null) teamKey.startsWith(league.sport.key + ":") else teamKey == teamKey(league, home.id) || teamKey == teamKey(league, away.id)
+    fun has(teamKey: String) = if (race != null) league.sport == Sport.F1 && teamKey.startsWith(league.sport.key + ":") else teamKey == teamKey(league, home.id) || teamKey == teamKey(league, away.id)
 }
 
 enum class RaceSession { FP1, FP2, FP3, SPRINT_QUALIFYING, SPRINT, QUALIFYING, RACE }
@@ -284,13 +403,15 @@ fun tableColumns(s: Sport): List<String> = when (s) {
     Sport.NASCAR, Sport.INDYCAR -> listOf("championshipPts", "wins", "top5", "top10")
     Sport.TENNIS -> listOf("points")
     Sport.CRICKET, Sport.GOLF, Sport.MMA, Sport.MOTORSPORT, Sport.BOXING, Sport.DARTS, Sport.HANDBALL, Sport.GAELIC, Sport.WRESTLING, Sport.LACROSSE,
-    Sport.VOLLEYBALL, Sport.SNOOKER, Sport.CYCLING, Sport.NETBALL, Sport.BADMINTON, Sport.ATHLETICS, Sport.SKATING, Sport.CURLING, Sport.WATER_POLO -> emptyList()
+    Sport.VOLLEYBALL, Sport.SNOOKER, Sport.CYCLING, Sport.NETBALL, Sport.BADMINTON, Sport.ATHLETICS, Sport.SKATING, Sport.CURLING, Sport.WATER_POLO, Sport.FIELD_HOCKEY, Sport.ESPORTS -> emptyList()
 }
 /** [abbr]: ESPN's short heading for each stat name ("winPercent" → "PCT"). */
 data class Table(val name: String, val rows: List<TableRow>, val abbr: Map<String, String> = emptyMap())
 
-/** Golfers, fighters, players and drivers aren't teams, and TheSportsDB's lists aren't read. */
-fun hasTeams(l: League) = l.sport != Sport.GOLF && l.sport != Sport.TENNIS && l.sport != Sport.MMA && l.sport != Sport.NASCAR && l.sport != Sport.INDYCAR && !l.sdb
+/** Golfers, fighters, players and drivers aren't teams; nor is there a game to follow a racing or cycling team in. */
+private val NO_TEAMS = setOf(Sport.GOLF, Sport.TENNIS, Sport.MMA, Sport.NASCAR, Sport.INDYCAR, Sport.MOTORSPORT, Sport.BOXING, Sport.DARTS, Sport.WRESTLING, Sport.SNOOKER,
+    Sport.CYCLING, Sport.BADMINTON, Sport.ATHLETICS, Sport.SKATING)
+fun hasTeams(l: League) = l.sport !in NO_TEAMS
 
 /** The sports that start with a kick-off; the others just start. */
 fun kicksOff(s: Sport) = s == Sport.FOOTBALL || s == Sport.AMERICAN_FOOTBALL || s == Sport.RUGBY || s == Sport.RUGBY_LEAGUE
@@ -438,14 +559,38 @@ private val DB_NOT_STARTED = setOf("", "NS", "Not Started", "TBD")
  * TheSportsDB's day of one league (free key: up to three events, no live scores). Its images aren't cleared for use in apps, so
  * none is taken. Where it gives no status, the usual length says whether the event is on.
  */
+/** "Kerry GAA Football" → "Kerry". */
+private fun sdbName(n: String) = n.replace(Regex(" GAA( Football| Hurling)?$"), "")
+
+/** TheSportsDB's teams of a league (search_all_teams), badges and all. */
+/** [league]: its id; the shared key answers with another league's teams, which don't count. */
+fun parseSportsDbTeams(root: JsonElement, league: String): List<Side> = root.a("teams").mapNotNull { t ->
+    if (t.s("idLeague") != league && (2..7).none { t.s("idLeague$it") == league }) return@mapNotNull null
+    val n = sdbName(t.s("strTeam") ?: return@mapNotNull null)
+    Side(t.s("idTeam") ?: return@mapNotNull null, n, n, n.take(3).uppercase(), t.s("strBadge")?.takeIf { it.isNotEmpty() }, null)
+}
+
+/**
+ * The app's own team lists (assets/sports_teams.txt, written by tools/update-sports-teams.py): TheSportsDB's shared key gives only
+ * ten teams of a league, and ESPN none of college lacrosse out of season. "@league id", then "team id|name|badge" lines.
+ */
+fun parseTeamFile(text: String): Map<String, List<Side>> {
+    val out = LinkedHashMap<String, MutableList<Side>>(); var at: MutableList<Side>? = null
+    for (line in text.lineSequence()) if (line.startsWith("@")) at = out.getOrPut(line.drop(1).trim()) { ArrayList() } else if (!line.startsWith("#")) {
+        val f = line.split('|'); if (f.size < 3) continue
+        at?.add(Side(f[0], f[1], f[1], f[1].take(3).uppercase(), when { f[2].isEmpty() -> null; f[2].startsWith("http") -> f[2]; else -> SDB_BADGES + f[2] }, null))
+    }
+    return out
+}
+private const val SDB_BADGES = "https://r2.thesportsdb.com/images/media/team/badge/"
+
 fun parseSportsDb(root: JsonElement, league: League, now: Long = System.currentTimeMillis()): List<Game> = root.a("events").mapNotNull { e ->
     runCatching {
         val id = "sdb" + (e.s("idEvent") ?: return@runCatching null)
         val name = e.s("strEvent") ?: return@runCatching null
         val start = time((e.s("strTimestamp") ?: (e.s("dateEvent") + "T00:00:00")).removeSuffix("Z").removeSuffix("+00:00") + "Z") ?: return@runCatching null
-        fun plain(n: String) = n.replace(Regex(" GAA( Football| Hurling)?$"), "")
         // GAA scores come as goals without the points: none is better than a wrong one.
-        fun side(n: String, key: String, score: String) = plain(n).let { Side(e.s(key) ?: "sdb$it", it, it, it.take(3).uppercase(), null, e.s(score).takeIf { league.sport != Sport.GAELIC }) }
+        fun side(n: String, key: String, score: String, badge: String) = sdbName(n).let { Side(e.s(key) ?: "sdb$it", it, it, it.take(3).uppercase(), e.s(badge)?.takeIf { b -> b.isNotEmpty() }, e.s(score).takeIf { league.sport != Sport.GAELIC }) }
         val home = e.s("strHomeTeam").orEmpty().ifEmpty { if (league.sport == Sport.BOXING) name.substringBefore(" vs ", "") else "" }
         val away = e.s("strAwayTeam").orEmpty().ifEmpty { if (league.sport == Sport.BOXING) name.substringAfter(" vs ", "") else "" }
         val pair = home.isNotEmpty() && away.isNotEmpty()
@@ -457,7 +602,7 @@ fun parseSportsDb(root: JsonElement, league: League, now: Long = System.currentT
         val status = e.s("strStatus").orEmpty()
         val timed = e.s("strTime") != "00:00:00" && e.s("strTimestamp") != null
         val g = Game(id, league, league.name, null, start, GameState.PRE, if (status in DB_NOT_STARTED) "" else status,
-            if (pair) side(home, "idHomeTeam", "intHomeScore") else event, if (pair) side(away, "idAwayTeam", "intAwayScore") else event, emptyList(),
+            if (pair) side(home, "idHomeTeam", "intHomeScore", "strHomeTeamBadge") else event, if (pair) side(away, "idAwayTeam", "intAwayScore", "strAwayTeamBadge") else event, emptyList(),
             if (pair) null else Race(name, RaceSession.RACE, setOf(normTeam(name)), order, e.s("strVenue").orEmpty().ifEmpty { league.name }), timed = timed)
         g.copy(state = when {
             status in DB_DONE || (if (timed) now > usualEnd(g) else now > start + 86_400_000L) -> GameState.POST
@@ -727,7 +872,7 @@ fun usualEnd(g: Game): Long = g.start + 60_000L * when (g.race?.session.takeIf {
         Sport.CRICKET -> 480; Sport.F1 -> 120; Sport.GOLF -> 600; Sport.BASEBALL -> 190; Sport.RUGBY_LEAGUE -> 105; Sport.AUSSIE_RULES, Sport.TENNIS -> 150; Sport.MMA -> 30; Sport.NASCAR -> 240
         Sport.MOTORSPORT -> 120; Sport.BOXING -> 240; Sport.DARTS -> 240; Sport.HANDBALL, Sport.GAELIC -> 100; Sport.WRESTLING -> 180; Sport.LACROSSE -> 150
         Sport.INDYCAR -> 180; Sport.VOLLEYBALL -> 120; Sport.SNOOKER -> 240; Sport.CYCLING -> 300
-        Sport.NETBALL -> 100; Sport.BADMINTON -> 480; Sport.ATHLETICS -> 180; Sport.SKATING -> 180; Sport.CURLING -> 180; Sport.WATER_POLO -> 90
+        Sport.NETBALL -> 100; Sport.BADMINTON -> 480; Sport.ATHLETICS -> 180; Sport.SKATING -> 180; Sport.CURLING -> 180; Sport.WATER_POLO -> 90; Sport.FIELD_HOCKEY -> 100; Sport.ESPORTS -> 240
     }
     else -> 60 // practice and qualifying
 }
@@ -889,7 +1034,11 @@ suspend fun checkSportsDbKey(http: OkHttpClient, key: String): org.imdtv.iptvtv.
 private val KEY_REFUSED = setOf(400, 401, 403)
 
 /** [sportsDbKey]: the user's own paid TheSportsDB key, null = the shared free one. */
-class EspnClient(private val http: OkHttpClient, private val json: Json, private val cacheDir: File, private val sportsDbKey: () -> String? = { null }) {
+class EspnClient(private val http: OkHttpClient, private val json: Json, private val cacheDir: File,
+                 /** [parseTeamFile]'s text; the favourite teams' keys. */
+                 private val teamFile: () -> String = { "" }, private val favourites: () -> Set<String> = { emptySet() },
+                 private val sportsDbKey: () -> String? = { null }) {
+    private val ownTeams by lazy { runCatching { parseTeamFile(teamFile()) }.getOrDefault(emptyMap()) }
     /** All sports asks for over 50 leagues at once: too many answers to hold and parse together on a small box. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val few = Dispatchers.IO.limitedParallelism(6)
@@ -1024,8 +1173,22 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
             }
             found
         }
-        return Fetched(parseSportsDb(JsonObject(mapOf("events" to JsonArray(f.value.a("events") + rounds))), l).distinctBy { it.id }, f.updatedAt, f.stale)
+        // A full day whose events have no rounds (the OHL's) can't be had whole: at least a favourite team's own game is.
+        val mine = if (f.value.a("events").size < SDB_CAP || full.isNotEmpty()) emptyList() else {
+            val favs = favourites()
+            ownTeams[l.id].orEmpty().filter { teamKey(l, it.id) in favs }.take(3).flatMap { sdbTeamGames(l, it.id, cacheOnly) }.filter { localDay(it.start, java.time.ZoneOffset.UTC) == day && it.league == l }
+        }
+        return Fetched((parseSportsDb(JsonObject(mapOf("events" to JsonArray(f.value.a("events") + rounds))), l) + mine).distinctBy { it.id }, f.updatedAt, f.stale)
     }
+
+    /** A team's next and last games: one of each with the shared key, five with a paid one, in any of its competitions. */
+    private suspend fun sdbTeamGames(l: League, team: String, cacheOnly: Boolean = false): List<Game> = listOf("eventslast" to "results", "eventsnext" to "events").flatMap { (page, list) ->
+        val events = runCatching { get("$SDB/$page.php?id=$team", cacheOnly, 30 * 60_000L) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()?.value.a(list)
+        events.groupBy { it.s("idLeague") }.flatMap { (id, es) ->
+            val known = LEAGUES.find { it.sdb && it.sport == l.sport && it.slug == id }
+            parseSportsDb(JsonObject(mapOf("events" to JsonArray(es))), known ?: l).map { g -> if (known != null) g else g.copy(leagueName = es[0].s("strLeague") ?: l.name) }
+        }
+    }.distinctBy { it.id }.sortedBy { it.start }
 
     /** Months and seasons are big answers (an NBA month is 4 MB): two at a time. */
     private val big = kotlinx.coroutines.sync.Semaphore(2)
@@ -1040,7 +1203,8 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
 
     /** A team's games, results and fixtures, soonest first: a football club's in every competition. Null = no answer. */
     suspend fun teamGames(l: League, teamId: String): List<Game>? {
-        if (l.sdb || !hasTeams(l) || l.sport == Sport.CRICKET) return null
+        if (!hasTeams(l) || l.sport == Sport.CRICKET) return null
+        if (l.sdb) return sdbTeamGames(l, teamId).ifEmpty { null }
         suspend fun schedule(slug: String, query: String) = big.withPermit { withContext(Dispatchers.Default) {
             runCatching { parseSchedule(get("$site/${l.sport.path}/$slug/teams/$teamId/schedule$query", maxAgeMs = 10 * 60_000L).value, l) }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
@@ -1064,9 +1228,29 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
         else if (l.sport.path == "racing") get("$ESPN_WEB/apis/v2/sports/racing/${l.slug}/standings", maxAgeMs = 15 * 60_000L).let { Fetched(parseRacingTable(it.value), it.updatedAt, it.stale) } else
         get("$ESPN_WEB/apis/v2/sports/${l.sport.path}/${l.slug}/standings", maxAgeMs = 15 * 60_000L).let { Fetched(parseStandings(it.value), it.updatedAt, it.stale) }
 
-    suspend fun teams(l: League): List<Side> =
+    /** The league that lists [name] with this id in the app's own lists; null = an ESPN team. */
+    fun sdbLeagueOf(sport: Sport, id: String, name: String): League? {
+        // The start will do: "Ottawa 67's" in its games is "Ottawa 67s" in the list.
+        fun start(n: String) = n.lowercase().filter { it.isLetterOrDigit() }.take(8)
+        return LEAGUES.filter { l -> l.sdb && l.sport == sport && ownTeams[l.id].orEmpty().any { it.id == id && start(it.name) == start(name) } }.minByOrNull { it.cup }
+    }
+
+    suspend fun teams(l: League): List<Side> {
         // shortcut: golfers and fighters can't be favourites yet (no ESPN team list); add an athlete picker if asked for.
-        if (l.sport == Sport.CRICKET) CRICKET_NATIONS else if (!hasTeams(l)) emptyList() else parseTeams(get("$site/${l.sport.path}/${l.slug}/teams?limit=1000", maxAgeMs = 24 * 3_600_000L).value)
+        if (l.sport == Sport.CRICKET) return CRICKET_NATIONS
+        if (!hasTeams(l)) return emptyList()
+        val own = ownTeams[l.id].orEmpty()
+        if (!l.sdb) {
+            val f = runCatching { parseTeams(get("$site/${l.sport.path}/${l.slug}/teams?limit=1000", maxAgeMs = 24 * 3_600_000L).value) }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            return if (own.isEmpty()) f.getOrThrow() else f.getOrNull().orEmpty().ifEmpty { own }
+        }
+        // The shared key's list stops at ten.
+        if (own.isNotEmpty() && !ownSportsDb) return own
+        val live = runCatching { parseSportsDbTeams(get("$SDB/lookup_all_teams.php?id=${l.slug}", maxAgeMs = 24 * 3_600_000L).value, l.slug) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        return if (own.isEmpty()) live.getOrThrow() else live.getOrNull().orEmpty().takeIf { it.size >= own.size / 2 } ?: own
+    }
 
     /** F1 drivers' teams (Jolpica, the open Ergast successor), cached like the rest. */
     suspend fun driverTeams(): List<DriverTeam> = parseDriverTeams(get("https://api.jolpi.ca/ergast/f1/current/driverStandings.json", maxAgeMs = 12 * 3_600_000L).value)
@@ -1080,5 +1264,7 @@ private val CRICKET_NATIONS = listOf("1" to "England", "2" to "Australia", "3" t
 /** ESPN's image resizer: badges come as 500 px PNGs; the screens draw them at ~40 dp. */
 fun smallLogo(url: String?, px: Int = 96): String? = url?.let {
     val path = it.substringAfter("https://a.espncdn.com", "")
-    if (path.startsWith("/i/")) "https://a.espncdn.com/combiner/i?img=$path&w=$px&h=$px" else it
+    if (path.startsWith("/i/")) "https://a.espncdn.com/combiner/i?img=$path&w=$px&h=$px"
+    // TheSportsDB's own sizes, 50 and 500 px.
+    else if (it.startsWith("https://r2.thesportsdb.com/") && it.endsWith(".png")) it + (if (px <= 50) "/tiny" else "/medium") else it
 }

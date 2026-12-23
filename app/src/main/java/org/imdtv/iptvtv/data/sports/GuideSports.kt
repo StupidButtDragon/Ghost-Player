@@ -28,7 +28,9 @@ private val WORDS: List<Pair<Sport, Set<String>>> = listOf(
     Sport.AUSSIE_RULES to setOf("afl", "aflw"),
     Sport.BASEBALL to setOf("baseball", "mlb", "beisbol"),
     Sport.BASKETBALL to setOf("basketball", "baloncesto", "basketbol", "nba", "wnba", "euroleague", "ncaab", "basket"),
-    Sport.HOCKEY to setOf("eishockey", "hockey", "nhl", "hokey", "ishockey", "ijshockey"),
+    Sport.FIELD_HOCKEY to setOf("feldhockey", "eurohockey"),
+    Sport.ESPORTS to setOf("esports", "esport", "valorant"),
+    Sport.HOCKEY to setOf("ohl", "qmjhl", "pwhl", "eishockey", "hockey", "nhl", "hokey", "ishockey", "ijshockey"),
     Sport.GOLF to setOf("golf", "pga", "lpga"),
     Sport.RUGBY_LEAGUE to setOf("nrl"),
     Sport.RUGBY to setOf("rugby"),
@@ -44,6 +46,7 @@ private val PHRASES = listOf(
     Sport.AMERICAN_FOOTBALL to listOf("american football", "football americain", "futbol americano", "college football", "monday night football", "sunday night football", "thursday night football", "super bowl"),
     Sport.F1 to listOf("formula 1", "formula one", "formel 1", "formule 1"),
     Sport.MOTORSPORT to listOf("grand prix", "formula 2", "formula e"),
+    Sport.FIELD_HOCKEY to listOf("field hockey", "hockey sur gazon", "hockey hierba"), Sport.ESPORTS to listOf("league of legends", "counter strike"),
     Sport.RUGBY_LEAGUE to listOf("rugby league"), Sport.WRESTLING to listOf("monday night raw"),
     Sport.AUSSIE_RULES to listOf("australian rules", "aussie rules"),
 )

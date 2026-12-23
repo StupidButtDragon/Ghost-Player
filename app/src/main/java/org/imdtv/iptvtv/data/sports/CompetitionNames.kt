@@ -24,6 +24,8 @@ private val ALIASES = mapOf(
     "basketball/womens-college-basketball" to listOf("NCAAW"), "racing/f1" to listOf("F1", "Formula One", "Formel 1"), "nascar/nascar-premier" to listOf("NASCAR"),
     "nascar/nascar-secondary" to listOf("NASCAR"), "nascar/nascar-truck" to listOf("NASCAR"), "indycar/irl" to listOf("IndyCar"),
     "rugby/267979" to listOf("Gallagher Premiership", "Gallagher PREM"), "rugby/270557" to listOf("URC"), "rugby/271937" to listOf("European Rugby Champions Cup"), "rugby/242041" to listOf("Super Rugby"),
+    "hockey/pwhl" to listOf("Professional Womens Hockey League"), "hockey/5159" to listOf("OHL", "Ontario Hockey League"), "hockey/5160" to listOf("WHL", "Western Hockey League"),
+    "hockey/5161" to listOf("QMJHL", "LHJMQ"), "hockey/5643" to listOf("Memorial Cup"), "basketball/4546" to listOf("Turkish Airlines EuroLeague"), "football/4405" to listOf("Canadian Football League"),
     "golf/pga" to listOf("PGA"), "golf/lpga" to listOf("LPGA"),
 )
 /** "Championship" alone is half of sport, "Champions Cup" and "Supercup" are several: only their longer names find these. */

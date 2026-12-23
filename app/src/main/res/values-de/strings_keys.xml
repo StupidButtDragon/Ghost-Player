@@ -14,4 +14,6 @@
     <string name="sports_sport_skating">Eiskunstlauf</string>
     <string name="sports_sport_curling">Curling</string>
     <string name="sports_sport_water_polo">Wasserball</string>
+    <string name="sports_sport_field_hockey">Feldhockey</string>
+    <string name="sports_sport_esports">E-Sport</string>
 </resources>

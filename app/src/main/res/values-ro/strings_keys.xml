@@ -14,4 +14,6 @@
     <string name="sports_sport_skating">Patinaj artistic</string>
     <string name="sports_sport_curling">Curling</string>
     <string name="sports_sport_water_polo">Polo pe apă</string>
+    <string name="sports_sport_field_hockey">Hochei pe iarbă</string>
+    <string name="sports_sport_esports">E-sport</string>
 </resources>

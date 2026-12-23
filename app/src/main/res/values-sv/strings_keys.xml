@@ -14,4 +14,6 @@
     <string name="sports_sport_skating">Konståkning</string>
     <string name="sports_sport_curling">Curling</string>
     <string name="sports_sport_water_polo">Vattenpolo</string>
+    <string name="sports_sport_field_hockey">Landhockey</string>
+    <string name="sports_sport_esports">E-sport</string>
 </resources>

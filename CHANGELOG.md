@@ -2,6 +2,16 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.9.0
+- SportsHub: team lists for every league with teams. CFL, Super League, AFL Women's, handball, Gaelic games, netball and more had none
+- Ice hockey: PWHL, the CHL (OHL, WHL, QMJHL and the Memorial Cup), AHL, ECHL, USHL, World Juniors and Europe's main leagues
+- Over 200 more leagues and cups, in almost every sport: U Sports football, NBA G League, EuroLeague, Canadian Elite Basketball League, Japanese and Korean baseball, Major League Rugby, NRL Women's, Canadian Premier League, Northern Super League, 3. Liga, Ekstraklasa, Moto2, Diamond League and many others
+- Two new sports: Field Hockey and Esports
+- Phones: a star at the top of Sports opens a page to pick your competitions and teams
+- Team badges now show on more games, and a team's page shows its last and next game in these leagues too
+- Smaller leagues load only once you follow them, under Favourite Competitions, so SportsHub stays quick
+- League of Ireland works again: its old source stopped
+
 ## 1.8.0
 - A phone and tablet version, in the same app. The first time it opens, the app asks TV, or Phone or Tablet. Change it any time under Settings, App, Device Type. A TV that already has the app stays as it is
 - Phones: upright pages with a bar at the bottom for Home, Live, TV Guide, Movies & Series and Sports

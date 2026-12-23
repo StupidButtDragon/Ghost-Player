@@ -140,6 +140,27 @@ class PhoneAppTest {
         assertFalse(AppViewModel.phone); assertEquals(DeviceMode.TV, DeviceChoice.get(app))
     }
 
+    @Test fun followsATeamAndACompetition() {
+        seed(); launch(DeviceMode.PHONE)
+        wait("home") { vm.stack.value == listOf(Screen.Home) }
+        tap(hasText(str(R.string.phone_tab_sports)) and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Selected))
+        fun saved() = runBlocking { app.container.settings.settings.first() }
+        tap(hasContentDescription(str(R.string.sports_fav_teams)))
+        tap(str(R.string.sports_sport_football)); tap(hasText(str(R.string.sports_sport_american_football)))
+        see("CFL");
+        tap(hasText("CFL")); see("BC Lions"); see("Calgary Stampeders");
+        tap(hasText("BC Lions"))
+        wait("the star") { saved().sportsTeams == setOf("football:135006:BC Lions") }
+        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }; see("U Sports Football")
+        tap(str(R.string.sports_sport_american_football)); tap(hasText(str(R.string.sports_sport_hockey)))
+        see("PWHL"); see("OHL (CHL)"); see("QMJHL (CHL)");
+        tap(hasContentDescription(bare(str(R.string.live_menu_fav_add)) + " Memorial Cup (CHL)"))
+        wait("followed") { "hockey/5643" in saved().sportsLeagues }
+        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        wait("the games again") { shown(hasContentDescription(str(R.string.sports_fav_teams))) }
+        assertEquals(Screen.Sports, vm.stack.value.last())
+    }
+
     @Test @Config(qualifiers = "w891dp-h411dp-land-xhdpi") fun playerSideways() {
         seed(); launch(DeviceMode.PHONE)
         wait("home") { vm.stack.value == listOf(Screen.Home) }
