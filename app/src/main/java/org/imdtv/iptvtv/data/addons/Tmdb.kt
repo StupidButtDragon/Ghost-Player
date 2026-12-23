@@ -186,6 +186,13 @@ class TmdbRatings(private val client: TmdbClient, private val dao: TmdbDao,
         }
     }
 
+    /** The title's TMDB number; null = no key, no match, or TMDB can't be reached. */
+    suspend fun id(key: String, series: Boolean, name: String, year: Int?): Long? {
+        if (key.isBlank()) return null
+        score(key, series, name, year) // looks it up, or finds it kept
+        return tmdbKey(series, name, year)?.let { dao.get(it)?.tmdbId }
+    }
+
     companion object {
         const val HIT_MS = 7 * 86_400_000L
         const val MISS_MS = 86_400_000L

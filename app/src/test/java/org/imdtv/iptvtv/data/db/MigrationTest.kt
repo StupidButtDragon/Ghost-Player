@@ -188,4 +188,14 @@ class MigrationTest {
             db.query("SELECT score FROM tmdb_score").use { c -> c.moveToFirst(); assertEquals(8.3, c.getDouble(0), 0.0) }
         }
     }
+
+    @Test fun v35ToV36AddsProfilesAndKeepsWhatIsInUse() {
+        helper.createDatabase(DB, 35).use { db ->
+            db.execSQL("INSERT INTO favourite (providerId,kind,itemId,addedAt,sortOrder) VALUES (1,'MOVIE',7,9,3)")
+        }
+        helper.runMigrationsAndValidate(DB, 36, true).use { db ->
+            db.query("SELECT itemId FROM favourite").use { c -> c.moveToFirst(); assertEquals(7, c.getInt(0)) }
+            db.query("SELECT * FROM profile").use { c -> assertEquals(0, c.count) }
+        }
+    }
 }

@@ -66,7 +66,7 @@ import org.imdtv.iptvtv.ui.FocusBox
 
 /** The left list, in the order a new user meets them (layout agreed 15 Dec, private/SETTINGS-LAYOUT-PROPOSAL.md). */
 enum class SettingsGroup(val title: String, @StringRes val labelRes: Int) {
-    PLAYLISTS("Playlists & servers", R.string.set_b_group_playlists_servers),
+    PLAYLISTS("Playlists & servers", R.string.set_b_group_playlists_servers), PROFILES("Profiles", R.string.prof_title),
     // User, 18 Dec: Home's rows get a group of their own (glass themes only, which have the Home tab).
     HOME("Home", R.string.set_a_page_home), LIVE("Live TV", R.string.set_b_live_tv), EPG("TV guide (EPG)", R.string.set_b_group_epg),
     CHANNELS("Channels & categories", R.string.set_b_group_channels), VOD("Movies & Series", R.string.set_b_group_vod),
@@ -84,7 +84,7 @@ fun settingsGroups(home: Boolean) = SettingsGroup.entries.filter { home || it !=
 @OptIn(ExperimentalComposeUiApi::class)
 /** Left: groups. Right: the focused group's rows. Back in the rows returns to the groups; Back there pops the screen. */
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlaylist: (Long) -> Unit, onDeletePlaylist: (Long) -> Unit, onUsePlaylist: (Long) -> Unit,
+fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlaylist: (Long) -> Unit, onDeletePlaylist: (Long) -> Unit, onUsePlaylist: (Long) -> Unit, onProfile: (org.imdtv.iptvtv.data.db.ProfileEntity) -> Unit = {},
                    initialGroup: SettingsGroup = SettingsGroup.PLAYLISTS) {
     val s by vm.settings.collectAsState()
     // Back from Edit playlist (Settings left composition meanwhile): reopen that playlist's page.
@@ -317,6 +317,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         ChoiceRow(stringResource(R.string.set_b_guide_timeout), stringResource(R.string.set_b_guide_timeout_expl), listOf(0, 1, 2, 5, 10, 30), s.guideTimeoutMin,
                             { if (it == 0) stringResource(R.string.set_b_off) else stringResource(R.string.set_b_minutes, it) }, default = 0) { v -> vm.update { it.copy(guideTimeoutMin = v) } }
                     }
+                    SettingsGroup.PROFILES -> ProfileRows(rowsFocus, onProfile)
                     SettingsGroup.EPG -> EpgGroupRows(vm, first, Modifier.focusRequester(sourcesOpener)) { park(); sourcesOpen = true }
                     SettingsGroup.CHANNELS -> ChannelGroupRows(vm, first, openers) { park(); page = it }
                     SettingsGroup.VOD -> {
@@ -337,6 +338,9 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         if (s.vodAutoLibrary) SwitchRow(stringResource(R.string.set_b_auto_library_all), stringResource(R.string.set_b_auto_library_all_expl), s.vodAutoLibraryAll) { on -> vm.update { it.copy(vodAutoLibraryAll = on) } }
                         SettingsHeading(R.string.set_h_vod_playing)
                         SwitchRow(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), s.autoplayNext) { on -> vm.update { it.copy(autoplayNext = on) } }
+                        ChoiceRow(stringResource(R.string.skip_title), stringResource(if (noKey) R.string.skip_expl_no_key else R.string.skip_expl), org.imdtv.iptvtv.data.addons.SkipMode.entries, s.skipIntro,
+                            { stringResource(when (it) { org.imdtv.iptvtv.data.addons.SkipMode.OFF -> R.string.set_b_off; org.imdtv.iptvtv.data.addons.SkipMode.BUTTON -> R.string.skip_button; org.imdtv.iptvtv.data.addons.SkipMode.AUTO -> R.string.skip_auto }) },
+                            default = AppSettings().skipIntro) { v -> vm.update { it.copy(skipIntro = v) } }
                         SwitchRow(stringResource(R.string.quality_ask), stringResource(R.string.quality_ask_expl), s.askQuality) { on -> vm.update { it.copy(askQuality = on) } }
                         SwitchRow(stringResource(R.string.next_popup), stringResource(R.string.next_popup_expl), s.upNextPopup) { on -> vm.update { it.copy(upNextPopup = on) } }
                         SwitchRow(stringResource(R.string.set_b_external_player), stringResource(R.string.set_b_external_player_expl), s.externalPlayer) { on -> vm.update { it.copy(externalPlayer = on) } }

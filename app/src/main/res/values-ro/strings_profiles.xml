@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Profiluri</string>
+    <string name="prof_who">Cine se uită?</string>
+    <string name="prof_main">Principal</string>
+    <string name="prof_add">Adaugă un profil</string>
+    <string name="prof_add_expl">Fiecare profil are propriile favorite, propriul istoric și propriile echipe SportsHub. Listele și celelalte setări sunt comune</string>
+    <string name="prof_full">Este loc pentru 8 profiluri. Șterge unul ca să adaugi altul</string>
+    <string name="prof_name">Nume</string>
+    <string name="prof_ask">Întreabă cine se uită</string>
+    <string name="prof_ask_expl">Alege un profil la fiecare pornire. Oprit: se deschide ultimul folosit, dacă nu are PIN</string>
+    <string name="prof_in_use">În uz</string>
+    <string name="prof_row">OK pentru a-l folosi sau modifica</string>
+    <string name="prof_row_active">OK pentru a-l modifica</string>
+    <string name="prof_switch">Treci la %1$s</string>
+    <string name="prof_rename">Redenumește</string>
+    <string name="prof_colour">Culoarea următoare</string>
+    <string name="prof_pin_set">Setează un PIN</string>
+    <string name="prof_pin_change">Schimbă PIN-ul</string>
+    <string name="prof_pin_remove">Elimină PIN-ul</string>
+    <string name="prof_pin_new">Alege un PIN din 4 cifre</string>
+    <string name="prof_pin_again">Scrie din nou același PIN</string>
+    <string name="prof_pin_enter">Introdu PIN-ul</string>
+    <string name="prof_delete">Șterge profilul</string>
+    <string name="prof_delete_sure">Ștergi %1$s cu favoritele și istoricul?</string>
+    <string name="prof_sync_main">Sincronizarea merge cât timp este folosit profilul principal</string>
+    <string name="skip_title">Sari peste intro</string>
+    <string name="skip_expl">Un buton la intro-uri, rezumate și genericul de final. Timpii vin de la theintrodb.org, completați de spectatori, deci nu toate titlurile îi au</string>
+    <string name="skip_expl_no_key">Timpii vin de la theintrodb.org, completați de spectatori. Dacă lista nu dă numărul TMDB al titlului, este nevoie de o cheie TMDB (mai jos)</string>
+    <string name="skip_button">Arată un buton</string>
+    <string name="skip_auto">Sari automat</string>
+    <string name="skip_recap">Sari peste rezumat</string>
+    <string name="skip_credits">Sari peste generic</string>
+    <string name="skip_intro_done">Intro sărit</string>
+    <string name="skip_recap_done">Rezumat sărit</string>
+</resources>

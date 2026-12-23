@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Profiles</string>
+    <string name="prof_who">Who\'s watching?</string>
+    <string name="prof_main">Main</string>
+    <string name="prof_add">Add a Profile</string>
+    <string name="prof_add_expl">Each profile has its own favourites, watch history and SportsHub teams. Playlists and other settings are shared</string>
+    <string name="prof_full">There is room for 8 profiles. Delete one to add another</string>
+    <string name="prof_name">Name</string>
+    <string name="prof_ask">Ask Who\'s Watching</string>
+    <string name="prof_ask_expl">Choose a profile each time the app opens. Off: it opens on the last one used, unless that one has a PIN</string>
+    <string name="prof_in_use">In use</string>
+    <string name="prof_row">OK to switch to it or change it</string>
+    <string name="prof_row_active">OK to change it</string>
+    <string name="prof_switch">Switch to %1$s</string>
+    <string name="prof_rename">Rename</string>
+    <string name="prof_colour">Next Colour</string>
+    <string name="prof_pin_set">Set a PIN</string>
+    <string name="prof_pin_change">Change PIN</string>
+    <string name="prof_pin_remove">Remove PIN</string>
+    <string name="prof_pin_new">Choose a 4-digit PIN</string>
+    <string name="prof_pin_again">Type the same PIN again</string>
+    <string name="prof_pin_enter">Enter the PIN</string>
+    <string name="prof_delete">Delete Profile</string>
+    <string name="prof_delete_sure">Delete %1$s with its favourites and history?</string>
+    <string name="prof_sync_main">Sync works while the main profile is in use</string>
+    <string name="skip_title">Skip Intro</string>
+    <string name="skip_expl">A button over intros, recaps and end credits. Times come from theintrodb.org, filled in by viewers, so not every title has them</string>
+    <string name="skip_expl_no_key">Times come from theintrodb.org, filled in by viewers. If your playlist doesn\'t give a title\'s TMDB number, a TMDB key is needed (below)</string>
+    <string name="skip_button">Show a Button</string>
+    <string name="skip_auto">Skip Automatically</string>
+    <string name="skip_recap">Skip Recap</string>
+    <string name="skip_credits">Skip Credits</string>
+    <string name="skip_intro_done">Intro skipped</string>
+    <string name="skip_recap_done">Recap skipped</string>
+</resources>

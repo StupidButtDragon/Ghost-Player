@@ -141,6 +141,9 @@ class AppContainer(context: Context) {
         }
     }
 
+    val profiles by lazy { org.imdtv.iptvtv.data.profile.Profiles(db.profileDao(), settings, alone = { sync.paused(it) }) }
+    val introDb by lazy { org.imdtv.iptvtv.data.addons.IntroDb(http) }
+
     val backup: org.imdtv.iptvtv.data.backup.BackupRepository by lazy {
         org.imdtv.iptvtv.data.backup.BackupRepository(db, settings, providerRepository)
     }
@@ -150,7 +153,7 @@ class AppContainer(context: Context) {
             // New playlists get matched by the guide import; the rest only when the matcher's inputs changed.
             if (r.added.isNotEmpty()) org.imdtv.iptvtv.work.EpgRefreshWorker.runNow(appContext)
             else if (r.guideChanged) db.providerDao().ids().forEach { epgMatcher.rematch(it) }
-        }, background)
+        }, background, mainInUse = { profiles.mainInUse() })
     }
 
     val updater: org.imdtv.iptvtv.data.update.Updater by lazy { org.imdtv.iptvtv.data.update.Updater(appContext, http, json, prefs) {

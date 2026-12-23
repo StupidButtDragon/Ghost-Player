@@ -5,7 +5,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml` or `.xml.gz`, matched to channels automatically
-- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, search, parental locks
+- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, profiles, skip intro, search, parental locks
 - **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes (Ghost Glass is the default), 14 languages
 
 Android 7.1 or newer. It is made for a TV remote; on a phone it runs in landscape with touch.
@@ -79,4 +79,4 @@ Ghost Cable TV is a modified version of [IMD TV](https://github.com/majorleeevil
 Copyright (C) 2026 Jonathan Whittall. Licensed under [GPL-3.0](LICENSE); see [NOTICE](NOTICE). You may use, change and
 share it, even for money, but anyone you give the APK to must be able to get its source code under the same licence.
 
-Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts) come from [OwnTV](https://github.com/ahXN00/OwnTV) by ahXN00, also GPL-3.0.
+Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts) and Skip Intro come from [OwnTV](https://github.com/ahXN00/OwnTV) by ahXN00, also GPL-3.0.

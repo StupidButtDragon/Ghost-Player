@@ -2,6 +2,13 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.6.0
+- Profiles: up to 8 people, each with their own favourites, watch history, last channel and SportsHub teams. Add them under Settings, Profiles
+- Who's Watching? asks for a profile when the app opens (it can be turned off), and a profile can have a 4-digit PIN
+- Skip Intro, Skip Recap and Skip Credits buttons for movies and episodes, where viewers have filled in the times at theintrodb.org
+- Settings, Movies & Series, Skip Intro: show a button, skip intros and recaps automatically, or off
+- Backups include every profile
+
 ## 1.5.0
 - SportsHub: a month Calendar of your teams' and competitions' games
 - SportsHub: On Now lists the sport on your own channels, from the TV guide

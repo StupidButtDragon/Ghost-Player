@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Perfiles</string>
+    <string name="prof_who">¿Quién está viendo?</string>
+    <string name="prof_main">Principal</string>
+    <string name="prof_add">Añadir un perfil</string>
+    <string name="prof_add_expl">Cada perfil tiene sus favoritos, su historial y sus equipos de SportsHub. Las listas y los demás ajustes se comparten</string>
+    <string name="prof_full">Caben 8 perfiles. Elimina uno para añadir otro</string>
+    <string name="prof_name">Nombre</string>
+    <string name="prof_ask">Preguntar quién está viendo</string>
+    <string name="prof_ask_expl">Elegir un perfil cada vez que se abre la app. Desactivado: se abre el último usado, salvo que tenga PIN</string>
+    <string name="prof_in_use">En uso</string>
+    <string name="prof_row">OK para usarlo o cambiarlo</string>
+    <string name="prof_row_active">OK para cambiarlo</string>
+    <string name="prof_switch">Cambiar a %1$s</string>
+    <string name="prof_rename">Cambiar nombre</string>
+    <string name="prof_colour">Siguiente color</string>
+    <string name="prof_pin_set">Poner un PIN</string>
+    <string name="prof_pin_change">Cambiar PIN</string>
+    <string name="prof_pin_remove">Quitar PIN</string>
+    <string name="prof_pin_new">Elige un PIN de 4 cifras</string>
+    <string name="prof_pin_again">Escribe otra vez el mismo PIN</string>
+    <string name="prof_pin_enter">Introduce el PIN</string>
+    <string name="prof_delete">Eliminar perfil</string>
+    <string name="prof_delete_sure">¿Eliminar %1$s con sus favoritos y su historial?</string>
+    <string name="prof_sync_main">La sincronización funciona mientras se usa el perfil principal</string>
+    <string name="skip_title">Saltar intro</string>
+    <string name="skip_expl">Un botón en intros, resúmenes y créditos finales. Los tiempos vienen de theintrodb.org, aportados por espectadores, así que no todos los títulos los tienen</string>
+    <string name="skip_expl_no_key">Los tiempos vienen de theintrodb.org, aportados por espectadores. Si tu lista no da el número de TMDB del título, hace falta una clave de TMDB (abajo)</string>
+    <string name="skip_button">Mostrar un botón</string>
+    <string name="skip_auto">Saltar automáticamente</string>
+    <string name="skip_recap">Saltar resumen</string>
+    <string name="skip_credits">Saltar créditos</string>
+    <string name="skip_intro_done">Intro saltada</string>
+    <string name="skip_recap_done">Resumen saltado</string>
+</resources>

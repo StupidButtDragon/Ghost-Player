@@ -169,6 +169,8 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val railOpenOnFocus = booleanPreferencesKey("rail_open_on_focus")
     private val autoplayNext = booleanPreferencesKey("autoplay_next_episode")
     private val upNextPopup = booleanPreferencesKey("up_next_popup")
+    private val skipIntro = stringPreferencesKey("skip_intro")
+    private val askProfile = booleanPreferencesKey("ask_profile")
     private val askQuality = booleanPreferencesKey("ask_quality")
     private val externalPlayer = booleanPreferencesKey("external_player")
     private val guideRows = intPreferencesKey("guide_rows")
@@ -323,7 +325,8 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             timeshiftMinutes = this[timeshiftMinutes] ?: d.timeshiftMinutes,
             markPlaying = this[markPlaying] ?: d.markPlaying,
             playlistInPlayer = this[playlistInPlayer] ?: d.playlistInPlayer, playlistInGuide = this[playlistInGuide] ?: d.playlistInGuide, railDocked = this[railDocked] ?: d.railDocked, autoHideMenu = this[autoHideMenu] ?: d.autoHideMenu, railOpenOnFocus = this[railOpenOnFocus] ?: d.railOpenOnFocus,
-            autoplayNext = this[autoplayNext] ?: d.autoplayNext, upNextPopup = this[upNextPopup] ?: d.upNextPopup, askQuality = this[askQuality] ?: d.askQuality, externalPlayer = this[externalPlayer] ?: d.externalPlayer,
+            autoplayNext = this[autoplayNext] ?: d.autoplayNext, upNextPopup = this[upNextPopup] ?: d.upNextPopup, askQuality = this[askQuality] ?: d.askQuality,
+            skipIntro = org.imdtv.iptvtv.data.addons.SkipMode.entries.find { it.name == this[skipIntro] } ?: d.skipIntro, askProfile = this[askProfile] ?: d.askProfile, externalPlayer = this[externalPlayer] ?: d.externalPlayer,
             guideRows = this[guideRows] ?: d.guideRows,
             multiLineGuide = this[multiLineGuide] ?: d.multiLineGuide,
             subtitlesOn = this[subtitlesOn] ?: d.subtitlesOn,
@@ -464,7 +467,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[timeshiftMinutes] = s.timeshiftMinutes
         this[multiPip] = s.multiPip
         this[multiFrame] = s.multiFrame
-        this[autoplayNext] = s.autoplayNext; this[upNextPopup] = s.upNextPopup; this[askQuality] = s.askQuality; this[externalPlayer] = s.externalPlayer
+        this[autoplayNext] = s.autoplayNext; this[upNextPopup] = s.upNextPopup; this[askQuality] = s.askQuality; this[skipIntro] = s.skipIntro.name; this[askProfile] = s.askProfile; this[externalPlayer] = s.externalPlayer
         this[subtitlesOn] = s.subtitlesOn
         this[guideRows] = s.guideRows
         this[multiLineGuide] = s.multiLineGuide

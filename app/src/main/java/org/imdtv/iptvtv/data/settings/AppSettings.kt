@@ -284,6 +284,10 @@ data class AppSettings(
     val autoplayNext: Boolean = true,
     /** Series: the last seconds of an episode show what is next, with Play now. */
     val upNextPopup: Boolean = true,
+    /** Movies & Series: a button (or by itself) over intros, recaps and end credits; the times come from TheIntroDB, or the media server. */
+    val skipIntro: org.imdtv.iptvtv.data.addons.SkipMode = org.imdtv.iptvtv.data.addons.SkipMode.BUTTON,
+    /** Profiles › Ask who's watching when the app opens (only with more than one). */
+    val askProfile: Boolean = true,
     /** Movies & Series: a title the playlist has in several qualities asks which to play. */
     val askQuality: Boolean = true,
     /** Live pause (#79): minutes of the channel watched kept on disk; 0 = off. */

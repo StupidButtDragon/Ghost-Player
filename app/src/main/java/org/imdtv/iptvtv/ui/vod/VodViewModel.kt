@@ -11,6 +11,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.transformLatest
+import org.imdtv.iptvtv.data.addons.SkipKind
+import org.imdtv.iptvtv.data.addons.SkipPart
 import org.imdtv.iptvtv.data.parental.parentalLocked
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.takeWhile
@@ -72,7 +74,7 @@ val VodItem.detailKey get() = kind to id
 /** Fetched on demand from the provider (Xtream get_vod_info / get_series_info). */
 data class VodDetail(
     val backdrop: String?, val plot: String?, val genre: String?, val director: String?, val cast: String?,
-    val durationSecs: Int?, val episodes: List<Episode> = emptyList(), val height: Int? = null,
+    val durationSecs: Int?, val episodes: List<Episode> = emptyList(), val height: Int? = null, val tmdbId: Long? = null,
 )
 
 fun MovieEntity.item() = VodItem(id, Kind.MOVIE, remoteId, VodTitles.shown(name), poster, year, rating, categoryId, streamUrl, providerId)
@@ -322,9 +324,9 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         if (item.kind == Kind.MOVIE && p.type != ProviderType.XTREAM && !p.type.mediaServer) return
         runCatching {
             if (item.kind == Kind.MOVIE) source(p).movieDetail(item.remoteId).let {
-                VodDetail(it.backdrop, it.plot, it.genre, it.director, it.cast, it.durationSecs, height = it.height)
+                VodDetail(it.backdrop, it.plot, it.genre, it.director, it.cast, it.durationSecs, height = it.height, tmdbId = it.tmdbId)
             } else source(p).seriesDetail(item.remoteId).let {
-                VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes)
+                VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes, tmdbId = it.tmdbId)
             }
         }.onSuccess { d -> details.value = details.value + (item.detailKey to d) }
             .onFailure { Log.w("IptvVod", "Detail failed for ${item.name}", it) }
@@ -404,8 +406,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     }
     fun learnedHeight(item: VodItem): Int? = learnedHeights.value[heightKey(item)]
     private var learn: kotlinx.coroutines.Job? = null
-    /** #71: the link playing and where its intro is. */
-    val intro = MutableStateFlow<Pair<String, LongRange>?>(null)
+    /** #71: the link playing and its parts to skip (intro, recap, end credits). */
+    val skipParts = MutableStateFlow<Pair<String, List<SkipPart>>?>(null)
     private var introJob: kotlinx.coroutines.Job? = null
     /** The episode started last: its link, series and remoteId. */
     private var playing: Triple<String, VodItem, String>? = null
@@ -497,10 +499,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             parallel = p?.type == org.imdtv.iptvtv.data.db.ProviderType.PLEX || p?.type == org.imdtv.iptvtv.data.db.ProviderType.JELLYFIN || p?.type == org.imdtv.iptvtv.data.db.ProviderType.EMBY)
         learn?.cancel()
         introJob?.cancel()
-        intro.value = null
-        if (p?.type?.mediaServer == true && item?.kind == Kind.SERIES && episode.isNotEmpty()) introJob = viewModelScope.launch {
-            runCatching { source(p).intro(episode) }.onFailure { Log.i("IptvVod", "No intro markers: $it") }.getOrNull()?.let { intro.value = url to it }
-        }
+        skipParts.value = null
+        if (p != null && item != null) introJob = viewModelScope.launch { findSkips(p, item, episode, url) }
         stayedOn = null
         playing = item?.takeIf { it.kind == Kind.SERIES }?.let { Triple(url, it, episode) }
         if (item == null) return
@@ -511,6 +511,26 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             val h = player.formats.takeWhile { player.playingUrl.value == url }.firstOrNull { f -> f.height != null }?.height ?: return@launch
             if (learnedHeights.value[key] != h) { heightPrefs.edit().putInt(key, h).apply(); learnedHeights.value = learnedHeights.value + (key to h) }
         }
+    }
+
+    /** The media server's own intro at once, then what TheIntroDB knows of the title. */
+    private suspend fun findSkips(p: ProviderEntity, item: VodItem, episode: String, url: String) {
+        val s = c.settings.settings.first()
+        if (s.skipIntro == org.imdtv.iptvtv.data.addons.SkipMode.OFF) return
+        val own = if (p.type.mediaServer && item.kind == Kind.SERIES && episode.isNotEmpty())
+            runCatching { source(p).intro(episode) }.onFailure { Log.i("IptvVod", "No intro markers: $it") }.getOrNull()?.let { SkipPart(SkipKind.INTRO, it.first, it.last) } else null
+        if (own != null) skipParts.value = url to listOf(own)
+        // The length tells one cut of a title from another; it is known once the video has opened.
+        val length = kotlinx.coroutines.withTimeoutOrNull(60_000) {
+            while (true) { if (player.playingUrl.value == url) player.player.duration.takeIf { it > 0 }?.let { return@withTimeoutOrNull it }; kotlinx.coroutines.delay(500) }
+            @Suppress("UNREACHABLE_CODE") null
+        } ?: return
+        fetchDetail(item)
+        val d = details.value[item.detailKey]
+        val ep = if (item.kind == Kind.SERIES) d?.episodes?.find { it.remoteId == episode } ?: return else null
+        val id = d?.tmdbId ?: c.tmdb.id(s.tmdbInUse, item.kind == Kind.SERIES, item.name, item.year) ?: return
+        val found = c.introDb.parts(id, ep?.season, ep?.number, length)
+        if (found.isNotEmpty()) skipParts.value = url to (listOfNotNull(own) + found.filter { own == null || it.kind != SkipKind.INTRO })
     }
 
     companion object {

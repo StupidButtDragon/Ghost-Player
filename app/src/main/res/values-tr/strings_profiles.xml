@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Profiller</string>
+    <string name="prof_who">Kim izliyor?</string>
+    <string name="prof_main">Ana profil</string>
+    <string name="prof_add">Profil Ekle</string>
+    <string name="prof_add_expl">Her profilin kendi favorileri, izleme geçmişi ve SportsHub takımları olur. Oynatma listeleri ve diğer ayarlar ortaktır</string>
+    <string name="prof_full">8 profil için yer var. Yenisini eklemek için birini silin</string>
+    <string name="prof_name">Ad</string>
+    <string name="prof_ask">Kimin İzlediğini Sor</string>
+    <string name="prof_ask_expl">Uygulama her açıldığında profil seçilir. Kapalı: PIN\'i yoksa son kullanılan açılır</string>
+    <string name="prof_in_use">Kullanımda</string>
+    <string name="prof_row">Geçmek veya değiştirmek için OK</string>
+    <string name="prof_row_active">Değiştirmek için OK</string>
+    <string name="prof_switch">%1$s profiline geç</string>
+    <string name="prof_rename">Yeniden adlandır</string>
+    <string name="prof_colour">Sonraki renk</string>
+    <string name="prof_pin_set">PIN belirle</string>
+    <string name="prof_pin_change">PIN\'i değiştir</string>
+    <string name="prof_pin_remove">PIN\'i kaldır</string>
+    <string name="prof_pin_new">4 haneli bir PIN seçin</string>
+    <string name="prof_pin_again">Aynı PIN\'i tekrar yazın</string>
+    <string name="prof_pin_enter">PIN\'i girin</string>
+    <string name="prof_delete">Profili sil</string>
+    <string name="prof_delete_sure">%1$s, favorileri ve geçmişiyle silinsin mi?</string>
+    <string name="prof_sync_main">Eşitleme, ana profil kullanılırken çalışır</string>
+    <string name="skip_title">İntroyu Atla</string>
+    <string name="skip_expl">İntro, özet ve bitiş jeneriğinde bir düğme. Süreler izleyicilerin doldurduğu theintrodb.org\'dan gelir, bu yüzden her yapımda olmaz</string>
+    <string name="skip_expl_no_key">Süreler izleyicilerin doldurduğu theintrodb.org\'dan gelir. Listeniz yapımın TMDB numarasını vermiyorsa bir TMDB anahtarı gerekir (aşağıda)</string>
+    <string name="skip_button">Düğme göster</string>
+    <string name="skip_auto">Otomatik atla</string>
+    <string name="skip_recap">Özeti Atla</string>
+    <string name="skip_credits">Jeneriği Atla</string>
+    <string name="skip_intro_done">İntro atlandı</string>
+    <string name="skip_recap_done">Özet atlandı</string>
+</resources>

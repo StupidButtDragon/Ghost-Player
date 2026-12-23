@@ -143,6 +143,8 @@ class MainActivity : ComponentActivity() {
                 app.player.shiftPlace = place
             }
         }
+        // Another profile: every screen starts afresh with its favourites and history.
+        lifecycleScope.launch { app.restart.collect { viewModelStore.clear(); recreate() } }
         // Cold start only: not on coming back, a language change or the crash screen.
         opening = org.imdtv.iptvtv.ui.Opening(play = savedInstanceState == null && !opened)
         opened = true
@@ -402,7 +404,8 @@ class MainActivity : ComponentActivity() {
                     CompositionLocalProvider(org.imdtv.iptvtv.ui.live.LocalHoldPreview provides (leaving != null)) { when (top) {
                         Screen.Loading -> Unit
                         is Screen.Setup -> Box(Modifier.sportsBackground()) { ProviderFormScreen(app, settingsVm, top.editId) }
-                        is Screen.Settings -> SettingsScreen(settingsVm, onAddPlaylist = app::addPlaylist, onEditPlaylist = app::editPlaylist,
+                        Screen.Profiles -> org.imdtv.iptvtv.ui.ProfilesScreen(app)
+                        is Screen.Settings -> SettingsScreen(settingsVm, onProfile = app::useProfile, onAddPlaylist = app::addPlaylist, onEditPlaylist = app::editPlaylist,
                             onDeletePlaylist = app::deletePlaylist, onUsePlaylist = { live.resetForPlaylistSwitch(); app.usePlaylist(it) }, initialGroup = top.group)
                         Screen.Live, Screen.Vod -> if (themeId == ThemeId.GAMESTATION) {
                             XmbScreen(live, vod, full, app::open, app::openSettings, menuFocus, { menuFocused = it }, searchVm, searchChannel, app::playRecording)
@@ -470,14 +473,14 @@ class MainActivity : ComponentActivity() {
                     (top as? Screen.Player ?: leaving)?.let { p -> androidx.compose.runtime.key(p) {
                         // Read every time, never inside a ?.let: a state read only once a film's url is known shifted Compose's slots (crash on a film's start).
                         val playingUrl = app.player.playingUrl.collectAsState().value
-                        val intro = vod.intro.collectAsState().value
+                        val skips = vod.skipParts.collectAsState().value
                         val autoNext = vod.autoplayNext.collectAsState().value
                         val after = remember(playingUrl, p.live) { if (p.live) null else playingUrl?.let(vod::nextAfter) }
                         val stackNow = app.stack.collectAsState().value
                         val detailsNow = vod.details.collectAsState().value
                         PlayerScreen(app.player, p.title, live.takeIf { p.live }, onGuide = { app.back() }, matchFrameRate = settings.matchFrameRate, showClock = settings.playerClock == org.imdtv.iptvtv.data.settings.PlayerClock.ALL ||
                             settings.playerClock == org.imdtv.iptvtv.data.settings.PlayerClock.LIVE && p.live, aspect = settings.videoAspect,
-                            intro = intro?.takeIf { !p.live && it.first == playingUrl }?.second,
+                            parts = skips?.takeIf { !p.live && it.first == playingUrl }?.second.orEmpty(), autoSkip = settings.skipIntro == org.imdtv.iptvtv.data.addons.SkipMode.AUTO,
                             next = playingUrl?.takeIf { !p.live }?.let { url ->
                                 val auto = autoNext
                                 if (after == null || !settings.upNextPopup) null else org.imdtv.iptvtv.ui.NextUp(url, auto, after, onStay = { vod.stayOn(url) }, onPlay = {
@@ -501,11 +504,13 @@ class MainActivity : ComponentActivity() {
                     }
                     org.imdtv.iptvtv.ui.live.NumberEntryBox(live)
                     // Watch from a reminder: leave any player (a recording keeps its place), then the channel as from search.
-                    org.imdtv.iptvtv.ui.live.ReminderPrompt(live) { ch ->
+                    // Not before it is known who is watching.
+                    if (top != Screen.Profiles) org.imdtv.iptvtv.ui.live.ReminderPrompt(live) { ch ->
                         while (app.stack.value.last() is Screen.Player && app.back()) Unit
                         selectTab(Tab.LIVE); searchChannel(ch)
                     }
                     // #96: a followed team's game about to start; Watch as from the reminder above.
+                    if (top != Screen.Profiles) {
                     LaunchedEffect(settings.sportsReminders, settings.sportsTeams) { if (settings.sportsReminders) sportsVm.watchReminders() }
                     LaunchedEffect(settings.sportsAlerts, settings.sportsTeams) { if (settings.sportsAlerts) sportsVm.watchScores() }
                     org.imdtv.iptvtv.ui.sports.ScoreAlertBar(sportsVm, Modifier.align(Alignment.TopCenter).padding(top = 24.dp))
@@ -513,6 +518,7 @@ class MainActivity : ComponentActivity() {
                         while (app.stack.value.last() is Screen.Player && app.back()) Unit
                         selectTab(Tab.LIVE); searchChannel(ch)
                     }, onMatch = app::openMatch)
+                    }
                     org.imdtv.iptvtv.ui.settings.PairingPrompt((application as IptvApp).container.sync)
                     org.imdtv.iptvtv.ui.ParentalPrompt((application as IptvApp).container.parental, settings)
                     org.imdtv.iptvtv.data.update.UpdatePrompt((application as IptvApp).container.updater, (application as IptvApp).container.background)

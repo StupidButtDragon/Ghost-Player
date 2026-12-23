@@ -40,11 +40,58 @@ class BackupRepository(
     private val providers: ProviderRepository,
 ) {
     /** [withLogins]: the user ticked Include Playlist Login Details (never for automatic backups). */
-    suspend fun create(withLogins: Boolean = false): Backup = Backup(
+    suspend fun create(withLogins: Boolean = false): Backup {
         // shortcut: media servers (Plex, Jellyfin) aren't in file backups (a backup holds no logins, they have no form to ask for one); add them again after a restore.
-        playlists = db.providerDao().all().filter { !it.type.mediaServer }.map { export(it, logins = withLogins) },
-        settings = BSettings.of(settings.settings.first()),
-    )
+        val all = db.providerDao().all().filter { !it.type.mediaServer }
+        return Backup(playlists = all.map { export(it, logins = withLogins) }, settings = BSettings.of(settings.settings.first()), profiles = profiles(all.map { it.id }))
+    }
+
+    /** Everyone's rows but the active profile's, which are the playlists' own. */
+    private suspend fun profiles(playlists: List<Long>): List<BProfile> {
+        val all = db.profileDao().all().takeIf { it.size > 1 } ?: return emptyList()
+        return all.map { p ->
+            if (p.active) return@map BProfile(p.name, p.colour, p.pin, inUse = true)
+            val favourites = db.profileDao().favourites(p.id).map { it.row }.groupBy { it.providerId }
+            val progress = db.profileDao().progress(p.id).map { it.row }.groupBy { it.providerId }
+            BProfile(p.name, p.colour, p.pin, own = p.own, items = playlists.mapIndexed { i, id ->
+                BOwnItems(i, Kind.entries.flatMap { k -> favourites(k, favourites[id].orEmpty().filter { it.kind == k }) }, exportProgress(progress[id].orEmpty()))
+            }.filter { it.favourites.isNotEmpty() || it.progress.isNotEmpty() })
+        }
+    }
+
+    /**
+     * [playlists]: the backup's playlist number to the one here. The profile in use here takes the backup's one in use (its rows are restored already);
+     * the others go by name: added, or their favourites and history joined to the ones here.
+     */
+    private suspend fun restoreProfiles(list: List<BProfile>, playlists: Map<Int, Long>) {
+        if (list.isEmpty()) return
+        val dao = db.profileDao()
+        if (list.none { it.inUse }) return
+        // One profile here (or none yet) becomes the backup's one in use; several keep their names and PINs.
+        val alone = dao.all().size <= 1
+        if (alone) dao.clear()
+        for (b in list) {
+            val rows = dao.all()
+            if (b.inUse) {
+                if (alone) dao.insert(org.imdtv.iptvtv.data.db.ProfileEntity(name = b.name, colour = b.colour, pin = b.pin, active = true))
+                continue
+            }
+            val id = rows.find { !it.active && it.name == b.name }?.id ?: if (rows.size >= org.imdtv.iptvtv.data.profile.MAX_PROFILES) continue
+                else dao.insert(org.imdtv.iptvtv.data.db.ProfileEntity(name = b.name, colour = b.colour, pin = b.pin, own = b.own ?: org.imdtv.iptvtv.data.profile.OwnSettings().json()))
+            b.items.forEach { items ->
+                val p = playlists[items.playlist] ?: return@forEach
+                val ids = Kind.entries.associateWith { k ->
+                    when (k) { Kind.LIVE -> db.channelDao().remoteIds(p); Kind.MOVIE -> db.movieDao().remoteIds(p); Kind.SERIES -> db.seriesDao().remoteIds(p) }.associate { it.remoteId to it.id }
+                }
+                fun item(kind: String, remote: String) = Kind.entries.find { it.name == kind }?.let { k -> ids.getValue(k)[remote]?.let { k to it } }
+                val now = System.currentTimeMillis()
+                dao.parkFavourites(items.favourites.mapIndexedNotNull { n, f -> item(f.kind, f.remoteId)?.let { (k, i) ->
+                    org.imdtv.iptvtv.data.db.ParkedFavourite(id, FavouriteEntity(p, k, i, now - n)) } })
+                dao.parkProgress(items.progress.mapNotNull { r -> item(r.kind, r.remoteId)?.takeIf { it.first != Kind.LIVE }?.let { (k, i) ->
+                    org.imdtv.iptvtv.data.db.ParkedProgress(id, org.imdtv.iptvtv.data.db.ProgressEntity(p, k, i, r.positionMs, r.durationMs, r.updatedAt, r.completed, r.episode)) } })
+            }
+        }
+    }
 
     private suspend fun export(p: ProviderEntity, withProgress: Boolean = true, logins: Boolean = false): BPlaylist {
         val own = providers.ownEpgUrls(p)
@@ -53,15 +100,7 @@ class BackupRepository(
         val sources = db.epgDao().sources(p.id).filter { it.origin == ORIGIN_PLAYLIST }
             .filter { s -> s.url in own || !org.imdtv.iptvtv.data.security.urlHoldsAny(s.url, login) } // a hand-added URL with the login in it is left out
             .map { BEpgSource(it.url.takeUnless { u -> u in own }, it.name, it.priority, it.offsetMinutes) }
-        val favourites = Kind.entries.flatMap { kind ->
-            val ids = db.favouriteDao().list(p.id, kind).map { it.itemId } // newest first
-            val remote: Map<Long, String> = when (kind) {
-                Kind.LIVE -> ids.mapNotNull { db.channelDao().get(it) }.associate { it.id to it.remoteId }
-                Kind.MOVIE -> db.movieDao().byIds(ids).associate { it.id to it.remoteId }
-                Kind.SERIES -> db.seriesDao().byIds(ids).associate { it.id to it.remoteId }
-            }
-            ids.mapNotNull { remote[it] }.map { BFavourite(kind.name, it) }
-        }
+        val favourites = Kind.entries.flatMap { kind -> favourites(kind, db.favouriteDao().list(p.id, kind)) }
         val liveCats = db.categoryDao().allKinds(p.id).filter { it.kind == Kind.LIVE }.associate { it.id to it.remoteId }
         val chans = db.channelDao().byProvider(p.id)
         val remoteOf = chans.associate { it.id to it.remoteId }
@@ -86,9 +125,21 @@ class BackupRepository(
         )
     }
 
+    /** [rows] are of one [kind], newest first. */
+    private suspend fun favourites(kind: Kind, rows: List<FavouriteEntity>): List<BFavourite> {
+        val ids = rows.map { it.itemId }
+        val remote: Map<Long, String> = when (kind) {
+            Kind.LIVE -> ids.mapNotNull { db.channelDao().get(it) }.associate { it.id to it.remoteId }
+            Kind.MOVIE -> ids.chunked(900).flatMap { db.movieDao().byIds(it) }.associate { it.id to it.remoteId }
+            Kind.SERIES -> ids.chunked(900).flatMap { db.seriesDao().byIds(it) }.associate { it.id to it.remoteId }
+        }
+        return ids.mapNotNull { remote[it] }.map { BFavourite(kind.name, it) }
+    }
+
     /** Where movies and episodes were left, after [since]. */
-    private suspend fun progress(id: Long, since: Long = Long.MIN_VALUE): List<BProgress> {
-        val rows = db.progressDao().all(id).filter { it.updatedAt > since }
+    private suspend fun progress(id: Long, since: Long = Long.MIN_VALUE): List<BProgress> = exportProgress(db.progressDao().all(id).filter { it.updatedAt > since })
+
+    private suspend fun exportProgress(rows: List<org.imdtv.iptvtv.data.db.ProgressEntity>): List<BProgress> {
         val movies = rows.filter { it.kind == Kind.MOVIE }.map { it.itemId }.distinct().chunked(900).flatMap { db.movieDao().byIds(it) }.associate { it.id to it.remoteId }
         val series = rows.filter { it.kind == Kind.SERIES }.map { it.itemId }.distinct().chunked(900).flatMap { db.seriesDao().byIds(it) }.associate { it.id to it.remoteId }
         return rows.mapNotNull { r -> (if (r.kind == Kind.MOVIE) movies else series)[r.itemId]?.let {
@@ -176,12 +227,14 @@ class BackupRepository(
         var applied = 0
         var skipped = 0
         val failed = mutableListOf<String>()
+        val restored = HashMap<Int, Long>()
         b.playlists.forEachIndexed { i, pl ->
             val login = logins[i] ?: pl.username?.let { it to pl.password.orEmpty() }
             if (needsLogin(pl) && login == null && !hasLogin(pl)) return@forEachIndexed
             onPlaylist(pl)
             try {
                 val (id, r) = put(pl, login?.first, login?.second, mirror = false, onStage) { onProgress(pl, it) }
+                restored[i] = id
                 after(id)
                 applied += r.applied; skipped += r.skipped
             } catch (e: Exception) {
@@ -190,6 +243,7 @@ class BackupRepository(
             }
         }
         restoreSettings(b.settings)
+        db.withTransaction { restoreProfiles(b.profiles, restored) }
         // The first one added is in use, and may be one the backup has switched off.
         val all = db.providerDao().all()
         if (all.find { it.id == providers.activeProviderId.first() }?.enabled == false) all.filter { it.enabled }.minByOrNull { it.type.mediaServer }?.let { providers.setActive(it.id) }

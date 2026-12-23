@@ -40,6 +40,8 @@ import org.imdtv.iptvtv.work.EpgRefreshWorker
 
 sealed interface Screen {
     data object Loading : Screen
+    /** Who's watching? */
+    data object Profiles : Screen
     /** Add a playlist, or edit [editId]. */
     data class Setup(val editId: Long? = null) : Screen
     data class Settings(val group: org.imdtv.iptvtv.ui.settings.SettingsGroup = org.imdtv.iptvtv.ui.settings.SettingsGroup.PLAYLISTS) : Screen
@@ -127,6 +129,37 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             c.watchNext
             val link = homeCard.also { homeCard = null }
+            c.profiles.settle()
+            if (c.profiles.asks(c.settings.settings.first())) {
+                stack.value = listOf(Screen.Profiles)
+                entered.first { it }
+            }
+            begin(link)
+        }
+    }
+
+    /** The active profile was picked (see [useProfile]). */
+    private val entered = MutableStateFlow(false)
+    val profiles: StateFlow<List<org.imdtv.iptvtv.data.db.ProfileEntity>> = c.profiles.list.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Another profile's rows are being brought out. */
+    val switching = MutableStateFlow(false)
+    /** The activity makes everything anew: what is loaded belongs to the profile before. */
+    val restart = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** [p] is watching now; its PIN has been asked for already. */
+    fun useProfile(p: org.imdtv.iptvtv.data.db.ProfileEntity) {
+        if (switching.value) return
+        if (p.active) { entered.value = true; return }
+        switching.value = true
+        viewModelScope.launch {
+            player.stop() // saves where the film was left, for the one who watched it
+            c.watchProgress.saved?.join()
+            c.profiles.switchTo(p.id)
+            restart.emit(Unit)
+        }
+    }
+
+    private suspend fun begin(link: String?) {
             val active = c.providerRepository.activeProviderId.first()
             hasProvider = active != null
             // A home screen card (#67): its channel plays, whatever Last channel on start says.
@@ -141,10 +174,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (start == listOf(Screen.Home)) tab.value = Tab.HOME
                 stack.value = start
             }
-            val (kind, id) = org.imdtv.iptvtv.home.WatchNext.vodTarget(link) ?: return@launch
+            val (kind, id) = org.imdtv.iptvtv.home.WatchNext.vodTarget(link) ?: return
             val item = (if (kind == Kind.MOVIE) c.db.movieDao().byIds(listOf(id)).firstOrNull()?.item() else c.db.seriesDao().byIds(listOf(id)).firstOrNull()?.item())
             if (item != null && hasProvider) { tab.value = if (kind == Kind.MOVIE) Tab.MOVIES else Tab.SERIES; stack.value = listOf(Screen.Vod, Screen.Detail(item)) }
-        }
     }
 
     /** #228: back after a while away (the TV switched off) on the guide or Home: "Last channel on start" plays it full screen, as a fresh start would. */
@@ -167,6 +199,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun push(s: Screen) {
+        if (stack.value.last() == Screen.Profiles) return
         // #142 Lock settings: the PIN first, remembered like a locked channel's (Ask for the PIN).
         if (s is Screen.Settings && settings.value.let { it.lockSettings && it.parentalOn && it.parentalPin != null }) viewModelScope.launch {
             if (c.parental.allow(true, "settings", 0, ask = true)) stack.value = stack.value + s
@@ -174,6 +207,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun selectTab(t: Tab) {
+        if (stack.value.last() == Screen.Profiles) return // a remote button with an action
         if (pickingMulti && t != Tab.LIVE) { pickingMulti = false; dropTiles() } // gave up adding: the hidden tiles stop
         if (t == Tab.SETTINGS) { push(Screen.Settings()); return }
         // The live preview shouldn't keep playing behind Movies/Series (Home shows it too); Celestial Q shows it in its left column on every page (Sky Q).
