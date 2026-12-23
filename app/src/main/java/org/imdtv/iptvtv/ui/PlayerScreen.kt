@@ -58,6 +58,9 @@ import org.imdtv.iptvtv.player.PlayerManager
 import androidx.tv.material3.Text
 import org.imdtv.iptvtv.ui.live.LiveOverlay
 import org.imdtv.iptvtv.ui.live.LiveViewModel
+import org.imdtv.iptvtv.data.addons.SkipKind
+import org.imdtv.iptvtv.data.addons.SkipPart
+import org.imdtv.iptvtv.data.addons.endsFilm
 
 private val OK = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
@@ -65,7 +68,7 @@ private val OK = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 @Composable
 fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = null, onGuide: () -> Unit = {}, matchFrameRate: Boolean = false, showClock: Boolean = false,
                  aspect: VideoAspect = VideoAspect.AUTO, onCategories: () -> Unit = onGuide, onSettings: () -> Unit = {},
-                 /** Where the episode's intro is, in ms: Skip intro shows while inside it (#71). */ intro: LongRange? = null,
+                 /** The film's or episode's parts to skip (#71): a button shows while inside one. */ parts: List<SkipPart> = emptyList(), /** Intros and recaps are skipped without asking. */ autoSkip: Boolean = false,
                  /** The episode playing has one after it (#71): its pop-up shows near the end. */ next: NextUp? = null,
                  /** 1.3 glass themes, movies and series: "2022 · Drama · ★ 7.7" for the info shown with the controls; null = none. */ glassInfo: String? = null) {
     val live = liveVm != null
@@ -95,11 +98,18 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
         else if (live) { withFrameNanos { }; runCatching { keys.requestFocus() } }
     }
 
-    var inIntro by remember { mutableStateOf(false) }
-    LaunchedEffect(intro) {
-        inIntro = false
-        if (intro != null) while (true) { inIntro = player.player.currentPosition.let { it >= intro.first && it < intro.last - 1_000 }; delay(500) }
+    var part by remember { mutableStateOf<SkipPart?>(null) }
+    var skipped by remember { mutableStateOf<SkipPart?>(null) } // by itself, said for a moment
+    LaunchedEffect(parts, autoSkip) {
+        part = null
+        val done = HashSet<SkipPart>() // once each: going back into one means it is wanted
+        if (parts.isNotEmpty()) while (true) {
+            val at = partAt(parts, player.player.currentPosition)
+            if (at != null && autoSkip && at.kind != SkipKind.CREDITS) { if (done.add(at)) { player.player.seekTo(at.end); skipped = at } else part = at } else part = at
+            delay(500)
+        }
     }
+    LaunchedEffect(skipped) { if (skipped != null) { delay(3_000); skipped = null } }
     // Read while drawing only: the shade moves ten times a second.
     var shade by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     var nextShown by remember { mutableStateOf(false) }
@@ -115,7 +125,14 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
     }
     val offerNext = next != null && nextShown && !stayed && error == null
     BackHandler(enabled = offerNext) { stayed = true; next?.onStay?.invoke() }
-    val skip = androidx.compose.runtime.rememberUpdatedState(if (inIntro && intro != null) ({ player.player.seekTo(intro.last); inIntro = false }) else if (offerNext) next!!.onPlay else null)
+    val skip = androidx.compose.runtime.rememberUpdatedState(
+        // The pop-up says more than Skip credits does.
+        if (offerNext && part?.kind.let { it == null || it == SkipKind.CREDITS }) next!!.onPlay
+        else part?.let { p -> {
+            part = null
+            if (p.endsFilm(player.player.duration) && next != null) next.onPlay()
+            else player.player.seekTo(p.end.coerceAtMost(player.player.duration - 500))
+        } })
 
     // Live pause (#79): the remote's media keys; without them, the overlay's buttons.
     val shifting = player.shifting.collectAsState().value && live
@@ -169,10 +186,15 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
             modifier = if (box == null) Modifier.fillMaxSize() else Modifier.align(Alignment.Center).fillMaxHeight().aspectRatio(box, matchHeightConstraintsFirst = true),
         )
         if (glassInfo != null && controlsShown) GlassVodInfo(player, title, glassInfo, showClock)
-        if (inIntro && intro != null) Text(androidx.compose.ui.res.stringResource(org.imdtv.iptvtv.R.string.vod_skip_intro), fontSize = 15.sp, color = Color.Black,
+        val pill = part?.takeUnless { offerNext && it.kind == SkipKind.CREDITS }
+        if (pill != null) Text(androidx.compose.ui.res.stringResource(when (pill.kind) {
+                SkipKind.INTRO -> org.imdtv.iptvtv.R.string.vod_skip_intro; SkipKind.RECAP -> org.imdtv.iptvtv.R.string.skip_recap; SkipKind.CREDITS -> org.imdtv.iptvtv.R.string.skip_credits
+            }), fontSize = 15.sp, color = Color.Black,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp).background(Color.White, RoundedCornerShape(8.dp))
                 .onTouchTap { skip.value?.invoke() }.padding(horizontal = 18.dp, vertical = 9.dp))
         else if (offerNext) UpNextCard(next!!, { shade }, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp)) { skip.value?.invoke() }
+        skipped?.let { Text(androidx.compose.ui.res.stringResource(if (it.kind == SkipKind.RECAP) org.imdtv.iptvtv.R.string.skip_recap_done else org.imdtv.iptvtv.R.string.skip_intro_done),
+            fontSize = 14.sp, color = Color.White, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = 110.dp).background(Color(0xCC000000), RoundedCornerShape(8.dp)).padding(horizontal = 16.dp, vertical = 8.dp)) }
         if (liveVm != null) {
             // Key target while the overlay is closed. OK opens on key-up, so the same press can't also click the TV guide card.
             // An arrow's action (#21): zaps repeat while held; the others act once, on the first press.
@@ -282,6 +304,14 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
                 modifier = Modifier.align(Alignment.Center).background(Color(0xCC000000), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).padding(24.dp))
         }
     }
+}
+
+/** Skip credits shows this long: OK is wanted for the controls again after it. */
+private const val CREDITS_SHOWN_MS = 15_000L
+
+/** The part to offer to skip at [positionMs]; not in its last second. */
+internal fun partAt(parts: List<SkipPart>, positionMs: Long): SkipPart? = parts.firstOrNull {
+    positionMs >= it.start && positionMs < it.end - 1_000 && (it.kind != SkipKind.CREDITS || positionMs < it.start + CREDITS_SHOWN_MS)
 }
 
 /** The next episode: [url] is the one playing. [countdown]: [episode] starts by itself at the end. */

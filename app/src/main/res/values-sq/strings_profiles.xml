@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Profilet</string>
+    <string name="prof_who">Kush po shikon?</string>
+    <string name="prof_main">Kryesori</string>
+    <string name="prof_add">Shto një profil</string>
+    <string name="prof_add_expl">Çdo profil ka të preferuarat, historikun dhe skuadrat e veta në SportsHub. Listat dhe cilësimet e tjera janë të përbashkëta</string>
+    <string name="prof_full">Ka vend për 8 profile. Fshi një për të shtuar një tjetër</string>
+    <string name="prof_name">Emri</string>
+    <string name="prof_ask">Pyet kush po shikon</string>
+    <string name="prof_ask_expl">Zgjidh një profil sa herë hapet aplikacioni. Joaktiv: hapet i fundit i përdorur, përveç kur ka PIN</string>
+    <string name="prof_in_use">Në përdorim</string>
+    <string name="prof_row">OK për ta përdorur ose ndryshuar</string>
+    <string name="prof_row_active">OK për ta ndryshuar</string>
+    <string name="prof_switch">Kalo te %1$s</string>
+    <string name="prof_rename">Riemërto</string>
+    <string name="prof_colour">Ngjyra tjetër</string>
+    <string name="prof_pin_set">Vendos një PIN</string>
+    <string name="prof_pin_change">Ndrysho PIN-in</string>
+    <string name="prof_pin_remove">Hiq PIN-in</string>
+    <string name="prof_pin_new">Zgjidh një PIN me 4 shifra</string>
+    <string name="prof_pin_again">Shkruaj përsëri të njëjtin PIN</string>
+    <string name="prof_pin_enter">Shkruaj PIN-in</string>
+    <string name="prof_delete">Fshi profilin</string>
+    <string name="prof_delete_sure">Të fshihet %1$s me të preferuarat dhe historikun?</string>
+    <string name="prof_sync_main">Sinkronizimi punon kur përdoret profili kryesor</string>
+    <string name="skip_title">Kapërce hyrjen</string>
+    <string name="skip_expl">Një buton te hyrjet, përmbledhjet dhe titrat e fundit. Kohët vijnë nga theintrodb.org dhe i plotësojnë shikuesit, ndaj jo çdo titull i ka</string>
+    <string name="skip_expl_no_key">Kohët vijnë nga theintrodb.org dhe i plotësojnë shikuesit. Nëse lista nuk jep numrin TMDB të titullit, duhet një çelës TMDB (më poshtë)</string>
+    <string name="skip_button">Shfaq një buton</string>
+    <string name="skip_auto">Kapërce automatikisht</string>
+    <string name="skip_recap">Kapërce përmbledhjen</string>
+    <string name="skip_credits">Kapërce titrat</string>
+    <string name="skip_intro_done">Hyrja u kapërcye</string>
+    <string name="skip_recap_done">Përmbledhja u kapërcye</string>
+</resources>

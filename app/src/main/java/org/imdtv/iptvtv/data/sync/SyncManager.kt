@@ -81,6 +81,8 @@ class SyncManager(
     private val afterMirror: suspend (org.imdtv.iptvtv.data.backup.MirrorResult) -> Unit,
     private val scope: CoroutineScope,
     private val lan: () -> InetAddress? = ::lanAddress,
+    /** Whether the main profile is the one in use: only its favourites, history and settings are shared. */
+    private val mainInUse: suspend () -> Boolean = { true },
 ) {
     private val stateKey = stringPreferencesKey("sync_state")
     val state: StateFlow<SyncState> = prefs.data.map { stored(it) }.distinctUntilChanged().stateIn(scope, SharingStarted.Eagerly, SyncState())
@@ -126,12 +128,15 @@ class SyncManager(
         }
     }
 
+    /** Runs [block] while no history is being sent or taken: a switch of profile moves it about. */
+    suspend fun paused(block: suspend () -> Unit) = pullLock.withLock { block() }
+
     /** The app left the screen: a follower sends what was watched here, so the master has it when someone carries on there. [saving]: the position being written. */
     fun onBackground(saving: kotlinx.coroutines.Job?) {
         scope.launch {
             saving?.join()
             pullLock.withLock {
-                val m = current().master?.takeIf { current().role == SyncRole.FOLLOWER } ?: return@withLock
+                val m = current().master?.takeIf { current().role == SyncRole.FOLLOWER && mainInUse() } ?: return@withLock
                 val sent = shareHistory(m, Secrets.decrypt(m.key)?.unhex() ?: return@withLock)
                 edit { s -> if (s.master?.followerId == m.followerId) s.copy(master = s.master.copy(historyAt = sent)) else s }
             }
@@ -233,7 +238,9 @@ class SyncManager(
                 SyncPath.SNAPSHOT -> {
                     val f = runBlocking { current() }.followers.find { it.id == r.headers["x-follower"] } ?: return reply("403 Forbidden")
                     val key = Secrets.decrypt(f.key)?.unhex() ?: return reply("403 Forbidden")
-                    val json = runBlocking { encodeSnapshot(backup.syncSnapshot(withProgress = "x-history" !in r.headers)) }.toByteArray()
+                    // Another profile's favourites and settings are here now: the followers keep what they have until the main one is back.
+                    val json = runBlocking { pullLock.withLock { if (mainInUse()) encodeSnapshot(backup.syncSnapshot(withProgress = "x-history" !in r.headers)) else null } }?.toByteArray()
+                        ?: return reply(if (r.headers["x-hash"].isNullOrEmpty()) "503 Service Unavailable" else "304 Not Modified")
                     val hash = sha256(json)
                     runBlocking { edit { s -> s.copy(followers = s.followers.map { if (it.id == f.id) it.copy(lastSynced = System.currentTimeMillis()) else it }) } }
                     if (hash == r.headers["x-hash"]) reply("304 Not Modified")
@@ -245,7 +252,8 @@ class SyncManager(
                     val size = r.headers["content-length"]?.toIntOrNull()?.takeIf { it in 28..MAX_HISTORY } ?: return reply("400 Bad Request")
                     val sealed = ByteArray(size).also { java.io.DataInputStream(inp).readFully(it) }
                     val theirs = decodeHistory(String(runCatching { open(key, sealed) }.getOrNull() ?: return reply("403 Forbidden")))
-                    val mine = runBlocking { backup.mergeHistory(theirs); encodeHistory(backup.history(0)) }
+                    val mine = runBlocking { pullLock.withLock { if (mainInUse()) { backup.mergeHistory(theirs); encodeHistory(backup.history(0)) } else null } }
+                        ?: return reply("503 Service Unavailable") // sent again next time
                     reply("200 OK", seal(key, mine.toByteArray()), "Content-Type: application/octet-stream\r\n")
                 }
             }
@@ -317,6 +325,7 @@ class SyncManager(
     /** Pulls and mirrors the master's snapshot; quiet when the master can't be reached (the problem shows on its row). [force]: even if unchanged. */
     suspend fun pull(force: Boolean = false, onPlaylist: (org.imdtv.iptvtv.data.backup.BPlaylist) -> Unit = {}, onStage: (org.imdtv.iptvtv.data.repo.SyncStage) -> Unit = {}) = pullLock.withLock {
         val m = current().master?.takeIf { current().role == SyncRole.FOLLOWER } ?: return@withLock
+        if (!mainInUse()) return@withLock run { if (force) problem.value = context.getString(R.string.prof_sync_main) }
         val key = Secrets.decrypt(m.key)?.unhex() ?: return@withLock run { problem.value = context.getString(R.string.set_b_pair_again) }
         pulling.value = true
         try {

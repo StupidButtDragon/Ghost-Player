@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Profile</string>
+    <string name="prof_who">Kto ogląda?</string>
+    <string name="prof_main">Główny</string>
+    <string name="prof_add">Dodaj profil</string>
+    <string name="prof_add_expl">Każdy profil ma własne ulubione, historię oglądania i drużyny SportsHub. Playlisty i pozostałe ustawienia są wspólne</string>
+    <string name="prof_full">Mieści się 8 profili. Usuń jeden, aby dodać inny</string>
+    <string name="prof_name">Nazwa</string>
+    <string name="prof_ask">Pytaj, kto ogląda</string>
+    <string name="prof_ask_expl">Wybór profilu przy każdym uruchomieniu. Wyłączone: otwiera się ostatnio używany, chyba że ma PIN</string>
+    <string name="prof_in_use">W użyciu</string>
+    <string name="prof_row">OK, aby przełączyć lub zmienić</string>
+    <string name="prof_row_active">OK, aby zmienić</string>
+    <string name="prof_switch">Przełącz na %1$s</string>
+    <string name="prof_rename">Zmień nazwę</string>
+    <string name="prof_colour">Następny kolor</string>
+    <string name="prof_pin_set">Ustaw PIN</string>
+    <string name="prof_pin_change">Zmień PIN</string>
+    <string name="prof_pin_remove">Usuń PIN</string>
+    <string name="prof_pin_new">Wybierz 4-cyfrowy PIN</string>
+    <string name="prof_pin_again">Wpisz ten sam PIN jeszcze raz</string>
+    <string name="prof_pin_enter">Wpisz PIN</string>
+    <string name="prof_delete">Usuń profil</string>
+    <string name="prof_delete_sure">Usunąć %1$s z ulubionymi i historią?</string>
+    <string name="prof_sync_main">Synchronizacja działa, gdy używany jest profil główny</string>
+    <string name="skip_title">Pomijanie czołówki</string>
+    <string name="skip_expl">Przycisk przy czołówkach, streszczeniach i napisach końcowych. Czasy pochodzą z theintrodb.org i dodają je widzowie, więc nie każdy tytuł je ma</string>
+    <string name="skip_expl_no_key">Czasy pochodzą z theintrodb.org i dodają je widzowie. Jeśli playlista nie podaje numeru TMDB tytułu, potrzebny jest klucz TMDB (poniżej)</string>
+    <string name="skip_button">Pokaż przycisk</string>
+    <string name="skip_auto">Pomijaj automatycznie</string>
+    <string name="skip_recap">Pomiń streszczenie</string>
+    <string name="skip_credits">Pomiń napisy</string>
+    <string name="skip_intro_done">Pominięto czołówkę</string>
+    <string name="skip_recap_done">Pominięto streszczenie</string>
+</resources>

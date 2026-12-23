@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">プロフィール</string>
+    <string name="prof_who">視聴者を選択</string>
+    <string name="prof_main">メイン</string>
+    <string name="prof_add">プロフィールを追加</string>
+    <string name="prof_add_expl">お気に入り、視聴履歴、SportsHubのチームはプロフィールごとに分かれます。プレイリストとその他の設定は共通です</string>
+    <string name="prof_full">プロフィールは8つまでです。追加するには1つ削除してください</string>
+    <string name="prof_name">名前</string>
+    <string name="prof_ask">起動時に視聴者を確認</string>
+    <string name="prof_ask_expl">アプリを開くたびにプロフィールを選びます。オフ：PINがなければ前回のプロフィールで開きます</string>
+    <string name="prof_in_use">使用中</string>
+    <string name="prof_row">OKで切り替えまたは変更</string>
+    <string name="prof_row_active">OKで変更</string>
+    <string name="prof_switch">%1$sに切り替える</string>
+    <string name="prof_rename">名前を変更</string>
+    <string name="prof_colour">次の色</string>
+    <string name="prof_pin_set">PINを設定</string>
+    <string name="prof_pin_change">PINを変更</string>
+    <string name="prof_pin_remove">PINを削除</string>
+    <string name="prof_pin_new">4桁のPINを決めてください</string>
+    <string name="prof_pin_again">同じPINをもう一度入力してください</string>
+    <string name="prof_pin_enter">PINを入力してください</string>
+    <string name="prof_delete">プロフィールを削除</string>
+    <string name="prof_delete_sure">%1$sをお気に入りと履歴ごと削除しますか？</string>
+    <string name="prof_sync_main">同期はメインのプロフィールを使用中に行われます</string>
+    <string name="skip_title">イントロをスキップ</string>
+    <string name="skip_expl">イントロ、あらすじ、エンドクレジットでボタンを表示します。時間は視聴者が登録するtheintrodb.orgから取得するため、ない作品もあります</string>
+    <string name="skip_expl_no_key">時間は視聴者が登録するtheintrodb.orgから取得します。プレイリストに作品のTMDB番号がない場合は、TMDBキーが必要です（下記）</string>
+    <string name="skip_button">ボタンを表示</string>
+    <string name="skip_auto">自動でスキップ</string>
+    <string name="skip_recap">あらすじをスキップ</string>
+    <string name="skip_credits">クレジットをスキップ</string>
+    <string name="skip_intro_done">イントロをスキップしました</string>
+    <string name="skip_recap_done">あらすじをスキップしました</string>
+</resources>

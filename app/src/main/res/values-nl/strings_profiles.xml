@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Profielen</string>
+    <string name="prof_who">Wie kijkt er?</string>
+    <string name="prof_main">Hoofdprofiel</string>
+    <string name="prof_add">Profiel toevoegen</string>
+    <string name="prof_add_expl">Elk profiel heeft eigen favorieten, kijkgeschiedenis en SportsHub-teams. Afspeellijsten en andere instellingen worden gedeeld</string>
+    <string name="prof_full">Er is plaats voor 8 profielen. Verwijder er een om een ander toe te voegen</string>
+    <string name="prof_name">Naam</string>
+    <string name="prof_ask">Vragen wie er kijkt</string>
+    <string name="prof_ask_expl">Kies bij elke start een profiel. Uit: het laatst gebruikte wordt geopend, tenzij dat een pincode heeft</string>
+    <string name="prof_in_use">In gebruik</string>
+    <string name="prof_row">OK om te wisselen of te wijzigen</string>
+    <string name="prof_row_active">OK om te wijzigen</string>
+    <string name="prof_switch">Naar %1$s wisselen</string>
+    <string name="prof_rename">Naam wijzigen</string>
+    <string name="prof_colour">Volgende kleur</string>
+    <string name="prof_pin_set">Pincode instellen</string>
+    <string name="prof_pin_change">Pincode wijzigen</string>
+    <string name="prof_pin_remove">Pincode verwijderen</string>
+    <string name="prof_pin_new">Kies een pincode van 4 cijfers</string>
+    <string name="prof_pin_again">Typ dezelfde pincode nog eens</string>
+    <string name="prof_pin_enter">Voer de pincode in</string>
+    <string name="prof_delete">Profiel verwijderen</string>
+    <string name="prof_delete_sure">%1$s met favorieten en geschiedenis verwijderen?</string>
+    <string name="prof_sync_main">Synchroniseren werkt zolang het hoofdprofiel in gebruik is</string>
+    <string name="skip_title">Intro overslaan</string>
+    <string name="skip_expl">Een knop bij intro\'s, terugblikken en aftiteling. De tijden komen van theintrodb.org en worden door kijkers ingevuld, dus niet elke titel heeft ze</string>
+    <string name="skip_expl_no_key">De tijden komen van theintrodb.org en worden door kijkers ingevuld. Geeft je afspeellijst geen TMDB-nummer, dan is een TMDB-sleutel nodig (hieronder)</string>
+    <string name="skip_button">Knop tonen</string>
+    <string name="skip_auto">Automatisch overslaan</string>
+    <string name="skip_recap">Terugblik overslaan</string>
+    <string name="skip_credits">Aftiteling overslaan</string>
+    <string name="skip_intro_done">Intro overgeslagen</string>
+    <string name="skip_recap_done">Terugblik overgeslagen</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Προφίλ</string>
+    <string name="prof_who">Ποιος βλέπει;</string>
+    <string name="prof_main">Κύριο</string>
+    <string name="prof_add">Προσθήκη προφίλ</string>
+    <string name="prof_add_expl">Κάθε προφίλ έχει δικά του αγαπημένα, ιστορικό και ομάδες SportsHub. Οι λίστες και οι άλλες ρυθμίσεις είναι κοινές</string>
+    <string name="prof_full">Χωράνε 8 προφίλ. Διαγράψτε ένα για να προσθέσετε άλλο</string>
+    <string name="prof_name">Όνομα</string>
+    <string name="prof_ask">Ερώτηση ποιος βλέπει</string>
+    <string name="prof_ask_expl">Επιλογή προφίλ κάθε φορά που ανοίγει η εφαρμογή. Ανενεργό: ανοίγει το τελευταίο, εκτός αν έχει PIN</string>
+    <string name="prof_in_use">Σε χρήση</string>
+    <string name="prof_row">OK για αλλαγή σε αυτό ή επεξεργασία</string>
+    <string name="prof_row_active">OK για επεξεργασία</string>
+    <string name="prof_switch">Αλλαγή σε %1$s</string>
+    <string name="prof_rename">Μετονομασία</string>
+    <string name="prof_colour">Επόμενο χρώμα</string>
+    <string name="prof_pin_set">Ορισμός PIN</string>
+    <string name="prof_pin_change">Αλλαγή PIN</string>
+    <string name="prof_pin_remove">Κατάργηση PIN</string>
+    <string name="prof_pin_new">Επιλέξτε 4ψήφιο PIN</string>
+    <string name="prof_pin_again">Πληκτρολογήστε ξανά το ίδιο PIN</string>
+    <string name="prof_pin_enter">Εισαγάγετε το PIN</string>
+    <string name="prof_delete">Διαγραφή προφίλ</string>
+    <string name="prof_delete_sure">Διαγραφή του %1$s με τα αγαπημένα και το ιστορικό του;</string>
+    <string name="prof_sync_main">Ο συγχρονισμός λειτουργεί όσο χρησιμοποιείται το κύριο προφίλ</string>
+    <string name="skip_title">Παράλειψη εισαγωγής</string>
+    <string name="skip_expl">Ένα κουμπί σε εισαγωγές, ανακεφαλαιώσεις και τίτλους τέλους. Οι χρόνοι έρχονται από το theintrodb.org και τους συμπληρώνουν θεατές, οπότε δεν υπάρχουν για όλους τους τίτλους</string>
+    <string name="skip_expl_no_key">Οι χρόνοι έρχονται από το theintrodb.org και τους συμπληρώνουν θεατές. Αν η λίστα δεν δίνει τον αριθμό TMDB του τίτλου, χρειάζεται κλειδί TMDB (παρακάτω)</string>
+    <string name="skip_button">Εμφάνιση κουμπιού</string>
+    <string name="skip_auto">Αυτόματη παράλειψη</string>
+    <string name="skip_recap">Παράλειψη ανακεφαλαίωσης</string>
+    <string name="skip_credits">Παράλειψη τίτλων τέλους</string>
+    <string name="skip_intro_done">Η εισαγωγή παραλείφθηκε</string>
+    <string name="skip_recap_done">Η ανακεφαλαίωση παραλείφθηκε</string>
+</resources>

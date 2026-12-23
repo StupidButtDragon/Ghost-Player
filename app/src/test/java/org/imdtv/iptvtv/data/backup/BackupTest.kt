@@ -669,4 +669,34 @@ class BackupTest {
         val back = decodeBackup(encodeBackup(Backup(playlists = emptyList(), settings = BSettings.of(s)))).settings.toAppSettings(null)
         assertEquals(Triple(false, true, false), Triple(back.vodTrending, back.vodAutoLibrary, back.vodAutoLibraryAll))
     }
+
+    @Test fun profilesRoundTrip() = runTest {
+        val a = env()
+        val p = a.providers.add(xtream()).also { a.providers.syncNow(it) }
+        val film = a.db.movieDao().remoteIds(p).single().id
+        val pa = org.imdtv.iptvtv.data.profile.Profiles(a.db.profileDao(), a.settings)
+        a.db.favouriteDao().addAll(listOf(org.imdtv.iptvtv.data.db.FavouriteEntity(p, Kind.MOVIE, film, 1)))
+        a.db.progressDao().upsert(ProgressEntity(p, Kind.MOVIE, film, 5_000, 90_000, 3, false))
+        pa.ensureMain("Mum"); pa.add("Sam", 2)
+        val mum = a.db.profileDao().all().first().id
+        pa.setPin(mum, "1234")
+        pa.switchTo(a.db.profileDao().all().last().id)
+        a.settings.update { it.copy(sportsTeams = setOf("nba:1:Hawks")) }
+
+        val b = env() // a new box; its own first profile gives way
+        org.imdtv.iptvtv.data.profile.Profiles(b.db.profileDao(), b.settings).ensureMain("Main")
+        val file = decodeBackup(encodeBackup(a.backup.create(withLogins = true)))
+        repeat(2) { b.backup.restore(file, emptyMap(), { true }, { it.message.orEmpty() }) } // twice adds nothing
+        val all = b.db.profileDao().all()
+        assertEquals(listOf("Mum", "Sam"), all.map { it.name }); assertEquals(listOf(false, true), all.map { it.active })
+        assertTrue(org.imdtv.iptvtv.data.parental.Pin.matches("1234", all.first().pin))
+        val here = b.db.providerDao().ids().single(); val filmHere = b.db.movieDao().remoteIds(here).single().id
+        assertEquals("Sam's", 0, b.db.favouriteDao().list(here, Kind.MOVIE).size)
+        assertEquals(listOf(filmHere), b.db.profileDao().favourites(all.first().id).map { it.row.itemId })
+        assertEquals(setOf("nba:1:Hawks"), b.settings.settings.first().sportsTeams)
+        org.imdtv.iptvtv.data.profile.Profiles(b.db.profileDao(), b.settings).switchTo(all.first().id)
+        assertEquals(listOf(filmHere), b.db.favouriteDao().list(here, Kind.MOVIE).map { it.itemId })
+        assertEquals(5_000L, b.db.progressDao().all(here).single().positionMs)
+        assertEquals(emptySet<String>(), b.settings.settings.first().sportsTeams)
+    }
 }

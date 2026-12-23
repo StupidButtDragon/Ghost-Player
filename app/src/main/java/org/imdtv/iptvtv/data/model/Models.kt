@@ -63,6 +63,8 @@ data class SeriesDetail(
     val plot: String?,
     val genre: String?,
     val episodes: List<Episode>,
+    /** The TMDB number, when the provider sends it. */
+    val tmdbId: Long? = null,
 )
 
 data class MovieDetail(
@@ -75,4 +77,5 @@ data class MovieDetail(
     val durationSecs: Int?,
     /** Picture height from the provider's info, when it gives one. */
     val height: Int? = null,
+    val tmdbId: Long? = null,
 )

@@ -131,6 +131,8 @@ data class XSeriesInfoInfo(
     val rating: LDouble = null,
     @SerialName("backdrop_path") val backdropPath: JsonElement? = null,
     @SerialName("category_id") val categoryId: LString = null,
+    val tmdb: LString = null,
+    @SerialName("tmdb_id") val tmdbId: LString = null,
 )
 
 @Serializable
@@ -167,7 +169,12 @@ data class XVodInfoInfo(
     val releasedate: LString = null,
     val rating: LDouble = null,
     val video: JsonElement? = null,
+    val tmdb: LString = null,
+    @SerialName("tmdb_id") val tmdbId: LString = null,
 )
+
+/** Panels send "", "0" or nothing for a title they have no TMDB number for. */
+internal fun tmdbNumber(s: String?): Long? = s?.trim()?.toLongOrNull()?.takeIf { it > 0 }
 
 /** `video.height` from get_vod_info (some panels send ffprobe data there), when it is a positive number. */
 internal fun videoHeight(video: JsonElement?): Int? =

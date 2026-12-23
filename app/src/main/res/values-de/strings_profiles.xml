@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Profile</string>
+    <string name="prof_who">Wer schaut?</string>
+    <string name="prof_main">Hauptprofil</string>
+    <string name="prof_add">Profil hinzufügen</string>
+    <string name="prof_add_expl">Jedes Profil hat eigene Favoriten, einen eigenen Verlauf und eigene SportsHub-Teams. Playlists und übrige Einstellungen gelten für alle</string>
+    <string name="prof_full">Es ist Platz für 8 Profile. Lösche eines, um ein neues hinzuzufügen</string>
+    <string name="prof_name">Name</string>
+    <string name="prof_ask">Fragen, wer schaut</string>
+    <string name="prof_ask_expl">Bei jedem Start ein Profil wählen. Aus: Das zuletzt benutzte wird geöffnet, außer es hat eine PIN</string>
+    <string name="prof_in_use">Aktiv</string>
+    <string name="prof_row">OK zum Wechseln oder Ändern</string>
+    <string name="prof_row_active">OK zum Ändern</string>
+    <string name="prof_switch">Zu %1$s wechseln</string>
+    <string name="prof_rename">Umbenennen</string>
+    <string name="prof_colour">Nächste Farbe</string>
+    <string name="prof_pin_set">PIN festlegen</string>
+    <string name="prof_pin_change">PIN ändern</string>
+    <string name="prof_pin_remove">PIN entfernen</string>
+    <string name="prof_pin_new">Wähle eine 4-stellige PIN</string>
+    <string name="prof_pin_again">Gib dieselbe PIN noch einmal ein</string>
+    <string name="prof_pin_enter">PIN eingeben</string>
+    <string name="prof_delete">Profil löschen</string>
+    <string name="prof_delete_sure">%1$s mit Favoriten und Verlauf löschen?</string>
+    <string name="prof_sync_main">Die Synchronisierung läuft, solange das Hauptprofil aktiv ist</string>
+    <string name="skip_title">Intro überspringen</string>
+    <string name="skip_expl">Eine Taste bei Intros, Rückblicken und Abspann. Die Zeiten kommen von theintrodb.org und werden von Zuschauern eingetragen, daher nicht für jeden Titel</string>
+    <string name="skip_expl_no_key">Die Zeiten kommen von theintrodb.org und werden von Zuschauern eingetragen. Liefert deine Playlist keine TMDB-Nummer, wird ein TMDB-Schlüssel benötigt (unten)</string>
+    <string name="skip_button">Taste anzeigen</string>
+    <string name="skip_auto">Automatisch überspringen</string>
+    <string name="skip_recap">Rückblick überspringen</string>
+    <string name="skip_credits">Abspann überspringen</string>
+    <string name="skip_intro_done">Intro übersprungen</string>
+    <string name="skip_recap_done">Rückblick übersprungen</string>
+</resources>

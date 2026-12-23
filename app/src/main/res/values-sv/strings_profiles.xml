@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Profiles, and Skip Intro. %1$s = a profile's name. -->
+<resources>
+    <string name="prof_title">Profiler</string>
+    <string name="prof_who">Vem tittar?</string>
+    <string name="prof_main">Huvudprofil</string>
+    <string name="prof_add">Lägg till en profil</string>
+    <string name="prof_add_expl">Varje profil har egna favoriter, egen historik och egna SportsHub-lag. Spellistor och övriga inställningar delas</string>
+    <string name="prof_full">Det finns plats för 8 profiler. Ta bort en för att lägga till en annan</string>
+    <string name="prof_name">Namn</string>
+    <string name="prof_ask">Fråga vem som tittar</string>
+    <string name="prof_ask_expl">Välj profil varje gång appen öppnas. Av: den senast använda öppnas, om den inte har en PIN-kod</string>
+    <string name="prof_in_use">Används</string>
+    <string name="prof_row">OK för att byta till den eller ändra den</string>
+    <string name="prof_row_active">OK för att ändra den</string>
+    <string name="prof_switch">Byt till %1$s</string>
+    <string name="prof_rename">Byt namn</string>
+    <string name="prof_colour">Nästa färg</string>
+    <string name="prof_pin_set">Ange en PIN-kod</string>
+    <string name="prof_pin_change">Ändra PIN-kod</string>
+    <string name="prof_pin_remove">Ta bort PIN-kod</string>
+    <string name="prof_pin_new">Välj en 4-siffrig PIN-kod</string>
+    <string name="prof_pin_again">Skriv samma PIN-kod igen</string>
+    <string name="prof_pin_enter">Ange PIN-koden</string>
+    <string name="prof_delete">Ta bort profil</string>
+    <string name="prof_delete_sure">Ta bort %1$s med favoriter och historik?</string>
+    <string name="prof_sync_main">Synkningen fungerar när huvudprofilen används</string>
+    <string name="skip_title">Hoppa över intro</string>
+    <string name="skip_expl">En knapp vid intron, återblickar och eftertexter. Tiderna kommer från theintrodb.org och fylls i av tittare, så alla titlar har dem inte</string>
+    <string name="skip_expl_no_key">Tiderna kommer från theintrodb.org och fylls i av tittare. Om spellistan inte ger titelns TMDB-nummer behövs en TMDB-nyckel (nedan)</string>
+    <string name="skip_button">Visa en knapp</string>
+    <string name="skip_auto">Hoppa över automatiskt</string>
+    <string name="skip_recap">Hoppa över återblick</string>
+    <string name="skip_credits">Hoppa över eftertexter</string>
+    <string name="skip_intro_done">Introt hoppades över</string>
+    <string name="skip_recap_done">Återblicken hoppades över</string>
+</resources>
