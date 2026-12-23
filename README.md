@@ -47,7 +47,12 @@ keytool -genkeypair -v -keystore release.keystore -alias ghostcable -keyalg RSA 
 - **On GitHub:** add the secrets `KEYSTORE_BASE64` (from `base64 -w0 release.keystore`), `KEYSTORE_PASSWORD`, `KEY_ALIAS`
   and `KEY_PASSWORD`.
 
-Never commit the key. Raise `versionCode` and `versionName` in `app/build.gradle.kts` for every release.
+Never commit the key.
+
+### Every update
+
+`tools/check-upstream.sh` shows what is new in the original app, and `tools/bump-version.sh` gives this one its next version
+number. The version is shown in Settings › About.
 
 ## Changing the look
 

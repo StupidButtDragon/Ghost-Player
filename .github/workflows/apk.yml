@@ -33,10 +33,15 @@ jobs:
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$RUNNER_TEMP/release.keystore" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > "$RUNNER_TEMP/keystore.properties"
           echo "IPTV_KEYSTORE_PROPERTIES=$RUNNER_TEMP/keystore.properties" >> "$GITHUB_ENV"
+      - name: Version
+        run: |
+          V=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+          case "$GITHUB_REF" in refs/tags/*) [ "$GITHUB_REF_NAME" = "v$V" ] || { echo "::error::Tag $GITHUB_REF_NAME does not match version $V"; exit 1; };; esac
       - run: ./gradlew assembleRelease --no-daemon -PupdateRepo="$GITHUB_REPOSITORY"
-      - run: cp app/build/outputs/apk/release/app-release.apk ghost-cable-tv.apk
+      - run: cp app/build/outputs/apk/release/app-release.apk ghost-cable-tv.apk && cp ghost-cable-tv.apk "ghost-cable-tv-$VERSION.apk"
       - uses: actions/upload-artifact@v4
-        with: { name: ghost-cable-tv, path: ghost-cable-tv.apk }
+        with: { name: "ghost-cable-tv-${{ env.VERSION }}", path: "ghost-cable-tv-${{ env.VERSION }}.apk" }
       - if: startsWith(github.ref, 'refs/tags/')
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" ghost-cable-tv.apk --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" ghost-cable-tv.apk "ghost-cable-tv-$VERSION.apk" --generate-notes
