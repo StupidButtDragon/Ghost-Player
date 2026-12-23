@@ -23,6 +23,9 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+      # The tests' Android jars come from Maven at run time: one dropped download failed the 1.6.0 release.
+      - uses: actions/cache@v4
+        with: { path: ~/.m2/repository/org/robolectric, key: "robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}", restore-keys: robolectric- }
       - name: Signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}

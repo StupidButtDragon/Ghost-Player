@@ -70,7 +70,7 @@ number. The version is shown in Settings › About.
 
 ## Changing the look
 
-`python3 art/make_logo.py && python3 art/make_scene.py && sh art/render.sh` redraws the logo, icons and TV banner from `art/badge.png`. The name is `app_name` in
+`python3 art/make_mark.py && python3 art/make_logo.py && python3 art/make_scene.py && sh art/render.sh` redraws the logo, icons and TV banner. The name is `app_name` in
 `app/src/main/res/values/strings.xml`.
 
 ## Credit and licence
