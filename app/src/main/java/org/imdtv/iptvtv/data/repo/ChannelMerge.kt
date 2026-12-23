@@ -32,7 +32,7 @@ private val NUMBER_WORDS = listOf("zero", "one", "two", "three", "four", "five",
 
 // Superscript tags (BBC One ᴿᴬᵂ, Sky Atlantic ᴴᴰ, ⁴ᴷ) get a space before them and become plain letters (RAW, HD, 4K).
 private val SUPER = Regex("""[\u00B2\u00B3\u00B9\u1D2C-\u1D6A\u1D9B-\u1DBF\u2070-\u209F\u2C7D]+""")
-private fun plain(name: String) = java.text.Normalizer.normalize(SUPER.replace(name) { " " + it.value }, java.text.Normalizer.Form.NFKC)
+internal fun plain(name: String) = java.text.Normalizer.normalize(SUPER.replace(name) { " " + it.value }, java.text.Normalizer.Form.NFKC)
 
 // Quality tags, longest first; whole words only (BBC One HD, BT Sport 1 4K, ITV1 HEVC, BBC One ᴿᴬᵂ once plain).
 private val TAG = Regex(

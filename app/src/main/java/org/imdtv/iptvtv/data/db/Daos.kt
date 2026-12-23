@@ -347,6 +347,9 @@ abstract class MovieDao {
     @Query("""SELECT * FROM movie WHERE categoryId IN (:categoryIds)
               ORDER BY CASE :sort WHEN 'AZ' THEN name END, CASE :sort WHEN 'ADDED' THEN addedAt END DESC, id LIMIT :limit""")
     abstract suspend fun inCategories(categoryIds: List<Long>, limit: Int, sort: String): List<MovieEntity>
+    /** The quality pop-up: titles containing [run] (letters or digits only), checked closer by versionsOf. */
+    @Query("SELECT id, name, year, categoryId FROM movie WHERE providerId = :providerId AND name LIKE '%' || :run || '%'")
+    abstract suspend fun containing(providerId: Long, run: String): List<org.imdtv.iptvtv.ui.vod.VersionRow>
     @Query("SELECT * FROM movie WHERE id IN (:ids)") abstract suspend fun byIds(ids: List<Long>): List<MovieEntity>
     @Query(
         """SELECT m.id, m.name, NULL AS customName, NULL AS number, m.categoryId FROM movie m
@@ -396,6 +399,9 @@ abstract class SeriesDao {
     @Query("""SELECT * FROM series WHERE categoryId IN (:categoryIds)
               ORDER BY CASE :sort WHEN 'AZ' THEN name END, CASE :sort WHEN 'ADDED' THEN addedAt END DESC, id LIMIT :limit""")
     abstract suspend fun inCategories(categoryIds: List<Long>, limit: Int, sort: String): List<SeriesEntity>
+    /** The quality pop-up: titles containing [run] (letters or digits only), checked closer by versionsOf. */
+    @Query("SELECT id, name, year, categoryId FROM series WHERE providerId = :providerId AND name LIKE '%' || :run || '%'")
+    abstract suspend fun containing(providerId: Long, run: String): List<org.imdtv.iptvtv.ui.vod.VersionRow>
     @Query("SELECT * FROM series WHERE id IN (:ids)") abstract suspend fun byIds(ids: List<Long>): List<SeriesEntity>
     @Query(
         """SELECT s.id, s.name, NULL AS customName, NULL AS number, s.categoryId FROM series s

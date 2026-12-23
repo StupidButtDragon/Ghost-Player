@@ -1,0 +1,6 @@
+<resources>
+    <string name="quality_choose">Escolher qualidade</string>
+    <string name="quality_standard">Padrão (qualidade não indicada)</string>
+    <string name="quality_ask">Perguntar a qualidade</string>
+    <string name="quality_ask_expl">Se um filme ou série existir em várias qualidades, pergunta qual reproduzir</string>
+</resources>

@@ -1,0 +1,6 @@
+<resources>
+    <string name="quality_choose">Alege calitatea</string>
+    <string name="quality_standard">Standard (calitate neprecizată)</string>
+    <string name="quality_ask">Întreabă calitatea</string>
+    <string name="quality_ask_expl">Dacă un film sau serial există în mai multe calități, întreabă pe care să o redea</string>
+</resources>

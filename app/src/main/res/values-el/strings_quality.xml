@@ -1,0 +1,6 @@
+<resources>
+    <string name="quality_choose">Επιλογή ποιότητας</string>
+    <string name="quality_standard">Τυπική (δεν αναφέρεται ποιότητα)</string>
+    <string name="quality_ask">Ερώτηση για ποιότητα</string>
+    <string name="quality_ask_expl">Όταν μια ταινία ή σειρά υπάρχει σε πολλές ποιότητες, ρωτά ποια να παίξει</string>
+</resources>

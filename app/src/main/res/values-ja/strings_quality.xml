@@ -1,0 +1,6 @@
+<resources>
+    <string name="quality_choose">画質を選択</string>
+    <string name="quality_standard">標準（画質の記載なし）</string>
+    <string name="quality_ask">画質を確認する</string>
+    <string name="quality_ask_expl">映画やシリーズが複数の画質である場合、どれを再生するか確認します</string>
+</resources>

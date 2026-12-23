@@ -1,0 +1,6 @@
+<resources>
+    <string name="quality_choose">Choose quality</string>
+    <string name="quality_standard">Standard (quality not listed)</string>
+    <string name="quality_ask">Ask for Quality</string>
+    <string name="quality_ask_expl">When a movie or series is in the playlist in more than one quality, ask which to play</string>
+</resources>

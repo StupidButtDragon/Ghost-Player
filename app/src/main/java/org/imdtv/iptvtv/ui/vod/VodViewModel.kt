@@ -312,21 +312,58 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     }
 
     /** Loads plot/backdrop/episodes once per item; failures are logged and leave the hero without them. */
-    fun loadDetail(item: VodItem) {
+    fun loadDetail(item: VodItem) { viewModelScope.launch { fetchDetail(item) } }
+
+    private suspend fun fetchDetail(item: VodItem) {
         if (details.value.containsKey(item.detailKey)) return
-        viewModelScope.launch {
-            val p = providerOf(item) ?: return@launch
-            // M3U has no movie details, and asking would download and hold the whole playlist; Stalker has no detail call.
-            if (item.kind == Kind.MOVIE && p.type != ProviderType.XTREAM && !p.type.mediaServer) return@launch
-            runCatching {
-                if (item.kind == Kind.MOVIE) source(p).movieDetail(item.remoteId).let {
-                    VodDetail(it.backdrop, it.plot, it.genre, it.director, it.cast, it.durationSecs, height = it.height)
-                } else source(p).seriesDetail(item.remoteId).let {
-                    VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes)
-                }
-            }.onSuccess { d -> details.value = details.value + (item.detailKey to d) }
-                .onFailure { Log.w("IptvVod", "Detail failed for ${item.name}", it) }
+        val p = providerOf(item) ?: return
+        // M3U has no movie details, and asking would download and hold the whole playlist; Stalker has no detail call.
+        if (item.kind == Kind.MOVIE && p.type != ProviderType.XTREAM && !p.type.mediaServer) return
+        runCatching {
+            if (item.kind == Kind.MOVIE) source(p).movieDetail(item.remoteId).let {
+                VodDetail(it.backdrop, it.plot, it.genre, it.director, it.cast, it.durationSecs, height = it.height)
+            } else source(p).seriesDetail(item.remoteId).let {
+                VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes)
+            }
+        }.onSuccess { d -> details.value = details.value + (item.detailKey to d) }
+            .onFailure { Log.w("IptvVod", "Detail failed for ${item.name}", it) }
+    }
+
+    /** The same title in the playlist's other qualities, by [detailKey]; the item itself is one of them. */
+    val versions = MutableStateFlow<Map<Pair<Kind, Long>, List<VodVersion>>>(emptyMap())
+    private var versionsJob: Pair<VodItem, kotlinx.coroutines.Job>? = null
+
+    /** Finds [item]'s other versions when its page opens, and loads what the pop-up needs of them, so it's ready by the time Play is pressed. */
+    fun loadVersions(item: VodItem) {
+        versionsJob?.let { (i, job) -> if (i.id == item.id && i.kind == item.kind && job.isActive) return; job.cancel() }
+        versionsJob = item to viewModelScope.launch {
+            if (!c.settings.settings.first().askQuality) return@launch
+            val found = versions.value[item.detailKey] ?: findVersions(item).also { versions.value = versions.value + (item.detailKey to it) }
+            if (found.size > 1) found.filter { it.item.id != item.id && (item.kind == Kind.SERIES || it.quality.res == null) }.forEach { v -> launch { fetchDetail(v.item) } }
         }
+    }
+
+    private suspend fun findVersions(item: VodItem): List<VodVersion> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val p = providerOf(item)?.takeIf { it.type != ProviderType.STREMIO } ?: return@withContext emptyList() // Stremio has Choose source
+        val movies = item.kind == Kind.MOVIE
+        // The name as the playlist has it: Remove Title Prefixes takes "4K - " off the one shown.
+        val open = (if (movies) c.db.movieDao().byIds(listOf(item.id)).firstOrNull()?.let { VersionRow(it.id, it.name, it.year, it.categoryId) }
+            else c.db.seriesDao().byIds(listOf(item.id)).firstOrNull()?.let { VersionRow(it.id, it.name, it.year, it.categoryId) }) ?: return@withContext emptyList()
+        val run = searchRun(open.name).ifEmpty { return@withContext emptyList() }
+        val cats = c.db.categoryDao().byRemoteIds(item.providerId, item.kind).associateBy { it.id }
+        val rows = (if (movies) c.db.movieDao().containing(item.providerId, run) else c.db.seriesDao().containing(item.providerId, run))
+            .filter { r -> r.categoryId == open.categoryId || cats[r.categoryId]?.let { it.hidden || it.locked || it.parentalLock } != true }
+        val kept = versionsOf(open, rows) { id -> cats[id]?.name }
+        val ids = kept.map { it.first.id }
+        val items = (if (movies) c.db.movieDao().byIds(ids).map { it.item() } else c.db.seriesDao().byIds(ids).map { it.item() }).associateBy { it.id }
+        kept.mapNotNull { (r, n) -> items[r.id]?.let { VodVersion(it, n.quality, n.language) } }
+    }
+
+    /** What to ask before playing [item] (or its [episode]); waits a moment for versions still loading. Under two = just play. */
+    suspend fun choicesFor(item: VodItem, episode: org.imdtv.iptvtv.data.model.Episode?): List<VersionChoice> {
+        if (!c.settings.settings.first().askQuality) return emptyList()
+        kotlinx.coroutines.withTimeoutOrNull(4_000) { versionsJob?.takeIf { it.first.id == item.id && it.first.kind == item.kind }?.second?.join() }
+        return versionChoices(item, episode, versions.value[item.detailKey].orEmpty(), { details.value[it.detailKey] }, { details.value[it.detailKey]?.height ?: learnedHeight(it) })
     }
 
     /** The item's own playlist (another one's, from Continue watching or Favourites). */

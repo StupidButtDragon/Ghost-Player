@@ -2,6 +2,11 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.3.0
+- Movies & Series: when the playlist has a title in several qualities (SD, HD, 4K, 4K Dolby Vision), a pop-up asks which to play
+- Your place carries over between qualities
+- Turn it on or off under Settings, Movies & Series, Ask for Quality
+
 ## 1.2.0
 - SportsHub: WNBA, UFL, CFL, IndyCar, LIV Golf, AEW, snooker, cycling and volleyball
 - College volleyball: follow it under Favourite Competitions

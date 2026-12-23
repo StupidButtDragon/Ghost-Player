@@ -1,0 +1,6 @@
+<resources>
+    <string name="quality_choose">Zgjidh cilësinë</string>
+    <string name="quality_standard">Standarde (cilësia nuk jepet)</string>
+    <string name="quality_ask">Pyet për cilësinë</string>
+    <string name="quality_ask_expl">Kur një film ose serial gjendet në disa cilësi, pyet cilën të luajë</string>
+</resources>
