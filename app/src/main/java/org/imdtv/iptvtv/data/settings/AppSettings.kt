@@ -322,6 +322,11 @@ data class AppSettings(
     /** Add-ons › TMDB: scores on the movie/series page, with the user's own key (encrypted, not backed up). */
     val tmdbOn: Boolean = false,
     val tmdbKey: String = "",
+    /** "Override the default key": [tmdbKey] and [sportsDbKey] instead of the app's; off keeps the key typed. */
+    val tmdbOwn: Boolean = false,
+    /** The user's own paid TheSportsDB key (encrypted, not backed up). */
+    val sportsDbKey: String = "",
+    val sportsDbOwn: Boolean = false,
     /** Live full screen: Left/Right zaps (Left = previous) instead of Up/Down. */
     val zapLeftRight: Boolean = false,
     /** Arrow actions full screen (#21), as [encodeDpadKeys] writes them; "" = every arrow DEFAULT. */
@@ -544,3 +549,10 @@ enum class DateFormat(val pattern: String, val code: String) {
     /** For backups read by older versions, which only knew month-first or not. */
     val monthFirst get() = this == MD || this == MDY || this == MON_D
 }
+
+/** The TMDB key to ask with: the user's own, else the one built in; blank = none. */
+val AppSettings.tmdbInUse: String get() = keyInUse(tmdbOwn, tmdbKey, org.imdtv.iptvtv.BuildConfig.TMDB_KEY)
+/** The user's own TheSportsDB key; null = the shared free one. */
+val AppSettings.sportsDbInUse: String? get() = sportsDbKey.trim().takeIf { sportsDbOwn && it.isNotEmpty() }
+/** [own] counts only where there's a [default] to override: without one, a key typed is used. */
+internal fun keyInUse(own: Boolean, key: String, default: String) = key.trim().takeIf { it.isNotEmpty() && (own || default.isEmpty()) } ?: default

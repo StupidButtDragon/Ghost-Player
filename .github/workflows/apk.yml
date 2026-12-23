@@ -47,6 +47,8 @@ jobs:
             else echo "::notice::v$V is already published. Raise the version to publish again."; fi
           fi
       - run: ./gradlew testDebugUnitTest assembleRelease --no-daemon -PupdateRepo="$GITHUB_REPOSITORY"
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
       - run: cp app/build/outputs/apk/release/app-release.apk ghost-cable-tv.apk && cp ghost-cable-tv.apk "ghost-cable-tv-$VERSION.apk"
       - uses: actions/upload-artifact@v4
         with: { name: "ghost-cable-tv-${{ env.VERSION }}", path: "ghost-cable-tv-${{ env.VERSION }}.apk" }

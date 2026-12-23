@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv.ui.vod
 
+import org.imdtv.iptvtv.data.settings.tmdbInUse
 import org.imdtv.iptvtv.data.db.login
 import org.imdtv.iptvtv.R
 
@@ -156,7 +157,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     /** The index only once it is for this tab's kind: just after a tab switch it can still be the other tab's. */
     private fun autoFor(k: Kind) = auto.value.takeIf { it.kind == k } ?: Auto()
     private val autoSeen = java.util.concurrent.ConcurrentHashMap<Triple<Long?, Kind, List<Boolean>>, Auto>()
-    private val auto: StateFlow<Auto> = combine(providerId, kind, c.settings.settings.map { listOf(it.vodAutoLibrary, it.vodAutoLibraryAll, it.vodTrending, it.tmdbKey.isNotBlank()) }.distinctUntilChanged(),
+    private val auto: StateFlow<Auto> = combine(providerId, kind, c.settings.settings.map { listOf(it.vodAutoLibrary, it.vodAutoLibraryAll, it.vodTrending, it.tmdbInUse.isNotBlank()) }.distinctUntilChanged(),
         // While the library fills, at most once a minute.
         c.autoLibrary.version.sample(60_000).onStart { emit(0) }, c.autoLibrary.trending) { p, k, s, _, tr -> Triple(p, k, s) to tr }
         .transformLatest { (pks, tr) -> val (p, k, s) = pks; val (library, all, trending, hasKey) = s
@@ -173,7 +174,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         }.stateIn(viewModelScope, SharingStarted.Eagerly, Auto())
 
     // Fills the TMDB cache in the background (does nothing without a key, or with both switches off, or while a run goes).
-    init { viewModelScope.launch { val s = c.settings.settings.first(); c.autoLibrary.start(c.background, s.tmdbKey, s.vodAutoLibrary, s.vodTrending) } }
+    init { viewModelScope.launch { val s = c.settings.settings.first(); c.autoLibrary.start(c.background, s.tmdbInUse, s.vodAutoLibrary, s.vodTrending) } }
 
     val categories: StateFlow<List<RailCategory>> = combine(providerId, kind) { p, k -> p to k }
         .flatMapLatest { (p, k) ->
@@ -263,7 +264,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val s = c.settings.settings.first()
             if (!s.tmdbOn) return@launch
-            c.tmdb.score(s.tmdbKey, item.kind == Kind.SERIES, item.name, item.year)?.let { tmdb.value += item.detailKey to it }
+            c.tmdb.score(s.tmdbInUse, item.kind == Kind.SERIES, item.name, item.year)?.let { tmdb.value += item.detailKey to it }
         }
     }
 

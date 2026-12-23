@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">既定のキーを上書き</string>
+    <string name="key_override_tmdb_expl">内蔵のキーの代わりに自分のTMDBキーを使います</string>
+    <string name="key_tmdb_on_expl">映画とシリーズのポスターとページにTMDBの評価を表示します</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">自分の有料TheSportsDBキーを使います。1日の全試合、より新しい結果、「すべてのスポーツ」での全競技を表示します</string>
+    <string name="sdb_key">TheSportsDB APIキー</string>
+    <string name="sdb_key_expl">thesportsdb.comのプロフィールにあるプレミアムキー（有料アカウント）。この端末にのみ保存されます。</string>
+    <string name="sdb_status_expl">OKで再確認します。キーが拒否された場合は既定のキーを使います。</string>
+    <string name="sdb_offline">TheSportsDBに接続できません</string>
+    <string name="sports_sport_netball">ネットボール</string>
+    <string name="sports_sport_badminton">バドミントン</string>
+    <string name="sports_sport_athletics">陸上競技</string>
+    <string name="sports_sport_skating">フィギュアスケート</string>
+    <string name="sports_sport_curling">カーリング</string>
+    <string name="sports_sport_water_polo">水球</string>
+</resources>

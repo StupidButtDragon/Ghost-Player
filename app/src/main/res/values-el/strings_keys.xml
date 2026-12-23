@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Παράκαμψη προεπιλεγμένου κλειδιού</string>
+    <string name="key_override_tmdb_expl">Χρήση του δικού σου κλειδιού TMDB αντί του ενσωματωμένου</string>
+    <string name="key_tmdb_on_expl">Δείχνει τη βαθμολογία TMDB στην αφίσα και στη σελίδα κάθε ταινίας και σειράς</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Χρήση του δικού σου επί πληρωμή κλειδιού TheSportsDB: ολόκληρες ημέρες αγώνων, πιο πρόσφατα αποτελέσματα και κάθε άθλημα σε όλα τα αθλήματα</string>
+    <string name="sdb_key">Κλειδί API TheSportsDB</string>
+    <string name="sdb_key_expl">Το κλειδί premium από το προφίλ σου στο thesportsdb.com (επί πληρωμή). Μένει σε αυτή τη συσκευή.</string>
+    <string name="sdb_status_expl">Το OK ελέγχει ξανά. Αν το κλειδί απορριφθεί, χρησιμοποιείται το προεπιλεγμένο.</string>
+    <string name="sdb_offline">Δεν υπάρχει σύνδεση με το TheSportsDB</string>
+    <string name="sports_sport_netball">Νέτμπολ</string>
+    <string name="sports_sport_badminton">Μπάντμιντον</string>
+    <string name="sports_sport_athletics">Στίβος</string>
+    <string name="sports_sport_skating">Καλλιτεχνικό πατινάζ</string>
+    <string name="sports_sport_curling">Κέρλινγκ</string>
+    <string name="sports_sport_water_polo">Υδατοσφαίριση</string>
+</resources>

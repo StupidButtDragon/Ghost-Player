@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv.ui.settings
 
+import org.imdtv.iptvtv.data.settings.tmdbInUse
 import org.imdtv.iptvtv.data.repo.inPlaylistOrder
 import org.imdtv.iptvtv.R
 import android.util.Log
@@ -66,7 +67,7 @@ data class LanguageRow(val language: String, val countries: List<CountryRow>)
 class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val c = (app as IptvApp).container
     /** Trending / Automatic library switched on: start filling the TMDB cache now (nothing without a key). */
-    fun startAutoLibrary(s: org.imdtv.iptvtv.data.settings.AppSettings) = c.autoLibrary.start(c.background, s.tmdbKey, s.vodAutoLibrary, s.vodTrending)
+    fun startAutoLibrary(s: org.imdtv.iptvtv.data.settings.AppSettings) = c.autoLibrary.start(c.background, s.tmdbInUse, s.vodAutoLibrary, s.vodTrending)
     val plex = PlexAddFlow(c, viewModelScope)
     val jellyfin = JellyfinAddFlow(c, viewModelScope)
     val emby = JellyfinAddFlow(c, viewModelScope, emby = true)

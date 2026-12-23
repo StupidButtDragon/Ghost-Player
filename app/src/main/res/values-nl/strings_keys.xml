@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Standaardsleutel vervangen</string>
+    <string name="key_override_tmdb_expl">Gebruik je eigen TMDB-sleutel in plaats van de ingebouwde</string>
+    <string name="key_tmdb_on_expl">Toont de TMDB-score op de poster en pagina van elke film en serie</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Gebruik je eigen betaalde TheSportsDB-sleutel: volledige dagen, recentere uitslagen en elke sport in het totaaloverzicht</string>
+    <string name="sdb_key">TheSportsDB-API-sleutel</string>
+    <string name="sdb_key_expl">De premiumsleutel uit je profiel op thesportsdb.com (betaald account). Hij blijft op dit apparaat.</string>
+    <string name="sdb_status_expl">OK controleert opnieuw. Wordt de sleutel geweigerd, dan geldt de standaardsleutel.</string>
+    <string name="sdb_offline">TheSportsDB niet bereikbaar</string>
+    <string name="sports_sport_netball">Netbal</string>
+    <string name="sports_sport_badminton">Badminton</string>
+    <string name="sports_sport_athletics">Atletiek</string>
+    <string name="sports_sport_skating">Kunstschaatsen</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Waterpolo</string>
+</resources>

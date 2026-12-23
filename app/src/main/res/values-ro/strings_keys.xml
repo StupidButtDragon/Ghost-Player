@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Înlocuiește cheia implicită</string>
+    <string name="key_override_tmdb_expl">Folosește propria cheie TMDB în locul celei incluse</string>
+    <string name="key_tmdb_on_expl">Arată scorul TMDB pe afișul și pagina fiecărui film și serial</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Folosește propria cheie TheSportsDB plătită: zile complete de evenimente, rezultate mai recente și fiecare sport în vizualizarea generală</string>
+    <string name="sdb_key">Cheie API TheSportsDB</string>
+    <string name="sdb_key_expl">Cheia premium din profilul tău de pe thesportsdb.com (cont plătit). Rămâne pe acest dispozitiv.</string>
+    <string name="sdb_status_expl">OK verifică din nou. Dacă cheia este refuzată, se folosește cea implicită.</string>
+    <string name="sdb_offline">TheSportsDB nu poate fi accesat</string>
+    <string name="sports_sport_netball">Netball</string>
+    <string name="sports_sport_badminton">Badminton</string>
+    <string name="sports_sport_athletics">Atletism</string>
+    <string name="sports_sport_skating">Patinaj artistic</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Polo pe apă</string>
+</resources>

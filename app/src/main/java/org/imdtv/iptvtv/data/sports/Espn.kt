@@ -25,7 +25,8 @@ enum class Sport(val key: String, private val espn: String? = null) { FOOTBALL("
     GOLF("golf"), TENNIS("tennis"), MMA("mma"), NASCAR("nascar", "racing"),
     // Not on ESPN: TheSportsDB (#68).
     MOTORSPORT("motorsport"), BOXING("boxing"), DARTS("darts"), HANDBALL("handball"), GAELIC("gaelic"), WRESTLING("wrestling"),
-    LACROSSE("lacrosse"), INDYCAR("indycar", "racing"), VOLLEYBALL("volleyball"), SNOOKER("snooker"), CYCLING("cycling");
+    LACROSSE("lacrosse"), INDYCAR("indycar", "racing"), VOLLEYBALL("volleyball"), SNOOKER("snooker"), CYCLING("cycling"),
+    NETBALL("netball"), BADMINTON("badminton"), ATHLETICS("athletics"), SKATING("skating"), CURLING("curling"), WATER_POLO("water-polo");
     val path get() = espn ?: key
 }
 
@@ -41,7 +42,9 @@ data class League(val sport: Sport, val slug: String, val name: String, val regi
                   /** Added to its day's request. */
                   val query: String = "",
                   /** Its ESPN team ids are another league's in the same sport (WNBA 20 = the Dream, NBA 20 = the 76ers): favourites keep them apart. */
-                  val ownIds: Boolean = false) {
+                  val ownIds: Boolean = false,
+                  /** With the shared TheSportsDB key, asked for only in its own sport or once followed: All sports would take minutes to fill. */
+                  val extra: Boolean = false) {
     val sdb get() = sdbWords != null
     val id get() = "${sport.key}/$slug"
 }
@@ -57,6 +60,8 @@ private fun soccer(slug: String, name: String, r: Region, cup: Boolean = false, 
 private fun extra(slug: String, name: String, r: Region, cup: Boolean = false, table: Boolean = !cup) = League(Sport.FOOTBALL, slug, name, r, cup, table, optIn = true)
 
 private fun sdb(sport: Sport, id: String, name: String, vararg words: String) = League(sport, id, name, table = false, sdbWords = words.toList())
+
+private fun more(sport: Sport, id: String, name: String, vararg words: String) = sdb(sport, id, name, *words).copy(extra = true)
 
 /** ESPN's college basketball day is only the top 25 teams' games (11 of 121 on 5 Dec 2026) unless asked for all of Division I. */
 private const val ALL_COLLEGES = "&groups=50&limit=300"
@@ -151,6 +156,15 @@ val LEAGUES = listOf(
     sdb(Sport.AMERICAN_FOOTBALL, "4405", "CFL", "cfl", "canadian football"), sdb(Sport.WRESTLING, "4563", "AEW", "aew", "all elite wrestling"),
     sdb(Sport.SNOOKER, "4555", "World Snooker Tour", "snooker"), sdb(Sport.CYCLING, "4465", "UCI World Tour", "cycling", "tour de france", "giro", "vuelta"),
     sdb(Sport.VOLLEYBALL, "5083", "Men's Volleyball Nations League", "volleyball"), sdb(Sport.VOLLEYBALL, "5084", "Women's Volleyball Nations League", "volleyball"),
+    more(Sport.MOTORSPORT, "4409", "World Rally Championship", "wrc", "rally"), more(Sport.MOTORSPORT, "4413", "World Endurance Championship", "wec", "endurance", "le mans"),
+    more(Sport.MOTORSPORT, "4454", "World Superbikes", "superbike", "superbikes", "wsbk", "worldsbk"), more(Sport.MOTORSPORT, "4372", "BTCC", "btcc", "touring car", "touring cars"),
+    more(Sport.MOTORSPORT, "4438", "DTM", "dtm"), more(Sport.MOTORSPORT, "4486", "Formula 2", "formula 2", "f2"),
+    more(Sport.LACROSSE, "5337", "Premier Lacrosse League", "lacrosse", "pll"), more(Sport.AUSSIE_RULES, "5311", "AFL Women's", "aflw"),
+    more(Sport.NETBALL, "4540", "Super Netball", "netball"), more(Sport.NETBALL, "4538", "New Zealand Netball League", "netball"), more(Sport.NETBALL, "5793", "Constellation Cup", "netball"),
+    more(Sport.BADMINTON, "5646", "BWF World Tour", "badminton", "bwf"),
+    more(Sport.ATHLETICS, "5007", "World Athletics Championships", "athletics"), more(Sport.ATHLETICS, "5785", "World Athletics Indoor Tour", "athletics"),
+    more(Sport.SKATING, "5753", "ISU Grand Prix", "figure skating", "skating"), more(Sport.CURLING, "5436", "Scotties Tournament of Hearts", "curling"),
+    more(Sport.WATER_POLO, "5809", "European Water Polo Championship", "water polo"),
     // Cricket has no league list: one header feed of the current series.
     League(Sport.CRICKET, "header", "Cricket"),
 )
@@ -250,7 +264,7 @@ fun tableColumns(s: Sport): List<String> = when (s) {
     Sport.AUSSIE_RULES -> listOf("gamesPlayed", "wins", "losses", "ties", "pointsFor", "pointsAgainst", "percentage", "points")
     Sport.F1 -> listOf("championshipPts")
     Sport.CRICKET, Sport.GOLF, Sport.TENNIS, Sport.MMA, Sport.NASCAR, Sport.MOTORSPORT, Sport.BOXING, Sport.DARTS, Sport.HANDBALL, Sport.GAELIC, Sport.WRESTLING, Sport.LACROSSE,
-    Sport.INDYCAR, Sport.VOLLEYBALL, Sport.SNOOKER, Sport.CYCLING -> emptyList()
+    Sport.INDYCAR, Sport.VOLLEYBALL, Sport.SNOOKER, Sport.CYCLING, Sport.NETBALL, Sport.BADMINTON, Sport.ATHLETICS, Sport.SKATING, Sport.CURLING, Sport.WATER_POLO -> emptyList()
 }
 /** [abbr]: ESPN's short heading for each stat name ("winPercent" → "PCT"). */
 data class Table(val name: String, val rows: List<TableRow>, val abbr: Map<String, String> = emptyMap())
@@ -435,7 +449,8 @@ fun parseSportsDb(root: JsonElement, league: League, now: Long = System.currentT
 }
 
 // Words an event's name shares with any other: they don't tell which one a programme is.
-private val DB_COMMON = setOf("race", "grand", "final", "finals", "prix", "eprix", "practice", "free", "qualifying", "sprint", "shootout", "round", "championship", "world", "players", "darts", "boxing", "motogp", "tour", "stage", "snooker", "cycling")
+private val DB_COMMON = setOf("race", "grand", "final", "finals", "prix", "eprix", "practice", "free", "qualifying", "sprint", "shootout", "round", "championship", "world", "players", "darts", "boxing", "motogp", "tour", "stage", "snooker", "cycling",
+    "rally", "hours", "official", "feature", "mens", "womens", "metres", "relay", "skate", "short", "trophy")
 
 /** How well [text] names a TheSportsDB event with no teams: null = not its sport; 0 = this event by name; 1 = the sport only. */
 fun sdbMatch(text: String, g: Game): Int? {
@@ -664,6 +679,7 @@ fun usualEnd(g: Game): Long = g.start + 60_000L * when (g.race?.session.takeIf {
         Sport.CRICKET -> 480; Sport.F1 -> 120; Sport.GOLF -> 600; Sport.BASEBALL -> 190; Sport.RUGBY_LEAGUE -> 105; Sport.AUSSIE_RULES, Sport.TENNIS -> 150; Sport.MMA -> 30; Sport.NASCAR -> 240
         Sport.MOTORSPORT -> 120; Sport.BOXING -> 240; Sport.DARTS -> 240; Sport.HANDBALL, Sport.GAELIC -> 100; Sport.WRESTLING -> 180; Sport.LACROSSE -> 150
         Sport.INDYCAR -> 180; Sport.VOLLEYBALL -> 120; Sport.SNOOKER -> 240; Sport.CYCLING -> 300
+        Sport.NETBALL -> 100; Sport.BADMINTON -> 480; Sport.ATHLETICS -> 180; Sport.SKATING -> 180; Sport.CURLING -> 180; Sport.WATER_POLO -> 90
     }
     else -> 60 // practice and qualifying
 }
@@ -812,13 +828,34 @@ internal class RequestLimit(private val max: Int = 8, private val windowMs: Long
     @Synchronized fun refused(now: Long, seconds: Long) { until = maxOf(until, now + seconds * 1000) }
 }
 
-class EspnClient(private val http: OkHttpClient, private val json: Json, private val cacheDir: File) {
+/** Whether TheSportsDB takes [key] as a paid one: its v2 answers only those. */
+suspend fun checkSportsDbKey(http: OkHttpClient, key: String): org.imdtv.iptvtv.data.addons.TmdbStatus = withContext(Dispatchers.IO) {
+    runCatching {
+        http.newCall(Request.Builder().url("https://www.thesportsdb.com/api/v2/json/lookup/league/4328").header("User-Agent", USER_AGENT).header("X-API-KEY", key).build()).execute().use { r ->
+            when { r.isSuccessful -> org.imdtv.iptvtv.data.addons.TmdbStatus.OK; r.code == 429 -> org.imdtv.iptvtv.data.addons.TmdbStatus.BUSY
+                r.code in KEY_REFUSED -> org.imdtv.iptvtv.data.addons.TmdbStatus.REFUSED; else -> org.imdtv.iptvtv.data.addons.TmdbStatus.OFFLINE }
+        }
+    }.getOrDefault(org.imdtv.iptvtv.data.addons.TmdbStatus.OFFLINE)
+}
+/** TheSportsDB's answers to a key it doesn't know (400, 23 Dec 2026), or that has run out. */
+private val KEY_REFUSED = setOf(400, 401, 403)
+
+/** [sportsDbKey]: the user's own paid TheSportsDB key, null = the shared free one. */
+class EspnClient(private val http: OkHttpClient, private val json: Json, private val cacheDir: File, private val sportsDbKey: () -> String? = { null }) {
     /** All sports asks for over 50 leagues at once: too many answers to hold and parse together on a small box. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val few = Dispatchers.IO.limitedParallelism(6)
     /** Games after midnight, by the day before's URL: when read, and those on the day shown. Kept so a busy day's answer isn't read again every minute. */
     private val spills = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, List<Game>>>()
-    private val sdbLimit = RequestLimit()
+    private val sharedLimit = RequestLimit()
+    /** A paid key's limit is 100 a minute, for all its devices together. */
+    private val ownLimit = RequestLimit(max = 60)
+    /** A key TheSportsDB refused isn't tried again until it's changed or the app restarts: the shared one stands in. */
+    @Volatile private var refusedKey: String? = null
+    private fun ownKey() = sportsDbKey()?.takeIf { it != refusedKey }
+    /** True: days come whole and quickly. */
+    val ownSportsDb get() = ownKey() != null
+    private val sdbLimit get() = if (ownSportsDb) ownLimit else sharedLimit
     /** ESPN states no limit; only its own "slow down" (429, or 403 as a block looks) pauses it. */
     private val espnLimit = RequestLimit(max = Int.MAX_VALUE)
     /** When the leagues left out by TheSportsDB's limit can be asked for; in the past = none were. */
@@ -829,19 +866,25 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
     /** [cacheOnly]: the last saved answer (stale), no network; throws when there is none. */
     /** [maxAgeMs]: a saved answer younger than this is used as it is, without asking ESPN again (#58: fewer requests, faster pages). */
     private suspend fun get(url: String, cacheOnly: Boolean = false, maxAgeMs: Long = 0): Fetched<JsonElement> = withContext(few) {
-        val file = File(cacheDir, "%08x".format(url.hashCode()) + ".json")
+        val sdb = url.startsWith(SDB)
+        val key = if (sdb) ownKey() else null
+        fun saved(id: String) = File(cacheDir, "%08x".format(id.hashCode()) + ".json")
+        // An answer to a paid key is another, fuller one: saved apart. The key itself is never written there.
+        val file = if (key == null) saved(url) else saved("$url#own").let { own -> if (cacheOnly && !own.exists()) saved(url) else own }
         try {
             if (cacheOnly) throw java.io.IOException("cache only")
             val saved = file.lastModified()
             if (saved > 0 && System.currentTimeMillis() - saved < maxAgeMs) return@withContext Fetched(json.parseToJsonElement(file.readText()), saved, false)
-            val sdb = url.startsWith(SDB)
             val limit = if (sdb) sdbLimit else espnLimit.takeIf { ".espn.com/" in url }
             if (limit?.take(System.currentTimeMillis()) == false) throw java.io.IOException("request limit")
             // #58: say who is asking, honestly, rather than pass as a browser.
             fun ask(u: String) = http.newCall(Request.Builder().url(u).header("User-Agent", USER_AGENT).build()).execute()
             // 3 Dec 2026: ESPN's site.api host refuses VPN addresses (403); site.web.api serves the same answers. Either host refusing tries the other.
             val other = when { url.startsWith(ESPN_WEB) -> ESPN_API + url.removePrefix(ESPN_WEB); url.startsWith(ESPN_API) -> ESPN_WEB + url.removePrefix(ESPN_API); else -> null }
-            val body = ask(url).let { r -> if (r.code == 403 && other != null) { r.close(); ask(other) } else r }.use { r ->
+            val from = if (key == null) url else "https://www.thesportsdb.com/api/v1/json/$key" + url.removePrefix(SDB)
+            val first = ask(from)
+            if (key != null && first.code in KEY_REFUSED) { first.close(); refusedKey = key; return@withContext get(url, false, maxAgeMs) }
+            val body = first.let { r -> if (r.code == 403 && other != null) { r.close(); ask(other) } else r }.use { r ->
                 if (r.code == 429 || r.code == 403 && !sdb) limit?.refused(System.currentTimeMillis(), r.header("Retry-After")?.toLongOrNull()?.coerceIn(1, 600) ?: 120)
                 if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
                 r.body!!.string()
@@ -913,8 +956,11 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
         // One answer says which of the days ahead have nothing.
         if (!cacheOnly && day > today && saved.isNullOrEmpty()) runCatching { get("$SDB/eventsnextleague.php?id=${l.slug}", maxAgeMs = 12 * 3_600_000L) }.getOrNull()
             ?.let { if (!it.stale && !sdbMayPlay(it.value, day)) return Fetched(emptyList(), it.updatedAt, false) }
-        val age = sdbMaxAge(saved, day, today)
+        val own = ownSportsDb
+        val age = sdbMaxAge(saved, day, today).let { if (own && it == 30 * 60_000L) 5 * 60_000L else it }
         val f = get(url, cacheOnly, age)
+        // A paid key's day is whole already.
+        if (own && ownSportsDb) return Fetched(parseSportsDb(f.value, l).distinctBy { it.id }, f.updatedAt, f.stale)
         suspend fun round(r: Any, s: String) = runCatching { get("$SDB/eventsround.php?id=${l.slug}&r=$r&s=$s", cacheOnly, age) }.getOrNull()
             ?.value.a("events").filter { it.s("dateEvent") == day.toString() }
         val full = sdbRounds(f.value)

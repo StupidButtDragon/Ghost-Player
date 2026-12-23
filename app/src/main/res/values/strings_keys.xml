@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Override the Default Key</string>
+    <string name="key_override_tmdb_expl">Use your own TMDB key instead of the one built in</string>
+    <string name="key_tmdb_on_expl">Shows each movie\'s and series\' TMDB score on its poster and page</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Use your own paid TheSportsDB key: whole days of events, fresher results, and every sport in All sports</string>
+    <string name="sdb_key">TheSportsDB API Key</string>
+    <string name="sdb_key_expl">The premium key from your profile on thesportsdb.com (paid account). It stays on this device.</string>
+    <string name="sdb_status_expl">OK checks again. If the key is refused, the default one is used.</string>
+    <string name="sdb_offline">Can\'t reach TheSportsDB</string>
+    <string name="sports_sport_netball">Netball</string>
+    <string name="sports_sport_badminton">Badminton</string>
+    <string name="sports_sport_athletics">Athletics</string>
+    <string name="sports_sport_skating">Figure Skating</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Water Polo</string>
+</resources>

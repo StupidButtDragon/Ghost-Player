@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv.ui.settings
 
+import org.imdtv.iptvtv.data.settings.tmdbInUse
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import org.imdtv.iptvtv.data.settings.encodeDpadKeys
@@ -328,7 +329,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         SettingsHeading(R.string.set_h_vod_categories)
                         SwitchRow(stringResource(R.string.set_b_vod_recent), stringResource(R.string.set_b_vod_recent_expl), s.vodRecentlyAdded) { on -> vm.update { it.copy(vodRecentlyAdded = on) } }
                         // Trending and the automatic library come from TMDB: without a key they say where to add one.
-                        val noKey = s.tmdbKey.isBlank()
+                        val noKey = s.tmdbInUse.isBlank()
                         SwitchRow(stringResource(R.string.set_b_vod_trending), stringResource(if (noKey) R.string.set_b_needs_tmdb_key else R.string.set_b_vod_trending_expl), s.vodTrending) { on ->
                             vm.update { it.copy(vodTrending = on) }; vm.startAutoLibrary(s.copy(vodTrending = on)) }
                         SwitchRow(stringResource(R.string.set_b_auto_library), stringResource(if (noKey) R.string.set_b_needs_tmdb_key else R.string.set_b_auto_library_expl), s.vodAutoLibrary) { on ->

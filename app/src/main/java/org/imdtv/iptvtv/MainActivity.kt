@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv
 
+import org.imdtv.iptvtv.data.settings.tmdbInUse
 import org.imdtv.iptvtv.ui.celestialq.QItem
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.SpanStyle
@@ -177,7 +178,7 @@ class MainActivity : ComponentActivity() {
                 org.imdtv.iptvtv.ui.LocalDescScrollMs provides app.settings.collectAsState().value.descScrollSec * 1000L,
                 org.imdtv.iptvtv.ui.LocalTitleScale provides app.settings.collectAsState().value.titleSize.scale,
                 org.imdtv.iptvtv.ui.LocalVodTitleScale provides app.settings.collectAsState().value.vodTitleSize.scale,
-                org.imdtv.iptvtv.ui.LocalTmdbKey provides app.settings.collectAsState().value.let { s -> s.tmdbKey.takeIf { s.tmdbOn && it.isNotBlank() } }) {
+                org.imdtv.iptvtv.ui.LocalTmdbKey provides app.settings.collectAsState().value.let { s -> s.tmdbInUse.takeIf { s.tmdbOn && it.isNotBlank() } }) {
             val catchUp = app.settings.collectAsState().value.catchUpOn
             androidx.compose.runtime.SideEffect { org.imdtv.iptvtv.ui.catchUpOn = catchUp }
             val vodTabs = app.settings.collectAsState().value.vodTabs

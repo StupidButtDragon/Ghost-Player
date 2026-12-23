@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Varsayılan anahtarı değiştir</string>
+    <string name="key_override_tmdb_expl">Yerleşik anahtar yerine kendi TMDB anahtarını kullan</string>
+    <string name="key_tmdb_on_expl">Her film ve dizinin afişinde ve sayfasında TMDB puanını gösterir</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Kendi ücretli TheSportsDB anahtarını kullan: tam günler, daha güncel sonuçlar ve genel görünümde her spor</string>
+    <string name="sdb_key">TheSportsDB API anahtarı</string>
+    <string name="sdb_key_expl">thesportsdb.com profilindeki premium anahtar (ücretli hesap). Bu cihazda kalır.</string>
+    <string name="sdb_status_expl">OK yeniden denetler. Anahtar reddedilirse varsayılan kullanılır.</string>
+    <string name="sdb_offline">TheSportsDB\'ye ulaşılamıyor</string>
+    <string name="sports_sport_netball">Netbol</string>
+    <string name="sports_sport_badminton">Badminton</string>
+    <string name="sports_sport_athletics">Atletizm</string>
+    <string name="sports_sport_skating">Artistik patinaj</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Su topu</string>
+</resources>

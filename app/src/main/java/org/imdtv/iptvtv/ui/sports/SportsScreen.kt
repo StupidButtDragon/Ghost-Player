@@ -111,6 +111,8 @@ fun sportName(s: Sport) = stringResource(when (s) {
     Sport.BOXING -> R.string.sports_sport_boxing; Sport.DARTS -> R.string.sports_sport_darts; Sport.HANDBALL -> R.string.sports_sport_handball; Sport.GAELIC -> R.string.sports_sport_gaelic
     Sport.WRESTLING -> R.string.sports_sport_wrestling; Sport.LACROSSE -> R.string.sports_sport_lacrosse
     Sport.INDYCAR -> R.string.sports_sport_indycar; Sport.VOLLEYBALL -> R.string.sports_sport_volleyball; Sport.SNOOKER -> R.string.sports_sport_snooker; Sport.CYCLING -> R.string.sports_sport_cycling
+    Sport.NETBALL -> R.string.sports_sport_netball; Sport.BADMINTON -> R.string.sports_sport_badminton; Sport.ATHLETICS -> R.string.sports_sport_athletics
+    Sport.SKATING -> R.string.sports_sport_skating; Sport.CURLING -> R.string.sports_sport_curling; Sport.WATER_POLO -> R.string.sports_sport_water_polo
     Sport.BASEBALL -> R.string.sports_sport_baseball; Sport.RUGBY_LEAGUE -> R.string.sports_sport_rugby_league; Sport.AUSSIE_RULES -> R.string.sports_sport_aussie_rules; Sport.TENNIS -> R.string.sports_sport_tennis
 })
 
@@ -283,6 +285,8 @@ fun SportsSettingsRows(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     org.imdtv.iptvtv.ui.settings.SettingsHeading(R.string.set_h_preview)
     SwitchRow(stringResource(R.string.sports_preview_fade), stringResource(R.string.sports_preview_fade_expl), s.sportsPreviewFade) { on -> update { it.copy(sportsPreviewFade = on) } }
     SwitchRow(stringResource(R.string.sports_focus_preview), stringResource(R.string.sports_focus_preview_expl), s.sportsFocusPreview) { on -> update { it.copy(sportsFocusPreview = on) } }
+    org.imdtv.iptvtv.ui.settings.SettingsHeading(R.string.sdb_heading)
+    org.imdtv.iptvtv.ui.settings.SportsDbRows(s, update)
     org.imdtv.iptvtv.ui.settings.SettingsHeading(R.string.sports_sports_title)
     for (sp in Sport.entries) {
         val on = sp.key in s.sports

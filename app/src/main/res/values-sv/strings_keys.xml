@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Ersätt standardnyckeln</string>
+    <string name="key_override_tmdb_expl">Använd din egen TMDB-nyckel i stället för den inbyggda</string>
+    <string name="key_tmdb_on_expl">Visar TMDB-betyget på affischen och sidan för varje film och serie</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Använd din egen betalda TheSportsDB-nyckel: hela dagar, färskare resultat och varje sport i översikten</string>
+    <string name="sdb_key">TheSportsDB API-nyckel</string>
+    <string name="sdb_key_expl">Premiumnyckeln från din profil på thesportsdb.com (betalkonto). Den stannar på den här enheten.</string>
+    <string name="sdb_status_expl">OK kontrollerar igen. Nekas nyckeln används standardnyckeln.</string>
+    <string name="sdb_offline">Når inte TheSportsDB</string>
+    <string name="sports_sport_netball">Netboll</string>
+    <string name="sports_sport_badminton">Badminton</string>
+    <string name="sports_sport_athletics">Friidrott</string>
+    <string name="sports_sport_skating">Konståkning</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Vattenpolo</string>
+</resources>

@@ -191,6 +191,9 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val onlineSubsKey = stringPreferencesKey("online_subs_key")
     private val tmdbOn = booleanPreferencesKey("tmdb_on")
     private val tmdbKey = stringPreferencesKey("tmdb_key")
+    private val tmdbOwn = booleanPreferencesKey("tmdb_own")
+    private val sportsDbKey = stringPreferencesKey("sports_db_key")
+    private val sportsDbOwn = booleanPreferencesKey("sports_db_own")
 
     val settings: Flow<AppSettings> = prefs.data.map { it.toSettings() }.distinctUntilChanged()
         .onEach { org.imdtv.iptvtv.ui.vod.VodTitles.tidy = it.vodTidyTitles } // before any collector builds titles from this emission
@@ -341,6 +344,9 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             onlineSubsKey = org.imdtv.iptvtv.data.security.Secrets.decrypt(this[onlineSubsKey]) ?: "",
             tmdbOn = this[tmdbOn] ?: d.tmdbOn,
             tmdbKey = org.imdtv.iptvtv.data.security.Secrets.decrypt(this[tmdbKey]) ?: "",
+            // A key typed before there was a default to override stays in use.
+            tmdbOwn = this[tmdbOwn] ?: !this[tmdbKey].isNullOrEmpty(),
+            sportsDbKey = org.imdtv.iptvtv.data.security.Secrets.decrypt(this[sportsDbKey]) ?: "", sportsDbOwn = this[sportsDbOwn] ?: d.sportsDbOwn,
         ).clamped()
     }
 
@@ -484,7 +490,10 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         if (org.imdtv.iptvtv.data.security.Secrets.decrypt(this[onlineSubsKey]).orEmpty() != s.onlineSubsKey) {
             this[onlineSubsKey] = org.imdtv.iptvtv.data.security.Secrets.encrypt(s.onlineSubsKey).orEmpty()
         }
-        this[tmdbOn] = s.tmdbOn
+        this[tmdbOn] = s.tmdbOn; this[tmdbOwn] = s.tmdbOwn; this[sportsDbOwn] = s.sportsDbOwn
+        if (org.imdtv.iptvtv.data.security.Secrets.decrypt(this[sportsDbKey]).orEmpty() != s.sportsDbKey) {
+            this[sportsDbKey] = org.imdtv.iptvtv.data.security.Secrets.encrypt(s.sportsDbKey).orEmpty()
+        }
         if (org.imdtv.iptvtv.data.security.Secrets.decrypt(this[tmdbKey]).orEmpty() != s.tmdbKey) {
             this[tmdbKey] = org.imdtv.iptvtv.data.security.Secrets.encrypt(s.tmdbKey).orEmpty()
         }

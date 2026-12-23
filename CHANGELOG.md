@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.4.0
+- SportsHub: netball, badminton, athletics, figure skating, curling, water polo, WRC, WEC, World Superbikes, BTCC, DTM, Formula 2, Premier Lacrosse League and AFL Women's
+- SportsHub: use your own paid TheSportsDB key for full days of events (Settings, SportsHub, Override the Default Key)
+
 ## 1.3.0
 - Movies & Series: when the playlist has a title in several qualities (SD, HD, 4K, 4K Dolby Vision), a pop-up asks which to play
 - Your place carries over between qualities

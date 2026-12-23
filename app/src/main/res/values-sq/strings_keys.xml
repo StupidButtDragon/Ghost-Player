@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Zëvendëso çelësin e parazgjedhur</string>
+    <string name="key_override_tmdb_expl">Përdor çelësin tënd TMDB në vend të atij të integruar</string>
+    <string name="key_tmdb_on_expl">Shfaq vlerësimin TMDB në posterin dhe faqen e çdo filmi e seriali</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Përdor çelësin tënd me pagesë TheSportsDB: ditë të plota ngjarjesh, rezultate më të freskëta dhe çdo sport te pamja e përgjithshme</string>
+    <string name="sdb_key">Çelësi API i TheSportsDB</string>
+    <string name="sdb_key_expl">Çelësi premium nga profili yt në thesportsdb.com (llogari me pagesë). Qëndron në këtë pajisje.</string>
+    <string name="sdb_status_expl">OK kontrollon sërish. Nëse çelësi refuzohet, përdoret ai i parazgjedhur.</string>
+    <string name="sdb_offline">TheSportsDB nuk arrihet</string>
+    <string name="sports_sport_netball">Netboll</string>
+    <string name="sports_sport_badminton">Badminton</string>
+    <string name="sports_sport_athletics">Atletikë</string>
+    <string name="sports_sport_skating">Patinazh artistik</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Vaterpolo</string>
+</resources>

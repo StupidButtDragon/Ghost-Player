@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Zastąp domyślny klucz</string>
+    <string name="key_override_tmdb_expl">Użyj własnego klucza TMDB zamiast wbudowanego</string>
+    <string name="key_tmdb_on_expl">Pokazuje ocenę TMDB na plakacie i stronie każdego filmu i serialu</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Użyj własnego płatnego klucza TheSportsDB: pełne dni wydarzeń, świeższe wyniki i każdy sport w widoku wszystkich</string>
+    <string name="sdb_key">Klucz API TheSportsDB</string>
+    <string name="sdb_key_expl">Klucz premium z Twojego profilu na thesportsdb.com (płatne konto). Pozostaje na tym urządzeniu.</string>
+    <string name="sdb_status_expl">OK sprawdza ponownie. Jeśli klucz zostanie odrzucony, używany jest domyślny.</string>
+    <string name="sdb_offline">Brak połączenia z TheSportsDB</string>
+    <string name="sports_sport_netball">Netball</string>
+    <string name="sports_sport_badminton">Badminton</string>
+    <string name="sports_sport_athletics">Lekkoatletyka</string>
+    <string name="sports_sport_skating">Łyżwiarstwo figurowe</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Piłka wodna</string>
+</resources>

@@ -1,5 +1,6 @@
 package org.imdtv.iptvtv.ui.sports
 
+import org.imdtv.iptvtv.data.settings.sportsDbInUse
 import kotlinx.coroutines.awaitAll
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -62,7 +63,7 @@ internal fun remindable(g: Game, keys: Set<String>) = g.state == GameState.PRE &
 
 class SportsViewModel(app: Application) : AndroidViewModel(app) {
     private val c = (app as IptvApp).container
-    private val espn by lazy { EspnClient(c.http, c.json, java.io.File(app.cacheDir, "espn")) }
+    private val espn by lazy { EspnClient(c.http, c.json, java.io.File(app.cacheDir, "espn")) { settings.value.sportsDbInUse } }
     val settings: StateFlow<AppSettings> = c.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     // Kept here, so Back from a match page returns to the same page, day and card.
@@ -93,7 +94,8 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
     fun leagues(s: Sport) = LEAGUES.filter { it.sport == s }
 
     /** The leagues whose games a day shows: opt-in ones only when followed. */
-    private fun dayLeagues(s: List<Sport>) = LEAGUES.filter { it.sport in s }.filter { !it.optIn || it.id in settings.value.sportsLeagues }
+    private fun dayLeagues(s: List<Sport>) = LEAGUES.filter { it.sport in s }.filter { it.id in settings.value.sportsLeagues ||
+        !it.optIn && (!it.extra || s.size == 1 || espn.ownSportsDb) }
 
     fun day(): LocalDate = LocalDate.now().plusDays(dayOffset.value.toLong())
 

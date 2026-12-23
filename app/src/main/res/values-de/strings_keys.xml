@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Standardschlüssel ersetzen</string>
+    <string name="key_override_tmdb_expl">Eigenen TMDB-Schlüssel statt des eingebauten verwenden</string>
+    <string name="key_tmdb_on_expl">Zeigt die TMDB-Bewertung auf Poster und Seite jedes Films und jeder Serie</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Eigenen bezahlten TheSportsDB-Schlüssel verwenden: ganze Spieltage, frischere Ergebnisse und jede Sportart unter „Alle Sportarten“</string>
+    <string name="sdb_key">TheSportsDB-API-Schlüssel</string>
+    <string name="sdb_key_expl">Der Premium-Schlüssel aus deinem Profil auf thesportsdb.com (bezahltes Konto). Er bleibt auf diesem Gerät.</string>
+    <string name="sdb_status_expl">OK prüft erneut. Wird der Schlüssel abgelehnt, gilt der Standardschlüssel.</string>
+    <string name="sdb_offline">TheSportsDB nicht erreichbar</string>
+    <string name="sports_sport_netball">Netball</string>
+    <string name="sports_sport_badminton">Badminton</string>
+    <string name="sports_sport_athletics">Leichtathletik</string>
+    <string name="sports_sport_skating">Eiskunstlauf</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Wasserball</string>
+</resources>

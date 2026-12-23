@@ -58,6 +58,8 @@ keytool -genkeypair -v -keystore release.keystore -alias ghostcable -keyalg RSA 
   `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
 - **On GitHub:** add the secrets `KEYSTORE_BASE64` (from `base64 -w0 release.keystore`), `KEYSTORE_PASSWORD`, `KEY_ALIAS`
   and `KEY_PASSWORD`.
+- **TMDB for everyone (optional):** add your TMDB API key as the secret `TMDB_KEY`. It is built into released apps, and users can
+  override it in Settings. Without it, each user needs their own. Anything built into an app can be read out of it: use only a free key.
 
 Never commit the key.
 

@@ -1,0 +1,17 @@
+<resources>
+    <string name="key_override">Reemplazar la clave predeterminada</string>
+    <string name="key_override_tmdb_expl">Usa tu propia clave de TMDB en lugar de la integrada</string>
+    <string name="key_tmdb_on_expl">Muestra la puntuación de TMDB en el póster y la página de cada película y serie</string>
+    <string name="sdb_heading">TheSportsDB</string>
+    <string name="sdb_override_expl">Usa tu propia clave de pago de TheSportsDB: días completos de eventos, resultados más recientes y todos los deportes en la vista general</string>
+    <string name="sdb_key">Clave API de TheSportsDB</string>
+    <string name="sdb_key_expl">La clave premium de tu perfil en thesportsdb.com (cuenta de pago). Se queda en este dispositivo.</string>
+    <string name="sdb_status_expl">OK comprueba de nuevo. Si la clave se rechaza, se usa la predeterminada.</string>
+    <string name="sdb_offline">No se puede conectar con TheSportsDB</string>
+    <string name="sports_sport_netball">Netball</string>
+    <string name="sports_sport_badminton">Bádminton</string>
+    <string name="sports_sport_athletics">Atletismo</string>
+    <string name="sports_sport_skating">Patinaje artístico</string>
+    <string name="sports_sport_curling">Curling</string>
+    <string name="sports_sport_water_polo">Waterpolo</string>
+</resources>
