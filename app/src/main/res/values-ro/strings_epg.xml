@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Acum</string>
+    <string name="epg_tomorrow">Mâine</string>
+    <string name="epg_hold_ok">Ține apăsat OK pe un canal pentru mai multe opțiuni</string>
+    <string name="epg_your_guides">Ghidurile tale</string>
+    <string name="epg_add_guide">Adaugă un ghid</string>
+    <string name="epg_add_phone">Adaugă un ghid cu telefonul</string>
+    <string name="epg_add_phone_expl">Scanează un cod și scrie adresa pe telefon</string>
+    <string name="epg_settings">Setările ghidului</string>
+    <string name="epg_offset">Decalajul orar al ghidului</string>
+    <string name="epg_offset_expl">Dacă toate programele apar la ora greșită, mută tot ghidul</string>
+    <string name="epg_more">Mai multe setări ale ghidului</string>
+    <string name="epg_more_expl">Ce ghid are prioritate, canale fără ghid, viteză, orele catch-up, stocare</string>
+    <string name="epg_playlists">Ghidurile fiecărei liste</string>
+    <string name="epg_playlists_expl">Fiecare listă are propriile ghiduri</string>
+    <string name="epg_ok">Funcționează</string>
+    <string name="epg_off">Oprit</string>
+    <string name="epg_new">Încă nedescărcat</string>
+    <string name="epg_bad">Problemă</string>
+    <string name="epg_channels_n">Canale care îl folosesc: %1$d</string>
+    <string name="epg_turn_off">Oprește</string>
+    <string name="epg_turn_on">Pornește</string>
+    <string name="epg_failed">Ultima actualizare a eșuat: %1$s</string>
+    <string name="epg_none">Încă nu există un ghid. Adaugă unul mai sus sau așteaptă ghidul listei tale</string>
+    <string name="epg_offset_of">Decalaj orar: %1$s</string>
+    <string name="epg_pause_note">Oprit: nu este descărcat și nu este folosit</string>
+    <string name="epg_remove">Elimină</string>
+    <string name="epg_remove_expl">Elimini „%1$s” și programele lui?</string>
+</resources>

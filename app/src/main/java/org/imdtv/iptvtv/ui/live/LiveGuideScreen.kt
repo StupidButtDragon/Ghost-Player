@@ -1,6 +1,5 @@
 package org.imdtv.iptvtv.ui.live
 
-import org.imdtv.iptvtv.ui.onTouchTap
 import androidx.compose.ui.res.stringResource
 import org.imdtv.iptvtv.R
 
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -62,8 +62,8 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
     val colors = LocalTheme.current.colors // read here so a theme change re-rasterises the cached background
     val backdrop = LocalGlassBackdrop.current // Liquid Glass: same layout, glass panels over its backdrop
     val inset = if (backdrop != null) 12.dp else 0.dp
-    // Liquid's fixed hero panel ends at 312dp - shift (plus its 6dp shadow): the "◀ category" line sits below that.
-    val gridTop = (if (backdrop != null) 334.dp else 306.dp) - shift
+    // Liquid's fixed hero panel ends at 312dp - shift (plus its 6dp shadow): the button line sits below that.
+    val gridTop = (if (backdrop != null) 342.dp else 312.dp) - shift
     val rows = settings.guideRows // already counts the header size (AppSettings.withHeader)
     // Liquid's framed preview, also Glass's when Preview fade is off: 16:9, as tall as the hero panel.
     val boxed = backdrop != null || !settings.previewFade
@@ -101,14 +101,11 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
             Text(stringResource(if (vm.hasChannels.collectAsState().value) R.string.live_all_hidden else R.string.live_no_channels), fontSize = 16.sp,
                 color = Color.White, modifier = Modifier.padding(start = 24.dp, top = 380.dp))
         }
-        // Touch: a tap on the "◀ category" line opens the rail (a remote presses Left).
-        Row(Modifier.padding(start = gridStart, top = gridTop - 18.dp).onTouchTap { state.railOpen = true }, verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "◀ ${entry?.titleText().orEmpty()}", fontSize = 11.sp, color = Color.White, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(colors.cellDim).padding(horizontal = 7.dp, vertical = 2.dp),
-            )
+        // The guide's buttons, as OwnTV's control line: Up from the first channel, or Down from the menu.
+        Row(Modifier.padding(start = gridStart, top = gridTop - 24.dp), verticalAlignment = Alignment.CenterVertically) {
+            GuideButtons(vm, state, entry)
             val hints = org.imdtv.iptvtv.ui.LocalShowNavHints.current
-            if (hints) Text(stringResource(R.string.live_press_left), fontSize = 11.sp, color = colors.muted)
+            if (hints) Text("  " + stringResource(R.string.epg_hold_ok), fontSize = 11.sp, color = colors.muted, maxLines = 1)
             pingMs?.let { Text((if (hints) "  |  " else "  ") + org.imdtv.iptvtv.ui.pingLabel(it), fontSize = 11.sp, color = colors.muted) }
             waiting?.let { Text(guideWaitText(it), fontSize = 11.sp, color = colors.muted) }
             if (waiting == null && updating) {
@@ -123,7 +120,7 @@ fun LiveGuideScreen(vm: LiveViewModel, nav: @Composable () -> Unit, onFullScreen
         val grid = (if (backdrop != null) LIQUID_GRID else GLASS_GRID).copy(gap = if (rows > 5) 2.dp else 4.dp).let { if (docked) it.copy(windowMin = 90) else it }
         GuideGrid(vm, state, grid, onFullScreen, onLeftAtStart = { state.railOpen = true }, rows = rows,
             modifier = Modifier.backOpensRail(vm, state).padding(start = gridStart, top = gridTop, bottom = 12.dp).fillMaxSize().glass(blur = false).padding(inset)) // no backdrop patch on the grid: the performance gate (ledger)
-        if (docked) CategoryRail(vm, state, menuFocus, Modifier.padding(start = 24.dp, top = gridTop - 18.dp, bottom = 12.dp), docked = true)
+        if (docked) CategoryRail(vm, state, menuFocus, Modifier.padding(start = 24.dp, top = gridTop - 24.dp, bottom = 12.dp), docked = true)
         else if (state.railOpen) CategoryRail(vm, state, menuFocus)
         GuideMenus(vm, state)
     }
@@ -146,6 +143,57 @@ private fun GuideHero(vm: LiveViewModel, modifier: Modifier, size: HeaderSize, s
         at = Timeline.cursorAt(cursor, now, vm.inPast.collectAsState().value), sky = sky,
         showName = vm.settings.collectAsState().value.channelWidth.scale > 1f)
 }
+
+/** Category ▾ · day ▾ · Now · Sort ▾ above the guide: what was only reachable by holding Left, Right or OK. */
+@Composable
+private fun GuideButtons(vm: LiveViewModel, state: GuideState, entry: org.imdtv.iptvtv.data.repo.RailEntry?) {
+    val now by vm.now.collectAsState()
+    val start by vm.windowStart.collectAsState()
+    var days by remember { mutableStateOf<List<Long>?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var sorting by remember { mutableStateOf(false) }
+    val toGuide = { state.heldFocus = null; state.refocus() }
+    val label = @Composable { t: Long -> dayLabel(t, now) }
+    Row(Modifier.onPreviewKeyEvent { e ->
+        // Down goes to the row the guide was on, not to whichever is nearest this button.
+        if (e.key != androidx.compose.ui.input.key.Key.DirectionDown) return@onPreviewKeyEvent false
+        if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) toGuide()
+        true
+    }, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+        GuideButton("${entry?.titleText().orEmpty()} ▾") { state.railOpen = true }
+        GuideButton("${label(start)} ▾") { picking = true }
+        GuideButton(stringResource(R.string.epg_now)) { vm.leavePast(); toGuide() }
+        // Recently watched, Catch-up and the automatic guide have an order of their own.
+        if (entry != null && railMenu(entry) != null) GuideButton(stringResource(R.string.live_menu_sort_by).trimEnd('…') + " ▾") { sorting = true }
+    }
+    androidx.compose.runtime.LaunchedEffect(picking) { days = if (picking) vm.guideDays() else null }
+    androidx.compose.runtime.CompositionLocalProvider(org.imdtv.iptvtv.ui.LocalMenuCentred provides true) {
+        days?.let { l ->
+            org.imdtv.iptvtv.ui.ContextMenu(stringResource(R.string.live_tv_guide), l.map { t -> label(t) to { picking = false; vm.showDay(t); toGuide() } },
+                l.indexOfLast { it <= start }.coerceAtLeast(0)) { picking = false }
+        }
+        if (sorting && entry != null) {
+            val by by remember(entry.key) { vm.sortOf(entry) }.collectAsState(null)
+            SortMenu(by, { vm.setSort(entry, it) }, { vm.sortAZ(entry) }) { sorting = false }
+        }
+    }
+}
+
+@Composable
+private fun GuideButton(text: String, onClick: () -> Unit) = org.imdtv.iptvtv.ui.FocusBox(onClick) { f ->
+    val c = LocalTheme.current.colors
+    Box(Modifier.widthIn(max = 240.dp).height(20.dp).clip(RoundedCornerShape(10.dp)).background(if (f) c.focus else c.cellDim).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+        Text(text, fontSize = 12.sp, color = if (f) c.onFocus else Color.White, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
+}
+
+/** Today, Tomorrow, else the date. */
+@Composable
+internal fun dayLabel(t: Long, now: Long): String = org.imdtv.iptvtv.ui.dayDate(t).let { d -> when (d) {
+    org.imdtv.iptvtv.ui.dayDate(now) -> stringResource(R.string.live_today)
+    org.imdtv.iptvtv.ui.dayDate(Timeline.days(now, now + 2 * LiveViewModel.DAY)[1]) -> stringResource(R.string.epg_tomorrow)
+    else -> d
+} }
 
 /** The guide status line for [EpgRefreshWorker.waiting]. */
 @Composable

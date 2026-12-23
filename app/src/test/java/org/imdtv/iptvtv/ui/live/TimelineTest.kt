@@ -89,4 +89,16 @@ class TimelineTest {
         assertEquals(100L, Timeline.cursorAt(100, now, past = true))
         assertEquals(now, Timeline.cursorAt(100, now, past = false))     // a stale later cursor that is now in the past
     }
+
+    @Test fun guideDaysRunFromTodayToTheGuidesEnd() {
+        val z = java.time.ZoneId.of("Europe/London")
+        fun at(s: String) = java.time.LocalDateTime.parse(s).atZone(z).toInstant().toEpochMilli()
+        val now = at("2026-10-24T21:40")
+        assertEquals(listOf(at("2026-10-24T00:00")), Timeline.days(now, now - 1, z))
+        // The clocks go back on the 25th: still midnights, and the same time of day.
+        val days = Timeline.days(now, at("2026-10-26T00:30"), z)
+        assertEquals(listOf("2026-10-24T00:00", "2026-10-25T00:00", "2026-10-26T00:00").map(::at), days)
+        assertEquals(at("2026-10-26T21:40"), Timeline.sameTimeOn(days[2], now, z))
+        assertEquals(15, Timeline.days(now, now + 40 * 86_400_000L, z).size)
+    }
 }

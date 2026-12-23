@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Now</string>
+    <string name="epg_tomorrow">Tomorrow</string>
+    <string name="epg_hold_ok">Hold OK on a channel for more options</string>
+    <string name="epg_your_guides">Your Guides</string>
+    <string name="epg_add_guide">Add a Guide</string>
+    <string name="epg_add_phone">Add a Guide With Your Phone</string>
+    <string name="epg_add_phone_expl">Scan a code and enter the address on your phone</string>
+    <string name="epg_settings">Guide Settings</string>
+    <string name="epg_offset">Guide Time Offset</string>
+    <string name="epg_offset_expl">If every programme shows at the wrong time, move the whole guide</string>
+    <string name="epg_more">More Guide Settings</string>
+    <string name="epg_more_expl">Which guide comes first, channels without a guide, update speed, catch-up times, storage</string>
+    <string name="epg_playlists">Guides for Each Playlist</string>
+    <string name="epg_playlists_expl">Every playlist has its own guides</string>
+    <string name="epg_ok">Working</string>
+    <string name="epg_off">Off</string>
+    <string name="epg_new">Not downloaded yet</string>
+    <string name="epg_bad">Problem</string>
+    <string name="epg_channels_n">Channels using it: %1$d</string>
+    <string name="epg_turn_off">Turn Off</string>
+    <string name="epg_turn_on">Turn On</string>
+    <string name="epg_failed">The last update failed: %1$s</string>
+    <string name="epg_none">No guide yet. Add one above, or wait for your playlist\'s own guide to download</string>
+    <string name="epg_offset_of">Time Offset: %1$s</string>
+    <string name="epg_pause_note">Turned off: not downloaded and not used</string>
+    <string name="epg_remove">Remove</string>
+    <string name="epg_remove_expl">Remove “%1$s” and its programmes?</string>
+</resources>

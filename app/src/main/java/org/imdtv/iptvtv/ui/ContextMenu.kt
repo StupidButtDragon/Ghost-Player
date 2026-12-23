@@ -7,6 +7,7 @@ import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.ui.theme.LocalTheme
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -74,6 +75,9 @@ fun ContextMenu(title: String, items: List<Pair<String, () -> Unit>>, focusIndex
  */
 val LocalMenuAnchor = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.ui.unit.IntOffset?> { null }
 
+/** True: menus are a window in the middle of the screen in every theme, not the glass themes' side panel. */
+val LocalMenuCentred = androidx.compose.runtime.staticCompositionLocalOf { false }
+
 /** A one-field prompt (rename, new category). Save passes the trimmed text, which may be empty. */
 @Composable
 fun TextPrompt(title: String, initial: String, hint: String, onSave: (String) -> Unit, keyboard: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Text, secret: Boolean = false, onDismiss: () -> Unit) {
@@ -90,10 +94,13 @@ val LocalMenuIcon = androidx.compose.runtime.compositionLocalOf<(@Composable () 
 
 private val OK_KEYS = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
+/** Inside the menu's own window: asked for from outside, it came before the window had its rows, and a long list opened at its top instead of on the current choice. */
+@Composable
+private fun FocusFirst(first: FocusRequester) = LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
+
 @Composable
 internal fun MenuFrame(title: String, onDismiss: () -> Unit, /** Beside the list, e.g. a picture of the highlighted choice. */ side: (@Composable () -> Unit)? = null, content: @Composable (FocusRequester) -> Unit) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
     // A long OK opens this menu while the button is still down: its repeats and release must not pick an item.
     // OK counts only from the first fresh press after opening.
     var armed by remember { mutableStateOf(false) }
@@ -108,19 +115,20 @@ internal fun MenuFrame(title: String, onDismiss: () -> Unit, /** Beside the list
                 .then(if (anchor != null) Modifier.heightIn(max = 540.dp - with(androidx.compose.ui.platform.LocalDensity.current) { (-anchor.y).toDp() } - 24.dp)
                     // A dialog taller than the screen (Guide time offset) ran to its edges: kept inside, title fixed, only the items scroll.
                     else Modifier.heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 64).dp))
-                .clip(RoundedCornerShape(12.dp)).background(Color(0xF2101A3A)).padding(20.dp),
+                .then(if (LocalMenuCentred.current) Modifier.clip(RoundedCornerShape(18.dp)).background(Color(0xFF101A1D))
+                    .border(1.5.dp, LocalTheme.current.colors.accent, RoundedCornerShape(18.dp)) else Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xF2101A3A))).padding(20.dp),
         ) {
             Text(title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = LocalTheme.current.colors.muted, maxLines = 2,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 10.dp))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(2.dp)) { content(first) } // compact: the channel menu's 13 items fit a 1080p screen unscrolled
+                verticalArrangement = Arrangement.spacedBy(2.dp)) { FocusFirst(first); content(first) } // compact: the channel menu's 13 items fit a 1080p screen unscrolled
         }
     }
     val withSide = @Composable {
         if (side == null) body()
         else androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) { body(); androidx.compose.foundation.layout.Spacer(Modifier.width(20.dp)); side() }
     }
-    val glass = LocalTheme.current.id.let { it in setOf(org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.LIQUID_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q) }
+    val glass = !LocalMenuCentred.current && LocalTheme.current.id.let { it in setOf(org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.LIQUID_GLASS, org.imdtv.iptvtv.data.settings.ThemeId.CELESTIAL_Q) }
     if (glass) SidePanel(onDismiss, side, okGuard = { e ->
         if (armed || e.key !in OK_KEYS) false
         else if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) { armed = true; false } else true
@@ -129,7 +137,7 @@ internal fun MenuFrame(title: String, onDismiss: () -> Unit, /** Beside the list
             LocalMenuIcon.current?.let { androidx.compose.foundation.layout.Box(Modifier.padding(end = 12.dp).width(56.dp).then(Modifier.height(34.dp)), contentAlignment = Alignment.Center) { it() } }
             Text(title, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = LocalTheme.current.colors.muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) { content(first) }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) { FocusFirst(first); content(first) }
     }
     // With a side panel the dialog is wider than the platform's default width allows.
     else if (anchor == null) Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = side == null)) { withSide() }

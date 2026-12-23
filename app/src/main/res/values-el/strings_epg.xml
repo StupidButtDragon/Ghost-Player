@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Τώρα</string>
+    <string name="epg_tomorrow">Αύριο</string>
+    <string name="epg_hold_ok">Κρατήστε το OK σε ένα κανάλι για περισσότερες επιλογές</string>
+    <string name="epg_your_guides">Οι οδηγοί σας</string>
+    <string name="epg_add_guide">Προσθήκη οδηγού</string>
+    <string name="epg_add_phone">Προσθήκη οδηγού με το κινητό</string>
+    <string name="epg_add_phone_expl">Σαρώστε έναν κωδικό και γράψτε τη διεύθυνση στο κινητό</string>
+    <string name="epg_settings">Ρυθμίσεις οδηγού</string>
+    <string name="epg_offset">Μετατόπιση ώρας οδηγού</string>
+    <string name="epg_offset_expl">Αν όλα τα προγράμματα εμφανίζονται σε λάθος ώρα, μετακινήστε όλο τον οδηγό</string>
+    <string name="epg_more">Περισσότερες ρυθμίσεις οδηγού</string>
+    <string name="epg_more_expl">Ποιος οδηγός προηγείται, κανάλια χωρίς οδηγό, ταχύτητα, ώρες catch-up, αποθήκευση</string>
+    <string name="epg_playlists">Οδηγοί κάθε λίστας</string>
+    <string name="epg_playlists_expl">Κάθε λίστα έχει τους δικούς της οδηγούς</string>
+    <string name="epg_ok">Λειτουργεί</string>
+    <string name="epg_off">Ανενεργός</string>
+    <string name="epg_new">Δεν έχει ληφθεί ακόμα</string>
+    <string name="epg_bad">Πρόβλημα</string>
+    <string name="epg_channels_n">Κανάλια που τον χρησιμοποιούν: %1$d</string>
+    <string name="epg_turn_off">Απενεργοποίηση</string>
+    <string name="epg_turn_on">Ενεργοποίηση</string>
+    <string name="epg_failed">Η τελευταία ενημέρωση απέτυχε: %1$s</string>
+    <string name="epg_none">Δεν υπάρχει οδηγός ακόμα. Προσθέστε έναν παραπάνω ή περιμένετε αυτόν της λίστας σας</string>
+    <string name="epg_offset_of">Μετατόπιση ώρας: %1$s</string>
+    <string name="epg_pause_note">Ανενεργός: δεν λαμβάνεται και δεν χρησιμοποιείται</string>
+    <string name="epg_remove">Αφαίρεση</string>
+    <string name="epg_remove_expl">Αφαίρεση του «%1$s» και των προγραμμάτων του;</string>
+</resources>

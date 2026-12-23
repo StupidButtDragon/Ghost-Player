@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Ahora</string>
+    <string name="epg_tomorrow">Mañana</string>
+    <string name="epg_hold_ok">Mantén OK en un canal para más opciones</string>
+    <string name="epg_your_guides">Tus guías</string>
+    <string name="epg_add_guide">Añadir una guía</string>
+    <string name="epg_add_phone">Añadir una guía con el móvil</string>
+    <string name="epg_add_phone_expl">Escanea un código y escribe la dirección en el móvil</string>
+    <string name="epg_settings">Ajustes de la guía</string>
+    <string name="epg_offset">Desfase horario de la guía</string>
+    <string name="epg_offset_expl">Si todos los programas salen a una hora equivocada, mueve toda la guía</string>
+    <string name="epg_more">Más ajustes de la guía</string>
+    <string name="epg_more_expl">Qué guía va primero, canales sin guía, velocidad, horas de catch-up, almacenamiento</string>
+    <string name="epg_playlists">Guías de cada lista</string>
+    <string name="epg_playlists_expl">Cada lista tiene sus propias guías</string>
+    <string name="epg_ok">Funciona</string>
+    <string name="epg_off">Desactivada</string>
+    <string name="epg_new">Sin descargar aún</string>
+    <string name="epg_bad">Problema</string>
+    <string name="epg_channels_n">Canales que la usan: %1$d</string>
+    <string name="epg_turn_off">Desactivar</string>
+    <string name="epg_turn_on">Activar</string>
+    <string name="epg_failed">La última actualización falló: %1$s</string>
+    <string name="epg_none">Aún no hay guía. Añade una arriba o espera a que se descargue la de tu lista</string>
+    <string name="epg_offset_of">Desfase horario: %1$s</string>
+    <string name="epg_pause_note">Desactivada: no se descarga ni se usa</string>
+    <string name="epg_remove">Quitar</string>
+    <string name="epg_remove_expl">¿Quitar «%1$s» y sus programas?</string>
+</resources>

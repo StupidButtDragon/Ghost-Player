@@ -111,6 +111,9 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
     val rowsFocus = remember { FocusRequester() }
     var playlist by remember { mutableStateOf(editedPlaylist) }
     var sourcesOpen by remember { mutableStateOf(false) }
+    var guideMoreOpen by remember { mutableStateOf(false) }
+    var reopenGuideMore by remember { mutableStateOf(false) }
+    val guideMoreOpener = remember { FocusRequester() }
     var syncOpen by remember { mutableStateOf(false) }
     var reopenSync by remember { mutableStateOf(false) }
     val syncOpener = remember { FocusRequester() }
@@ -144,6 +147,14 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
         runCatching { sourcesOpener.requestFocus() }
         enterTarget.value = null
         reopenSources = false
+    }
+    LaunchedEffect(guideMoreOpen) {
+        if (guideMoreOpen || !reopenGuideMore) return@LaunchedEffect
+        enterTarget.value = guideMoreOpener
+        withFrameNanos { }
+        runCatching { guideMoreOpener.requestFocus() }
+        enterTarget.value = null
+        reopenGuideMore = false
     }
     LaunchedEffect(mediaOpen) {
         if (mediaOpen || !reopenMedia) return@LaunchedEffect
@@ -220,7 +231,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                     FocusBox(
                         onClick = { runCatching { rowsFocus.requestFocus() } },
                         modifier = if (g == group) Modifier.focusRequester(groupFocus) else Modifier,
-                        onFocused = { if (g != group) { page = null; playlist = null; sourcesOpen = false; mediaOpen = false; playlistsOpen = false; syncOpen = false; backupOpen = false; server = null }; group = g },
+                        onFocused = { if (g != group) { page = null; playlist = null; sourcesOpen = false; guideMoreOpen = false; mediaOpen = false; playlistsOpen = false; syncOpen = false; backupOpen = false; server = null }; group = g },
                     ) { f ->
                         Text(
                             stringResource(g.labelRes), fontSize = 15.sp, color = if (f && !parked) Color.Black else if (g == group) Color.White else LocalTheme.current.colors.muted,
@@ -268,6 +279,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                 }
             }
             if (sourcesOpen) EpgSourcesPage(vm, pane, rowsFocus, { park() }, { enterTarget.value = it }) { park(); reopenSources = true; sourcesOpen = false }
+            if (guideMoreOpen) EpgMorePage(vm, pane, rowsFocus) { park(); reopenGuideMore = true; guideMoreOpen = false }
             // Hidden while one of its servers (or a server's playlist page) is open over it.
             if (mediaOpen && server == null && playlist == null) Column(pane.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BackHandler { park(); reopenMedia = true; mediaOpen = false }
@@ -284,7 +296,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
             }
             if (syncOpen) SyncPage(vm, pane, rowsFocus) { park(); reopenSync = true; syncOpen = false }
             if (backupOpen) BackupPage(vm, pane, rowsFocus) { park(); reopenBackup = true; backupOpen = false }
-            if (page == null && playlist == null && server == null && !sourcesOpen && !mediaOpen && !playlistsOpen && !syncOpen && !backupOpen) Column(pane.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (page == null && playlist == null && server == null && !sourcesOpen && !guideMoreOpen && !mediaOpen && !playlistsOpen && !syncOpen && !backupOpen) Column(pane.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val syncNow by vm.sync.state.collectAsState()
                 syncNow.master?.takeIf { syncNow.role == org.imdtv.iptvtv.data.sync.SyncRole.FOLLOWER }?.let {
                     Text(stringResource(R.string.set_b_following, it.name), fontSize = 14.sp, color = LocalTheme.current.colors.muted)
@@ -318,7 +330,8 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                             { if (it == 0) stringResource(R.string.set_b_off) else stringResource(R.string.set_b_minutes, it) }, default = 0) { v -> vm.update { it.copy(guideTimeoutMin = v) } }
                     }
                     SettingsGroup.PROFILES -> ProfileRows(rowsFocus, onProfile)
-                    SettingsGroup.EPG -> EpgGroupRows(vm, first, Modifier.focusRequester(sourcesOpener)) { park(); sourcesOpen = true }
+                    SettingsGroup.EPG -> EpgGroupRows(vm, first, Modifier.focusRequester(sourcesOpener), Modifier.focusRequester(guideMoreOpener),
+                        { park(); sourcesOpen = true }) { park(); guideMoreOpen = true }
                     SettingsGroup.CHANNELS -> ChannelGroupRows(vm, first, openers) { park(); page = it }
                     SettingsGroup.VOD -> {
                         SettingsHeading(R.string.set_h_vod_layout, top = false)

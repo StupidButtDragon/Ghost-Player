@@ -12,6 +12,17 @@ object Timeline {
 
     fun windowStart(now: Long) = now - now % HALF_HOUR
 
+    /** Midnights from today to the day of [last], at most 15. */
+    fun days(now: Long, last: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): List<Long> {
+        val today = java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val end = java.time.Instant.ofEpochMilli(last).atZone(zone).toLocalDate()
+        return generateSequence(today) { it.plusDays(1) }.take(15).takeWhile { it == today || !it.isAfter(end) }.map { it.atStartOfDay(zone).toInstant().toEpochMilli() }.toList()
+    }
+
+    /** [now]'s time of day on the day starting at [dayStart]. */
+    fun sameTimeOn(dayStart: Long, now: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long =
+        java.time.Instant.ofEpochMilli(dayStart).atZone(zone).toLocalDate().atTime(java.time.Instant.ofEpochMilli(now).atZone(zone).toLocalTime()).atZone(zone).toInstant().toEpochMilli()
+
     fun span(start: Long, stop: Long, from: Long, to: Long): Span? {
         val s = maxOf(start, from)
         val e = minOf(stop, to)

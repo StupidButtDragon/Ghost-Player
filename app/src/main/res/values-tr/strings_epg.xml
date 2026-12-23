@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Şimdi</string>
+    <string name="epg_tomorrow">Yarın</string>
+    <string name="epg_hold_ok">Daha fazla seçenek için bir kanalda OK\'yi basılı tut</string>
+    <string name="epg_your_guides">Rehberlerin</string>
+    <string name="epg_add_guide">Rehber Ekle</string>
+    <string name="epg_add_phone">Telefonunla Rehber Ekle</string>
+    <string name="epg_add_phone_expl">Kodu tara ve adresi telefonunda yaz</string>
+    <string name="epg_settings">Rehber Ayarları</string>
+    <string name="epg_offset">Rehber Saat Farkı</string>
+    <string name="epg_offset_expl">Tüm programlar yanlış saatte görünüyorsa rehberin tamamını kaydır</string>
+    <string name="epg_more">Diğer Rehber Ayarları</string>
+    <string name="epg_more_expl">Hangi rehberin önce geldiği, rehbersiz kanallar, hız, catch-up saatleri, depolama</string>
+    <string name="epg_playlists">Her Listenin Rehberleri</string>
+    <string name="epg_playlists_expl">Her oynatma listesinin kendi rehberleri vardır</string>
+    <string name="epg_ok">Çalışıyor</string>
+    <string name="epg_off">Kapalı</string>
+    <string name="epg_new">Henüz indirilmedi</string>
+    <string name="epg_bad">Sorun</string>
+    <string name="epg_channels_n">Kullanan kanal: %1$d</string>
+    <string name="epg_turn_off">Kapat</string>
+    <string name="epg_turn_on">Aç</string>
+    <string name="epg_failed">Son güncelleme başarısız oldu: %1$s</string>
+    <string name="epg_none">Henüz rehber yok. Yukarıdan bir tane ekle ya da listenin kendi rehberini bekle</string>
+    <string name="epg_offset_of">Saat Farkı: %1$s</string>
+    <string name="epg_pause_note">Kapalı: indirilmez ve kullanılmaz</string>
+    <string name="epg_remove">Kaldır</string>
+    <string name="epg_remove_expl">“%1$s” ve programları kaldırılsın mı?</string>
+</resources>

@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.7.0
+- TV guide: buttons above the channels to pick the category, jump to another day, go back to Now, and sort. Press Up from the first channel, or Down from the top menu
+- TV guide: jump up to two weeks ahead, as far as your guide goes
+- Settings, TV Guide (EPG) is much shorter: one line for each guide, saying if it works and how many channels use it
+- OK on a guide opens one small window: turn it off or on, shift its time, rename or remove it
+- Less-used options moved to More Guide Settings. Nothing was removed, and your choices stay as they were
+- Long lists, such as time offsets, open on the current choice
+
 ## 1.6.1
 - New app icon, logo and TV banner: the ghost watching TV
 - Profiles: up to 8 people, each with their own favourites, watch history, last channel and SportsHub teams. Add them under Settings, Profiles
