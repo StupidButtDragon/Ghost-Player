@@ -4,8 +4,6 @@ The section for a version becomes its release notes, which the app shows after u
 
 ## 1.6.1
 - New app icon, logo and TV banner: the ghost watching TV
-
-## 1.6.0
 - Profiles: up to 8 people, each with their own favourites, watch history, last channel and SportsHub teams. Add them under Settings, Profiles
 - Who's Watching? asks for a profile when the app opens (it can be turned off), and a profile can have a 4-digit PIN
 - Skip Intro, Skip Recap and Skip Credits buttons for movies and episodes, where viewers have filled in the times at theintrodb.org
