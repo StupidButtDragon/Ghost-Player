@@ -38,6 +38,9 @@ private const val LATER_MS = 24 * 60 * 60 * 1000L
 
 data class Update(val version: String, val apkUrl: String)
 
+/** The APK in a release: "ghost-cable-tv-1.0.2.apk", or without the version. */
+fun isOurApk(name: String) = Regex("ghost-cable-tv(-v?\\d+(\\.\\d+)*)?\\.apk", RegexOption.IGNORE_CASE).matches(name)
+
 /** True when release tag [tag] ("v0.2.0") is a newer version than [current] ("0.1.0"). */
 fun isNewer(tag: String, current: String): Boolean {
     fun parts(v: String) = v.trim().trimStart('v', 'V').substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
@@ -107,7 +110,7 @@ class Updater(private val context: Context, private val http: OkHttpClient, priv
             return@withContext false
         }
         lastCheck = System.currentTimeMillis()
-        val apk = release.assets.find { it.name == APK_NAME }
+        val apk = release.assets.find { isOurApk(it.name) }
         val u = if (apk != null && isNewer(release.tag, BuildConfig.VERSION_NAME))
             Update(release.tag.trimStart('v', 'V'), apk.url) else null
         available.value = u

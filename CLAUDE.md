@@ -16,7 +16,7 @@ A fork of IMD TV (GPL-3.0, https://github.com/majorleeevil/imd-tv). Kotlin and C
 
 ## Releases
 
-Tag `v<versionName>` and push the tag; `.github/workflows/apk.yml` publishes it. The release must contain `ghost-cable-tv.apk`
-by exactly that name: installed apps look for it.
+Tag `v<versionName>` and push the tag; `.github/workflows/apk.yml` publishes it. It attaches the APK as
+`ghost-cable-tv-<version>.apk`, and again as `ghost-cable-tv.apk`, the only name version 1.0.1 looks for.
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).

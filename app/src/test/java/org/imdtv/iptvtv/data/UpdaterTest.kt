@@ -1,6 +1,7 @@
 package org.imdtv.iptvtv.data
 
 import org.imdtv.iptvtv.data.update.isNewer
+import org.imdtv.iptvtv.data.update.isOurApk
 import org.imdtv.iptvtv.data.update.plainNotes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +20,11 @@ class UpdaterTest {
         assertTrue(isNewer("v1.3.0", "1.3.0-beta1"))
         assertFalse(isNewer("v1.2.1", "1.3.0-beta1"))
         assertFalse(isNewer("v1.3.0-beta1", "1.3.0-beta1"))
+    }
+
+    @Test fun findsTheApkWithOrWithoutItsVersion() {
+        listOf("ghost-cable-tv.apk", "ghost-cable-tv-1.0.2.apk", "ghost-cable-tv-v1.10.0.apk").forEach { assertTrue(it, isOurApk(it)) }
+        listOf("imd-tv.apk", "ghost-cable-tv-source.zip", "ghost-cable-tv-1.0.2.apk.zip", "x-ghost-cable-tv.apk").forEach { assertFalse(it, isOurApk(it)) }
     }
 
     @Test fun notes() {
