@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Maintenant</string>
+    <string name="epg_tomorrow">Demain</string>
+    <string name="epg_hold_ok">Maintenez OK sur une chaîne pour plus d\'options</string>
+    <string name="epg_your_guides">Vos guides</string>
+    <string name="epg_add_guide">Ajouter un guide</string>
+    <string name="epg_add_phone">Ajouter un guide avec le téléphone</string>
+    <string name="epg_add_phone_expl">Scannez un code et saisissez l\'adresse sur votre téléphone</string>
+    <string name="epg_settings">Réglages du guide</string>
+    <string name="epg_offset">Décalage horaire du guide</string>
+    <string name="epg_offset_expl">Si tous les programmes sont à la mauvaise heure, décalez tout le guide</string>
+    <string name="epg_more">Autres réglages du guide</string>
+    <string name="epg_more_expl">Quel guide passe en premier, chaînes sans guide, vitesse, heures du rattrapage, stockage</string>
+    <string name="epg_playlists">Guides de chaque playlist</string>
+    <string name="epg_playlists_expl">Chaque playlist a ses propres guides</string>
+    <string name="epg_ok">Fonctionne</string>
+    <string name="epg_off">Désactivé</string>
+    <string name="epg_new">Pas encore téléchargé</string>
+    <string name="epg_bad">Problème</string>
+    <string name="epg_channels_n">Chaînes qui l\'utilisent : %1$d</string>
+    <string name="epg_turn_off">Désactiver</string>
+    <string name="epg_turn_on">Activer</string>
+    <string name="epg_failed">La dernière mise à jour a échoué : %1$s</string>
+    <string name="epg_none">Pas encore de guide. Ajoutez-en un ci-dessus ou attendez le téléchargement de celui de votre playlist</string>
+    <string name="epg_offset_of">Décalage horaire : %1$s</string>
+    <string name="epg_pause_note">Désactivé : ni téléchargé ni utilisé</string>
+    <string name="epg_remove">Supprimer</string>
+    <string name="epg_remove_expl">Supprimer « %1$s » et ses programmes ?</string>
+</resources>

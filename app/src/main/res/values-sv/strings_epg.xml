@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Nu</string>
+    <string name="epg_tomorrow">I morgon</string>
+    <string name="epg_hold_ok">Håll OK på en kanal för fler val</string>
+    <string name="epg_your_guides">Dina tablåer</string>
+    <string name="epg_add_guide">Lägg till en tablå</string>
+    <string name="epg_add_phone">Lägg till en tablå med mobilen</string>
+    <string name="epg_add_phone_expl">Skanna en kod och skriv adressen i mobilen</string>
+    <string name="epg_settings">Tablåinställningar</string>
+    <string name="epg_offset">Tablåns tidsförskjutning</string>
+    <string name="epg_offset_expl">Om alla program visas på fel tid, flytta hela tablån</string>
+    <string name="epg_more">Fler tablåinställningar</string>
+    <string name="epg_more_expl">Vilken tablå som går först, kanaler utan tablå, hastighet, catch-up-tider, lagring</string>
+    <string name="epg_playlists">Tablåer för varje spellista</string>
+    <string name="epg_playlists_expl">Varje spellista har egna tablåer</string>
+    <string name="epg_ok">Fungerar</string>
+    <string name="epg_off">Av</string>
+    <string name="epg_new">Inte hämtad än</string>
+    <string name="epg_bad">Problem</string>
+    <string name="epg_channels_n">Kanaler som använder den: %1$d</string>
+    <string name="epg_turn_off">Stäng av</string>
+    <string name="epg_turn_on">Slå på</string>
+    <string name="epg_failed">Senaste uppdateringen misslyckades: %1$s</string>
+    <string name="epg_none">Ingen tablå än. Lägg till en ovan eller vänta på spellistans egen</string>
+    <string name="epg_offset_of">Tidsförskjutning: %1$s</string>
+    <string name="epg_pause_note">Avstängd: hämtas inte och används inte</string>
+    <string name="epg_remove">Ta bort</string>
+    <string name="epg_remove_expl">Ta bort ”%1$s” och dess program?</string>
+</resources>

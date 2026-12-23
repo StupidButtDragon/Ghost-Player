@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Teraz</string>
+    <string name="epg_tomorrow">Jutro</string>
+    <string name="epg_hold_ok">Przytrzymaj OK na kanale, aby zobaczyć więcej opcji</string>
+    <string name="epg_your_guides">Twoje przewodniki</string>
+    <string name="epg_add_guide">Dodaj przewodnik</string>
+    <string name="epg_add_phone">Dodaj przewodnik telefonem</string>
+    <string name="epg_add_phone_expl">Zeskanuj kod i wpisz adres w telefonie</string>
+    <string name="epg_settings">Ustawienia przewodnika</string>
+    <string name="epg_offset">Przesunięcie czasu przewodnika</string>
+    <string name="epg_offset_expl">Jeśli wszystkie programy mają zły czas, przesuń cały przewodnik</string>
+    <string name="epg_more">Więcej ustawień przewodnika</string>
+    <string name="epg_more_expl">Który przewodnik jest pierwszy, kanały bez przewodnika, szybkość, czasy catch-up, pamięć</string>
+    <string name="epg_playlists">Przewodniki każdej playlisty</string>
+    <string name="epg_playlists_expl">Każda playlista ma własne przewodniki</string>
+    <string name="epg_ok">Działa</string>
+    <string name="epg_off">Wyłączony</string>
+    <string name="epg_new">Jeszcze nie pobrany</string>
+    <string name="epg_bad">Problem</string>
+    <string name="epg_channels_n">Kanały, które go używają: %1$d</string>
+    <string name="epg_turn_off">Wyłącz</string>
+    <string name="epg_turn_on">Włącz</string>
+    <string name="epg_failed">Ostatnia aktualizacja nie powiodła się: %1$s</string>
+    <string name="epg_none">Nie ma jeszcze przewodnika. Dodaj go powyżej lub poczekaj na przewodnik z playlisty</string>
+    <string name="epg_offset_of">Przesunięcie czasu: %1$s</string>
+    <string name="epg_pause_note">Wyłączony: nie jest pobierany ani używany</string>
+    <string name="epg_remove">Usuń</string>
+    <string name="epg_remove_expl">Usunąć „%1$s” i jego programy?</string>
+</resources>

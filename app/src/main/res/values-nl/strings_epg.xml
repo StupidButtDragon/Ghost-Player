@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Nu</string>
+    <string name="epg_tomorrow">Morgen</string>
+    <string name="epg_hold_ok">Houd OK ingedrukt op een zender voor meer opties</string>
+    <string name="epg_your_guides">Jouw gidsen</string>
+    <string name="epg_add_guide">Gids toevoegen</string>
+    <string name="epg_add_phone">Gids toevoegen met je telefoon</string>
+    <string name="epg_add_phone_expl">Scan een code en typ het adres op je telefoon</string>
+    <string name="epg_settings">Gidsinstellingen</string>
+    <string name="epg_offset">Tijdverschil van de gids</string>
+    <string name="epg_offset_expl">Staan alle programma\'s op de verkeerde tijd, verschuif dan de hele gids</string>
+    <string name="epg_more">Meer gidsinstellingen</string>
+    <string name="epg_more_expl">Welke gids eerst komt, zenders zonder gids, snelheid, terugkijktijden, opslag</string>
+    <string name="epg_playlists">Gidsen per afspeellijst</string>
+    <string name="epg_playlists_expl">Elke afspeellijst heeft eigen gidsen</string>
+    <string name="epg_ok">Werkt</string>
+    <string name="epg_off">Uit</string>
+    <string name="epg_new">Nog niet gedownload</string>
+    <string name="epg_bad">Probleem</string>
+    <string name="epg_channels_n">Zenders die hem gebruiken: %1$d</string>
+    <string name="epg_turn_off">Uitzetten</string>
+    <string name="epg_turn_on">Aanzetten</string>
+    <string name="epg_failed">De laatste update is mislukt: %1$s</string>
+    <string name="epg_none">Nog geen gids. Voeg er hierboven een toe of wacht tot die van je afspeellijst is gedownload</string>
+    <string name="epg_offset_of">Tijdverschil: %1$s</string>
+    <string name="epg_pause_note">Uitgezet: niet gedownload en niet gebruikt</string>
+    <string name="epg_remove">Verwijderen</string>
+    <string name="epg_remove_expl">“%1$s” en de programma\'s ervan verwijderen?</string>
+</resources>

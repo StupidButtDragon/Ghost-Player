@@ -359,6 +359,23 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Midnights of the days the listed channels' guide still covers, today first. */
+    suspend fun guideDays(): List<Long> {
+        val now = System.currentTimeMillis()
+        val keys = c.db.epgDao().linksFor(channels.value.take(200).map { it.id }).filterNot { it.isNoGuide }.map { ProgrammeEntity.key(it.sourceId, it.xmltvId) }.distinct()
+        return Timeline.days(now, (if (keys.isEmpty()) null else c.db.programmeDao().lastStart(keys)) ?: now)
+    }
+
+    /** The guide's day button: the same time of day on the day starting at [dayStart]; today = now. */
+    fun showDay(dayStart: Long) {
+        leavePast()
+        val now = System.currentTimeMillis()
+        val to = Timeline.sameTimeOn(dayStart, now)
+        if (to <= now) return
+        cursor.value = to
+        timeShift.value = Math.floorDiv(to - Timeline.windowStart(now), HALF_HOUR).toInt()
+    }
+
     /** "Pick a day": the cursor jumps to the first catch-up programme of the day starting at [dayStart]. */
     fun jumpToDay(ch: ChannelEntity, dayStart: Long, windowMin: Int) {
         viewModelScope.launch {
@@ -1039,7 +1056,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val HALF_HOUR = 30 * 60_000L
         const val WINDOW = 5 * HALF_HOUR // the widest guide (Glass, Liquid: 2½ hours)
-        const val MAX_SHIFT = 7 * 48 // 7 days of half-hours
+        const val MAX_SHIFT = 15 * 48 // half-hours: past the 14 days a guide can keep
         const val DAY = 86_400_000L
     }
 }

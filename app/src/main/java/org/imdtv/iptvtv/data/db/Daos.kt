@@ -485,11 +485,20 @@ abstract class ProgrammeDao {
     @Query("""SELECT p.epgChannelKey FROM (SELECT epgChannelKey, MAX(start) AS s FROM programme GROUP BY epgChannelKey) m
         JOIN programme p ON p.epgChannelKey = m.epgChannelKey AND p.start = m.s WHERE p.stop > :now GROUP BY p.epgChannelKey""")
     abstract suspend fun liveKeys(now: Long): List<String>
+    /** When the guide of [keys] ends (the last programme's start); from the (epgChannelKey, start) index alone. */
+    @Query("SELECT MAX(start) FROM programme WHERE epgChannelKey IN (:keys)") abstract suspend fun lastStart(keys: List<String>): Long?
     @Query("DELETE FROM programme") abstract suspend fun deleteAll()
 }
 
+/** [channels] shown channels take their guide from [sourceId]. */
+data class GuideUse(val sourceId: Long, val channels: Int)
+
 @Dao
 interface EpgDao {
+    @Query("""SELECT l.sourceId AS sourceId, count(*) AS channels FROM epg_link l JOIN channel ch ON ch.id = l.channelId
+              WHERE ch.providerId = :providerId AND ch.hidden = 0 AND l.xmltvId != '' GROUP BY l.sourceId""")
+    fun observeGuideUse(providerId: Long): Flow<List<GuideUse>>
+
     @Query("""SELECT l.xmltvId AS id, MAX(ch.archiveDays) AS days FROM epg_link l JOIN channel ch ON ch.id = l.channelId
               WHERE l.sourceId = :sourceId AND ch.archiveDays IS NOT NULL GROUP BY l.xmltvId""")
     suspend fun archiveDays(sourceId: Long): List<ArchiveDays>

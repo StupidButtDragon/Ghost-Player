@@ -62,13 +62,6 @@ import org.imdtv.iptvtv.data.settings.EPG_INTERVALS
 fun <T> StepperRow(title: String, explanation: String, values: List<T>, current: T, label: (T) -> String, modifier: Modifier = Modifier,
     onChange: (T) -> Unit) = ChoiceRow(title, explanation, values, current, { label(it) }, modifier, onPick = onChange)
 
-/** A source's time offset, typed (up to ±12 hours); its last status is the explanation. */
-@Composable
-fun OffsetRow(vm: SettingsViewModel, s: EpgSourceEntity, modifier: Modifier = Modifier) =
-    OffsetEntryRow(vm, stringResource(R.string.set_a_time_offset, sourceLabel(s)), s.lastStatus ?: stringResource(R.string.set_a_not_updated_yet), s.offsetMinutes, modifier) {
-        vm.setOffset(s.id, it)
-    }
-
 /**
  * A time offset: + or − picked from a list, then the hours and minutes typed with numbers only (user, 15 Dec: no full
  * keyboard). A plain row until OK, then the sign, two number boxes, Save and Cancel; a bad one says how to write it.
@@ -113,27 +106,163 @@ fun guideStatus(sources: List<EpgSourceEntity>, off: Set<String> = emptySet()): 
     // A guide switched off is never fetched again, so its last error would stay here for good.
     sources.filter { it.url !in off }.mapNotNull { it.lastStatus }.let { all -> all.firstOrNull { !it.startsWith("OK") } ?: all.firstOrNull() }
 
-/** The TV guide (EPG) group (spec §5.3). */
+/** How a guide source is doing, in one word beside its name. */
+enum class GuideRowState(@androidx.annotation.StringRes val labelRes: Int) {
+    OFF(R.string.epg_off), NEW(R.string.epg_new), OK(R.string.epg_ok), BAD(R.string.epg_bad)
+}
+
+fun guideRowState(s: EpgSourceEntity, off: Set<String>) = when {
+    s.url in off -> GuideRowState.OFF
+    s.lastStatus == null -> GuideRowState.NEW
+    s.lastStatus.startsWith("OK") -> GuideRowState.OK
+    else -> GuideRowState.BAD
+}
+
+/** "OK · 12:04 · 229k programmes" → "12:04 · 229k programmes": the row's state already says it works. */
+fun guideDetail(status: String) = status.removePrefix("OK").trimStart(' ', '·')
+
+/**
+ * The TV guide (EPG) group. Laid out as OwnTV's (GPL-3.0, see NOTICE): the update row, the guides themselves with one row
+ * each, and the few settings most people need; the rest is under More guide settings.
+ */
 @Composable
-fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier, onOpenSources: () -> Unit) {
+fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier, moreOpener: Modifier, onOpenSources: () -> Unit, onOpenMore: () -> Unit) {
     val s by vm.settings.collectAsState()
     val sources by vm.activeSources.collectAsState()
-    var confirmClear by remember { mutableStateOf(false) }
-    var osPrompt by remember { mutableStateOf(false) }
     val updating by vm.guideUpdating.collectAsState()
     val waiting by vm.guideWaiting.collectAsState()
-    SettingsHeading(R.string.set_h_sources, top = false)
-    SettingRow(stringResource(R.string.set_a_epg_sources), stringResource(R.string.set_a_epg_sources_expl), "${sources.size} ›", first.then(sourcesOpener)) { onOpenSources() }
-    PriorityRows(R.string.set_a_priority_where_guides, s.guideOrder, GuideKind.entries, 3, { stringResource(it.labelRes) }, defaults = DEFAULT_GUIDE_ORDER) { order ->
-        // #135: open-source first downloads every shown country's guide, which is slow; offer the page that turns them off.
-        if (order.firstOrNull() == GuideKind.OPEN_SOURCE && s.guideOrder.firstOrNull() != GuideKind.OPEN_SOURCE) osPrompt = true
-        vm.setGuideOrder(order)
+    val live = vm.providers.collectAsState().value.filterNot { it.type.mediaServer }
+    val active = vm.providerId.collectAsState().value.let { id -> live.find { it.id == id } }
+    SettingRow(stringResource(R.string.set_a_update_now), if (waiting != null) org.imdtv.iptvtv.ui.live.guideWaitText(waiting!!).trim() else if (updating) vm.guideProgress.collectAsState().value?.let { guideProgressText(it) } ?: stringResource(R.string.set_a_updating_guide) else stringResource(R.string.set_a_download_guide),
+        null, first, busy = updating) { vm.refreshGuide() }
+    if (active != null) {
+        SettingsHeading(R.string.epg_your_guides)
+        key(active.id) { GuideSourceRows(vm, active, sources, remember { FocusRequester() }) }
     }
-    // The menu title stops at 2 lines: the explanation goes in the body.
-    if (osPrompt) org.imdtv.iptvtv.ui.MenuFrame(stringResource(R.string.set_a_guide_open_source), { osPrompt = false }) { f ->
-        Text(stringResource(R.string.set_a_os_prompt), fontSize = 14.sp, color = Color.White, modifier = Modifier.padding(bottom = 10.dp))
-        org.imdtv.iptvtv.ui.MenuItem(stringResource(R.string.set_a_os_prompt_choose), Modifier.focusRequester(f)) { osPrompt = false; onOpenSources() }
-        org.imdtv.iptvtv.ui.MenuItem(stringResource(R.string.set_a_os_prompt_later), Modifier) { osPrompt = false }
+    if (live.size > 1 || active == null && live.isNotEmpty())
+        SettingRow(stringResource(R.string.epg_playlists), stringResource(R.string.epg_playlists_expl), "›", sourcesOpener) { onOpenSources() }
+    SettingsHeading(R.string.epg_settings)
+    if (active != null && sources.isNotEmpty()) GuideOffsetRow(vm, active.id, sources)
+    ChoiceRow(stringResource(R.string.set_a_update_every), stringResource(R.string.set_a_update_every_expl), EPG_INTERVALS, s.epgUpdateIntervalHours, { pluralStringResource(R.plurals.set_a_hours, it, it) }, default = AppSettings().epgUpdateIntervalHours) { h ->
+        vm.update { it.copy(epgUpdateIntervalHours = h) }
+    }
+    StepperRow(stringResource(R.string.set_a_days_keep), stringResource(R.string.set_a_days_keep_expl), (1..14).toList(), s.epgDaysToKeep, { "$it" }) { n ->
+        vm.update { it.copy(epgDaysToKeep = n) }
+    }
+    SettingRow(stringResource(R.string.epg_more), stringResource(R.string.epg_more_expl), "›", moreOpener) { onOpenMore() }
+}
+
+/** One offset for every source: each has its own, so setting one left the channels matched to the others unchanged. */
+@Composable
+private fun GuideOffsetRow(vm: SettingsViewModel, providerId: Long, sources: List<EpgSourceEntity>) =
+    OffsetEntryRow(vm, stringResource(R.string.epg_offset), stringResource(R.string.epg_offset_expl),
+        sources.map { it.offsetMinutes }.distinct().singleOrNull() ?: 0) { vm.setOffsetAll(providerId, it) }
+
+/** A playlist's guides: add one (typed or by phone), then a row for each, whose OK opens everything that can be done to it. */
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun GuideSourceRows(vm: SettingsViewModel, p: org.imdtv.iptvtv.data.db.ProviderEntity, sources: List<EpgSourceEntity>, first: FocusRequester) {
+    val settings by vm.settings.collectAsState()
+    val used by remember(p.id) { vm.guideUse(p.id) }.collectAsState(emptyMap())
+    val progress by vm.guideProgress.collectAsState()
+    var menu by remember { mutableStateOf<Long?>(null) }
+    var openSource by remember { mutableStateOf(false) }
+    val rows = remember { mutableMapOf<Long, FocusRequester>() }
+    EditRow(stringResource(R.string.epg_add_guide), stringResource(R.string.set_a_add_source_expl), null, "", Modifier.focusRequester(first), KeyboardType.Uri) { url ->
+        if (Uri.parse(url).host != null) vm.addSource(p.id, url)
+    }
+    // #40: the same phone form as Add playlist; each address sent (several: spaces or commas between) is added as if typed.
+    var phone by remember { mutableStateOf(false) }
+    val qrSpot = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    LaunchedEffect(phone) { if (phone) { kotlinx.coroutines.delay(150); qrSpot.bringIntoView() } } // the address under the QR starts off screen
+    SettingRow(stringResource(R.string.epg_add_phone), stringResource(R.string.epg_add_phone_expl), null) { phone = !phone }
+    if (phone) PhoneFormQr("addepg", stringResource(R.string.epg_add_guide), emptyList(), "",
+        listOf(org.imdtv.iptvtv.data.support.PhoneField("url", stringResource(R.string.set_b_epg_urls))),
+        onSubmit = { form ->
+            form["url"].orEmpty().split(Regex("""[\s,]+""")).filter { Uri.parse(it).host != null }.forEach { vm.addSource(p.id, it) }
+        }, Modifier.fillMaxWidth().padding(top = 6.dp).bringIntoViewRequester(qrSpot),
+        done = stringResource(R.string.set_a_phone_epg_done))
+    if (sources.isEmpty()) Text(stringResource(R.string.epg_none), fontSize = 14.sp, color = LocalTheme.current.colors.muted, modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+    val own = remember(p) { vm.ownGuideUrls(p) }
+    @Composable fun row(s: EpgSourceEntity) = key(s.id) {
+        val state = guideRowState(s, settings.guidesOff)
+        val running = progress?.takeIf { it.stage != org.imdtv.iptvtv.work.GuideStage.MATCHING && it.source == sourceLabel(s) }
+        val origin = stringResource(if (s.origin == ORIGIN_EPGSHARE) R.string.set_a_guide_open_source else if (s.url in own) R.string.set_a_sources_provider else R.string.set_a_sources_yours)
+        val detail = if (running != null) guideProgressText(running) else when (state) {
+            GuideRowState.OFF -> stringResource(R.string.epg_pause_note)
+            GuideRowState.NEW -> origin
+            GuideRowState.BAD -> stringResource(R.string.epg_failed, s.lastStatus.orEmpty())
+            GuideRowState.OK -> listOfNotNull(origin, stringResource(R.string.epg_channels_n, used[s.id] ?: 0), guideDetail(s.lastStatus.orEmpty()),
+                stringResource(R.string.epg_offset_of, formatOffset(s.offsetMinutes)).takeIf { s.offsetMinutes != 0 }).joinToString(" · ")
+        }
+        SettingRow(sourceLabel(s), detail, stringResource(state.labelRes) + " ›", Modifier.focusRequester(rows.getOrPut(s.id) { FocusRequester() }), busy = running != null) { menu = s.id }
+    }
+    val (open, others) = sources.partition { it.origin == ORIGIN_EPGSHARE }
+    others.sortedBy { it.url !in own }.forEach { row(it) }
+    // The open-source guide is a file per country: many rows nobody needs to read through, so they fold into one.
+    if (open.size <= 3) open.forEach { row(it) }
+    else {
+        SettingRow(stringResource(R.string.set_a_guide_open_source), stringResource(R.string.epg_channels_n, open.sumOf { used[it.id] ?: 0 }),
+            "${open.size} " + if (openSource) "▴" else "▾") { openSource = !openSource }
+        if (openSource) open.forEach { row(it) }
+    }
+    sources.find { it.id == menu }?.let { s ->
+        GuideSourceMenu(vm, s, s.url !in settings.guidesOff, onRemove = { menu = null; runCatching { first.requestFocus() }; vm.removeSource(p.id, s.id) }) {
+            menu = null; runCatching { rows[s.id]?.requestFocus() }
+        }
+    }
+}
+
+private enum class SourceStep { MENU, RENAME, OFFSET, REMOVE }
+
+/** OK on a guide: on/off, its time offset, rename and remove, in a window in the middle of the screen. */
+@Composable
+private fun GuideSourceMenu(vm: SettingsViewModel, s: EpgSourceEntity, on: Boolean, onRemove: () -> Unit, onDismiss: () -> Unit) {
+    var step by remember { mutableStateOf(SourceStep.MENU) }
+    val back = { step = SourceStep.MENU }
+    val label = sourceLabel(s)
+    androidx.compose.runtime.CompositionLocalProvider(org.imdtv.iptvtv.ui.LocalMenuCentred provides true) {
+        when (step) {
+            SourceStep.MENU -> org.imdtv.iptvtv.ui.MenuFrame(label, onDismiss) { f ->
+                org.imdtv.iptvtv.ui.MenuItem(stringResource(if (on) R.string.epg_turn_off else R.string.epg_turn_on), Modifier.focusRequester(f)) { vm.setGuideOn(s.url, !on); onDismiss() }
+                org.imdtv.iptvtv.ui.MenuItem(stringResource(R.string.epg_offset_of, formatOffset(s.offsetMinutes)), Modifier, more = true) { step = SourceStep.OFFSET }
+                // The app adds and removes the open-source guides itself (they follow the countries shown): those only turn off.
+                if (s.origin != ORIGIN_EPGSHARE) {
+                    org.imdtv.iptvtv.ui.MenuItem(stringResource(R.string.set_a_rename), Modifier, more = true) { step = SourceStep.RENAME }
+                    org.imdtv.iptvtv.ui.MenuItem(stringResource(R.string.epg_remove), Modifier, more = true, note = EpgImporter.logUrl(s.url)) { step = SourceStep.REMOVE }
+                }
+            }
+            SourceStep.RENAME -> org.imdtv.iptvtv.ui.TextPrompt(stringResource(R.string.set_a_rename), s.name.orEmpty(), stringResource(R.string.set_a_rename_expl, label),
+                onSave = { vm.renameSource(s.id, it); onDismiss() }, onDismiss = back)
+            SourceStep.OFFSET -> {
+                val steps = remember { (OFFSET_STEPS + s.offsetMinutes).distinct().sorted() }
+                org.imdtv.iptvtv.ui.ContextMenu(stringResource(R.string.set_a_time_offset, label), steps.map { m -> formatOffset(m) to { vm.setOffset(s.id, m); onDismiss() } }, steps.indexOf(s.offsetMinutes), back)
+            }
+            SourceStep.REMOVE -> org.imdtv.iptvtv.ui.ContextMenu(stringResource(R.string.epg_remove_expl, label),
+                listOf(stringResource(R.string.set_a_cancel) to back, stringResource(R.string.epg_remove) to onRemove), back)
+        }
+    }
+}
+
+/** More guide settings: what most people never need to touch. */
+@Composable
+fun EpgMorePage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, onClose: () -> Unit) {
+    val s by vm.settings.collectAsState()
+    val active = vm.providerId.collectAsState().value.let { id -> vm.providers.collectAsState().value.find { it.id == id && !it.type.mediaServer } }
+    var confirmClear by remember { mutableStateOf(false) }
+    var osPrompt by remember { mutableStateOf(false) }
+    BackHandler { onClose() }
+    LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
+    Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Text(stringResource(R.string.epg_more), fontSize = 20.sp, color = Color.White, modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
+    SettingsHeading(R.string.set_h_updates, top = false)
+    ChoiceRow(stringResource(R.string.set_a_update_speed), stringResource(R.string.set_a_update_speed_expl), org.imdtv.iptvtv.data.settings.UpdateSpeed.entries, s.updateSpeed,
+        { stringResource(it.labelRes) }, Modifier.focusRequester(first), default = AppSettings().updateSpeed) { v -> vm.update { it.copy(updateSpeed = v) } }
+    SwitchRow(stringResource(R.string.set_a_update_on_start), stringResource(R.string.set_a_update_on_start_expl), s.epgUpdateOnStart) { on ->
+        vm.update { it.copy(epgUpdateOnStart = on) }
+    }
+    SwitchRow(stringResource(R.string.set_a_update_on_playlist), stringResource(R.string.set_a_update_on_playlist_expl), s.epgUpdateOnPlaylistChange) { on ->
+        vm.update { it.copy(epgUpdateOnPlaylistChange = on) }
     }
     SettingsHeading(R.string.set_h_missing)
     SwitchRow(stringResource(R.string.set_a_borrow_guide), stringResource(R.string.set_a_borrow_guide_expl),
@@ -149,24 +278,21 @@ fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier
             (listOf("") + countries.mapNotNull { it.country } + s.autoGuideCountry).distinct(), s.autoGuideCountry,
             { v -> if (v.isEmpty()) all else org.imdtv.iptvtv.data.catalogue.countryLabel(v) }, default = "") { v -> vm.update { it.copy(autoGuideCountry = v) } }
     }
-    SettingsHeading(R.string.set_h_updates)
-    SettingRow(stringResource(R.string.set_a_update_now), if (waiting != null) org.imdtv.iptvtv.ui.live.guideWaitText(waiting!!).trim() else if (updating) vm.guideProgress.collectAsState().value?.let { guideProgressText(it) } ?: stringResource(R.string.set_a_updating_guide) else guideStatus(sources, s.guidesOff) ?: stringResource(R.string.set_a_download_guide),
-        null, busy = updating) { vm.refreshGuide() }
-    ChoiceRow(stringResource(R.string.set_a_update_every), stringResource(R.string.set_a_update_every_expl), EPG_INTERVALS, s.epgUpdateIntervalHours, { pluralStringResource(R.plurals.set_a_hours, it, it) }, default = AppSettings().epgUpdateIntervalHours) { h ->
-        vm.update { it.copy(epgUpdateIntervalHours = h) }
+    SettingsHeading(R.string.set_h_sources)
+    PriorityRows(R.string.set_a_priority_where_guides, s.guideOrder, GuideKind.entries, 3, { stringResource(it.labelRes) }, defaults = DEFAULT_GUIDE_ORDER) { order ->
+        // #135: open-source first downloads every shown country's guide, which is slow; offer the page that turns them off.
+        if (order.firstOrNull() == GuideKind.OPEN_SOURCE && s.guideOrder.firstOrNull() != GuideKind.OPEN_SOURCE) osPrompt = true
+        vm.setGuideOrder(order)
     }
-    ChoiceRow(stringResource(R.string.set_a_update_speed), stringResource(R.string.set_a_update_speed_expl), org.imdtv.iptvtv.data.settings.UpdateSpeed.entries, s.updateSpeed,
-        { stringResource(it.labelRes) }, default = AppSettings().updateSpeed) { v -> vm.update { it.copy(updateSpeed = v) } }
-    SwitchRow(stringResource(R.string.set_a_update_on_start), stringResource(R.string.set_a_update_on_start_expl), s.epgUpdateOnStart) { on ->
-        vm.update { it.copy(epgUpdateOnStart = on) }
+    // The menu title stops at 2 lines: the explanation goes in the body.
+    if (osPrompt) org.imdtv.iptvtv.ui.MenuFrame(stringResource(R.string.set_a_guide_open_source), { osPrompt = false }) { f ->
+        Text(stringResource(R.string.set_a_os_prompt), fontSize = 14.sp, color = Color.White, modifier = Modifier.padding(bottom = 10.dp))
+        org.imdtv.iptvtv.ui.MenuItem(stringResource(R.string.set_a_os_prompt_choose), Modifier.focusRequester(f)) { osPrompt = false; onClose() }
+        org.imdtv.iptvtv.ui.MenuItem(stringResource(R.string.set_a_os_prompt_later), Modifier) { osPrompt = false }
     }
-    SwitchRow(stringResource(R.string.set_a_update_on_playlist), stringResource(R.string.set_a_update_on_playlist_expl), s.epgUpdateOnPlaylistChange) { on ->
-        vm.update { it.copy(epgUpdateOnPlaylistChange = on) }
-    }
+    // #149: the provider's archive can run off from its guide; this moves only the times asked for in catch-up.
+    if (active != null) OffsetEntryRow(vm, stringResource(R.string.set_a_catchup_offset), stringResource(R.string.set_a_catchup_offset_expl), active.catchUpOffsetMinutes) { vm.setCatchUpOffset(active.id, it) }
     SettingsHeading(R.string.set_h_storage)
-    StepperRow(stringResource(R.string.set_a_days_keep), stringResource(R.string.set_a_days_keep_expl), (1..14).toList(), s.epgDaysToKeep, { "$it" }) { n ->
-        vm.update { it.copy(epgDaysToKeep = n) }
-    }
     StepperRow(stringResource(R.string.set_a_past_days_keep), stringResource(R.string.set_a_past_days_keep_expl), (0..7).toList(), s.epgPastDays, { "$it" }) { n ->
         vm.update { it.copy(epgPastDays = n) }
     }
@@ -175,16 +301,15 @@ fun EpgGroupRows(vm: SettingsViewModel, first: Modifier, sourcesOpener: Modifier
         if (confirmClear) stringResource(R.string.set_a_clear_guide_confirm) else stringResource(R.string.set_a_clear_guide_expl),
         null,
     ) { if (confirmClear) { vm.clearGuideData(); confirmClear = false } else confirmClear = true }
+    }
 }
 
-/** EPG sources: one row per playlist, each opening its sources (add, rename, time offset, remove, open-source on/off). */
+/** EPG sources: one row per playlist, each opening its sources (as the group's own list). */
 @Composable
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun EpgSourcesPage(vm: SettingsViewModel, modifier: Modifier, first: FocusRequester, park: () -> Unit,
                    /** Sets the pane's enter target: focus comes back from the parked group, and the pane's enter rule would pick the first row. */ setEnter: (FocusRequester?) -> Unit, onClose: () -> Unit) {
     val all by vm.providers.collectAsState()
     val providers = all.filterNot { it.type.mediaServer } // Plex, Jellyfin, SMB…: no live TV, so no guide
-    val settings by vm.settings.collectAsState()
     var open by remember { mutableStateOf<Long?>(null) }
     val rows = remember { mutableMapOf<Long, FocusRequester>() }
     var refocus by remember { mutableStateOf<Long?>(null) }
@@ -194,62 +319,21 @@ fun EpgSourcesPage(vm: SettingsViewModel, modifier: Modifier, first: FocusReques
     BackHandler { if (open != null && single == null) { park(); refocus = open; open = null } else onClose() }
     LaunchedEffect(open) { val t = refocus?.let(rows::get) ?: first; setEnter(t); withFrameNanos { }; runCatching { t.requestFocus() }; setEnter(null); refocus = null }
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(if (shown != null && single == null) stringResource(R.string.set_a_epg_sources_of, shown.name) else stringResource(R.string.set_a_epg_sources), fontSize = 20.sp, color = Color.White,
+        Text(if (shown != null && single == null) stringResource(R.string.set_a_epg_sources_of, shown.name) else stringResource(R.string.epg_playlists), fontSize = 20.sp, color = Color.White,
             modifier = Modifier.padding(top = 6.dp, bottom = 18.dp))
         if (shown == null) providers.forEachIndexed { i, p ->
             key(p.id) {
                 val sources by remember(p.id) { vm.sources(p.id) }.collectAsState(emptyList())
                 val r = rows.getOrPut(p.id) { FocusRequester() }
-                SettingRow(p.name, stringResource(R.string.set_a_epg_sources_playlist_expl), "${sources.size} ›",
+                SettingRow(p.name, stringResource(R.string.epg_playlists_expl), "${sources.size} ›",
                     (if (i == 0) Modifier.focusRequester(first) else Modifier).focusRequester(r)) { park(); open = p.id }
             }
         } else key(shown.id) {
-            val p = shown
-            val sources by remember(p.id) { vm.sources(p.id) }.collectAsState(emptyList())
-// Sub-headings for each part (user, 15 Dec).
-            Text(stringResource(R.string.set_a_new_source), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(top = 0.dp))
-            EditRow(stringResource(R.string.set_a_add_source), stringResource(R.string.set_a_add_source_expl), null, "", Modifier.focusRequester(first), KeyboardType.Uri) { url ->
-                if (Uri.parse(url).host != null) vm.addSource(p.id, url)
-            }
-            // #40: the same phone form as Add playlist; each address sent (several: spaces or commas between) is added as if typed.
-            var phone by remember { mutableStateOf(false) }
-            val qrSpot = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-            LaunchedEffect(phone) { if (phone) { kotlinx.coroutines.delay(150); qrSpot.bringIntoView() } } // the address under the QR starts off screen
-            SettingRow(stringResource(R.string.set_b_use_phone), stringResource(R.string.set_a_add_source_expl), null) { phone = !phone }
-            if (phone) PhoneFormQr("addepg", stringResource(R.string.set_a_add_source), emptyList(), "",
-                listOf(org.imdtv.iptvtv.data.support.PhoneField("url", stringResource(R.string.set_b_epg_urls))),
-                onSubmit = { form ->
-                    form["url"].orEmpty().split(Regex("""[\s,]+""")).filter { Uri.parse(it).host != null }.forEach { vm.addSource(p.id, it) }
-                }, Modifier.fillMaxWidth().padding(top = 6.dp).bringIntoViewRequester(qrSpot),
-                done = stringResource(R.string.set_a_phone_epg_done))
-            // #149: the provider's archive can run off from its guide; this moves only the times asked for in catch-up.
-Text(stringResource(R.string.set_a_time_offsets), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(top = 22.dp))
-            OffsetEntryRow(vm, stringResource(R.string.set_a_catchup_offset), stringResource(R.string.set_a_catchup_offset_expl), p.catchUpOffsetMinutes, Modifier.padding(top = 12.dp)) { vm.setCatchUpOffset(p.id, it) }
-            // One offset for every source: each has its own, so setting one left the channels matched to the others unchanged.
-            if (sources.size > 1) OffsetEntryRow(vm, stringResource(R.string.set_a_time_offset_all), stringResource(R.string.set_a_time_offset_all_expl),
-                sources.map { it.offsetMinutes }.distinct().singleOrNull() ?: 0, Modifier.padding(top = 12.dp)) { vm.setOffsetAll(p.id, it) }
-            // Headed by where each came from (user, 15 Dec): the provider's own, ones typed in, then the open-source ones.
-            val own = remember(p) { vm.ownGuideUrls(p) }
-            listOf(R.string.set_a_sources_provider to sources.filter { it.origin != ORIGIN_EPGSHARE && it.url in own },
-                R.string.set_a_sources_yours to sources.filter { it.origin != ORIGIN_EPGSHARE && it.url !in own },
-                R.string.set_a_sources_open to sources.filter { it.origin == ORIGIN_EPGSHARE }).filter { it.second.isNotEmpty() }.forEach { (heading, list) ->
-            Text(stringResource(heading), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(top = 22.dp))
-            list.forEach { s ->
-                key(s.id) {
-                    var confirmRemove by remember { mutableStateOf(false) }
-                    OffsetRow(vm, s, Modifier.padding(top = 12.dp))
-                    // Open-source (epgshare01) sources follow the shown countries; the app adds and removes them, the user can turn one off.
-                    if (s.origin == ORIGIN_EPGSHARE) {
-                        SwitchRow(stringResource(R.string.set_a_use_source, sourceLabel(s)), stringResource(R.string.set_a_use_source_expl), s.url !in settings.guidesOff) { on -> vm.setGuideOn(s.url, on) }
-                    } else {
-                        EditRow(stringResource(R.string.set_a_rename), stringResource(R.string.set_a_rename_expl, sourceLabel(s)), null, s.name.orEmpty()) { vm.renameSource(s.id, it) }
-                        SettingRow(stringResource(R.string.set_a_remove_source), if (confirmRemove) stringResource(R.string.set_a_remove_source_confirm) else EpgImporter.logUrl(s.url), null) {
-                            if (confirmRemove) { runCatching { first.requestFocus() }; vm.removeSource(p.id, s.id) } else confirmRemove = true
-                        }
-                    }
-                }
-            }
-            }
+            val sources by remember(shown.id) { vm.sources(shown.id) }.collectAsState(emptyList())
+            GuideSourceRows(vm, shown, sources, first)
+            SettingsHeading(R.string.set_a_time_offsets)
+            if (sources.isNotEmpty()) GuideOffsetRow(vm, shown.id, sources)
+            OffsetEntryRow(vm, stringResource(R.string.set_a_catchup_offset), stringResource(R.string.set_a_catchup_offset_expl), shown.catchUpOffsetMinutes) { vm.setCatchUpOffset(shown.id, it) }
         }
     }
 }

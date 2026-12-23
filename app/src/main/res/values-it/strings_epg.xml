@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Adesso</string>
+    <string name="epg_tomorrow">Domani</string>
+    <string name="epg_hold_ok">Tieni premuto OK su un canale per altre opzioni</string>
+    <string name="epg_your_guides">Le tue guide</string>
+    <string name="epg_add_guide">Aggiungi una guida</string>
+    <string name="epg_add_phone">Aggiungi una guida con il telefono</string>
+    <string name="epg_add_phone_expl">Scansiona un codice e scrivi l\'indirizzo sul telefono</string>
+    <string name="epg_settings">Impostazioni della guida</string>
+    <string name="epg_offset">Differenza oraria della guida</string>
+    <string name="epg_offset_expl">Se tutti i programmi hanno l\'orario sbagliato, sposta tutta la guida</string>
+    <string name="epg_more">Altre impostazioni della guida</string>
+    <string name="epg_more_expl">Quale guida viene prima, canali senza guida, velocità, orari catch-up, spazio</string>
+    <string name="epg_playlists">Guide di ogni playlist</string>
+    <string name="epg_playlists_expl">Ogni playlist ha le sue guide</string>
+    <string name="epg_ok">Funziona</string>
+    <string name="epg_off">Disattivata</string>
+    <string name="epg_new">Non ancora scaricata</string>
+    <string name="epg_bad">Problema</string>
+    <string name="epg_channels_n">Canali che la usano: %1$d</string>
+    <string name="epg_turn_off">Disattiva</string>
+    <string name="epg_turn_on">Attiva</string>
+    <string name="epg_failed">L\'ultimo aggiornamento non è riuscito: %1$s</string>
+    <string name="epg_none">Ancora nessuna guida. Aggiungine una qui sopra o attendi quella della tua playlist</string>
+    <string name="epg_offset_of">Differenza oraria: %1$s</string>
+    <string name="epg_pause_note">Disattivata: non scaricata e non usata</string>
+    <string name="epg_remove">Rimuovi</string>
+    <string name="epg_remove_expl">Rimuovere “%1$s” e i suoi programmi?</string>
+</resources>

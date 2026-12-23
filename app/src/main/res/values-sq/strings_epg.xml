@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Tani</string>
+    <string name="epg_tomorrow">Nesër</string>
+    <string name="epg_hold_ok">Mbaj shtypur OK mbi një kanal për më shumë opsione</string>
+    <string name="epg_your_guides">Udhëzuesit e tu</string>
+    <string name="epg_add_guide">Shto një udhëzues</string>
+    <string name="epg_add_phone">Shto një udhëzues me telefon</string>
+    <string name="epg_add_phone_expl">Skano një kod dhe shkruaj adresën në telefon</string>
+    <string name="epg_settings">Cilësimet e udhëzuesit</string>
+    <string name="epg_offset">Zhvendosja e orës së udhëzuesit</string>
+    <string name="epg_offset_expl">Nëse të gjitha programet dalin në orë të gabuar, zhvendos gjithë udhëzuesin</string>
+    <string name="epg_more">Më shumë cilësime të udhëzuesit</string>
+    <string name="epg_more_expl">Cili udhëzues vjen i pari, kanalet pa udhëzues, shpejtësia, orët e catch-up, hapësira</string>
+    <string name="epg_playlists">Udhëzuesit e çdo liste</string>
+    <string name="epg_playlists_expl">Çdo listë ka udhëzuesit e vet</string>
+    <string name="epg_ok">Punon</string>
+    <string name="epg_off">Fikur</string>
+    <string name="epg_new">Ende i pashkarkuar</string>
+    <string name="epg_bad">Problem</string>
+    <string name="epg_channels_n">Kanale që e përdorin: %1$d</string>
+    <string name="epg_turn_off">Fike</string>
+    <string name="epg_turn_on">Ndize</string>
+    <string name="epg_failed">Përditësimi i fundit dështoi: %1$s</string>
+    <string name="epg_none">Ende s\'ka udhëzues. Shto një më sipër ose prit atë të listës sate</string>
+    <string name="epg_offset_of">Zhvendosja e orës: %1$s</string>
+    <string name="epg_pause_note">I fikur: nuk shkarkohet dhe nuk përdoret</string>
+    <string name="epg_remove">Hiq</string>
+    <string name="epg_remove_expl">Të hiqet “%1$s” dhe programet e tij?</string>
+</resources>

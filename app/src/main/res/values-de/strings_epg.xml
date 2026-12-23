@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Jetzt</string>
+    <string name="epg_tomorrow">Morgen</string>
+    <string name="epg_hold_ok">OK auf einem Sender halten für mehr Optionen</string>
+    <string name="epg_your_guides">Deine Programmführer</string>
+    <string name="epg_add_guide">Programmführer hinzufügen</string>
+    <string name="epg_add_phone">Programmführer per Handy hinzufügen</string>
+    <string name="epg_add_phone_expl">Code scannen und die Adresse am Handy eingeben</string>
+    <string name="epg_settings">Einstellungen des Programmführers</string>
+    <string name="epg_offset">Zeitverschiebung</string>
+    <string name="epg_offset_expl">Wenn alle Sendungen zur falschen Zeit angezeigt werden, den ganzen Programmführer verschieben</string>
+    <string name="epg_more">Weitere Einstellungen</string>
+    <string name="epg_more_expl">Welcher Programmführer zuerst kommt, Sender ohne Programm, Tempo, Catch-up-Zeiten, Speicher</string>
+    <string name="epg_playlists">Programmführer je Playlist</string>
+    <string name="epg_playlists_expl">Jede Playlist hat eigene Programmführer</string>
+    <string name="epg_ok">Funktioniert</string>
+    <string name="epg_off">Aus</string>
+    <string name="epg_new">Noch nicht geladen</string>
+    <string name="epg_bad">Problem</string>
+    <string name="epg_channels_n">Sender damit: %1$d</string>
+    <string name="epg_turn_off">Ausschalten</string>
+    <string name="epg_turn_on">Einschalten</string>
+    <string name="epg_failed">Letzte Aktualisierung fehlgeschlagen: %1$s</string>
+    <string name="epg_none">Noch kein Programmführer. Füge oben einen hinzu oder warte, bis der deiner Playlist geladen ist</string>
+    <string name="epg_offset_of">Zeitverschiebung: %1$s</string>
+    <string name="epg_pause_note">Ausgeschaltet: wird nicht geladen und nicht verwendet</string>
+    <string name="epg_remove">Entfernen</string>
+    <string name="epg_remove_expl">„%1$s“ und seine Sendungen entfernen?</string>
+</resources>

@@ -126,6 +126,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
 
     fun sources(providerId: Long): Flow<List<EpgSourceEntity>> = c.db.epgDao().observeSources(providerId)
 
+    /** How many of the playlist's channels each guide feeds, by source id. */
+    fun guideUse(providerId: Long): Flow<Map<Long, Int>> = c.db.epgDao().observeGuideUse(providerId).map { l -> l.associate { it.sourceId to it.channels } }
+
     /** The active playlist's EPG sources (TV guide page). */
     val activeSources: StateFlow<List<EpgSourceEntity>> by lazy { perProvider(emptyList()) { sources(it) } } // providerId is declared below
 

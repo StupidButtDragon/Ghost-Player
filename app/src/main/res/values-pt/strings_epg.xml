@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">Agora</string>
+    <string name="epg_tomorrow">Amanhã</string>
+    <string name="epg_hold_ok">Mantenha OK num canal para mais opções</string>
+    <string name="epg_your_guides">Os seus guias</string>
+    <string name="epg_add_guide">Adicionar um guia</string>
+    <string name="epg_add_phone">Adicionar um guia com o telemóvel</string>
+    <string name="epg_add_phone_expl">Leia um código e escreva o endereço no telemóvel</string>
+    <string name="epg_settings">Definições do guia</string>
+    <string name="epg_offset">Diferença horária do guia</string>
+    <string name="epg_offset_expl">Se todos os programas aparecem à hora errada, mova todo o guia</string>
+    <string name="epg_more">Mais definições do guia</string>
+    <string name="epg_more_expl">Que guia vem primeiro, canais sem guia, velocidade, horas do catch-up, armazenamento</string>
+    <string name="epg_playlists">Guias de cada lista</string>
+    <string name="epg_playlists_expl">Cada lista tem os seus próprios guias</string>
+    <string name="epg_ok">A funcionar</string>
+    <string name="epg_off">Desligado</string>
+    <string name="epg_new">Ainda não transferido</string>
+    <string name="epg_bad">Problema</string>
+    <string name="epg_channels_n">Canais que o usam: %1$d</string>
+    <string name="epg_turn_off">Desligar</string>
+    <string name="epg_turn_on">Ligar</string>
+    <string name="epg_failed">A última atualização falhou: %1$s</string>
+    <string name="epg_none">Ainda não há guia. Adicione um acima ou aguarde o da sua lista</string>
+    <string name="epg_offset_of">Diferença horária: %1$s</string>
+    <string name="epg_pause_note">Desligado: não é transferido nem usado</string>
+    <string name="epg_remove">Remover</string>
+    <string name="epg_remove_expl">Remover “%1$s” e os seus programas?</string>
+</resources>

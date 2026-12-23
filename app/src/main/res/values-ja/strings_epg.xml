@@ -1,0 +1,29 @@
+<resources>
+    <string name="epg_now">現在</string>
+    <string name="epg_tomorrow">明日</string>
+    <string name="epg_hold_ok">チャンネルでOKを長押しすると、その他のオプションを表示</string>
+    <string name="epg_your_guides">番組表ソース</string>
+    <string name="epg_add_guide">番組表を追加</string>
+    <string name="epg_add_phone">スマホで番組表を追加</string>
+    <string name="epg_add_phone_expl">コードを読み取り、スマホでアドレスを入力</string>
+    <string name="epg_settings">番組表の設定</string>
+    <string name="epg_offset">番組表の時差</string>
+    <string name="epg_offset_expl">すべての番組の時刻がずれている場合は、番組表全体をずらします</string>
+    <string name="epg_more">その他の番組表設定</string>
+    <string name="epg_more_expl">優先する番組表、番組表のないチャンネル、更新速度、見逃し配信の時刻、保存容量</string>
+    <string name="epg_playlists">プレイリストごとの番組表</string>
+    <string name="epg_playlists_expl">プレイリストごとに番組表があります</string>
+    <string name="epg_ok">正常</string>
+    <string name="epg_off">オフ</string>
+    <string name="epg_new">未ダウンロード</string>
+    <string name="epg_bad">問題あり</string>
+    <string name="epg_channels_n">使用中のチャンネル: %1$d</string>
+    <string name="epg_turn_off">オフにする</string>
+    <string name="epg_turn_on">オンにする</string>
+    <string name="epg_failed">前回の更新に失敗しました: %1$s</string>
+    <string name="epg_none">番組表がまだありません。上で追加するか、プレイリストの番組表のダウンロードをお待ちください</string>
+    <string name="epg_offset_of">時差: %1$s</string>
+    <string name="epg_pause_note">オフ: ダウンロードも使用もしません</string>
+    <string name="epg_remove">削除</string>
+    <string name="epg_remove_expl">「%1$s」とその番組を削除しますか？</string>
+</resources>
