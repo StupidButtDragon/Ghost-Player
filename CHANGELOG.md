@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.5.0
+- SportsHub: a month Calendar of your teams' and competitions' games
+- SportsHub: On Now lists the sport on your own channels, from the TV guide
+- SportsHub: hold OK on a team for its fixtures and results
+- SportsHub: Score Alerts show a line on screen when a favourite team's game starts, someone scores, and at the end (SportsHub Settings, off at first)
+- SportsHub: when the guide doesn't name a game, its page suggests likely channels
+- SportsHub: tennis rankings, NASCAR and IndyCar standings, and 19 more competitions
+
 ## 1.4.0
 - SportsHub: netball, badminton, athletics, figure skating, curling, water polo, WRC, WEC, World Superbikes, BTCC, DTM, Formula 2, Premier Lacrosse League and AFL Women's
 - SportsHub: use your own paid TheSportsDB key for full days of events (Settings, SportsHub, Override the Default Key)

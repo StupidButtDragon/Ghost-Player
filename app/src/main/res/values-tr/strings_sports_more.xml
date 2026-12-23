@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Takvim</string>
+    <string name="sports_on_now">Şu An Yayında</string>
+    <string name="sports_fixtures">Fikstür</string>
+    <string name="sports_results">Sonuçlar</string>
+    <string name="sports_team_games">%1$s: fikstür ve sonuçlar</string>
+    <string name="sports_team_hint">Fikstür ve sonuçlar için bir takımda OK\'e basılı tutun</string>
+    <string name="sports_team_none">Şu anda bir şey yok.</string>
+    <string name="sports_calendar_hint">Takvimi doldurmak için favori takım veya turnuva seçin.</string>
+    <string name="sports_on_now_none">TV rehberinizde şu an ya da önümüzdeki yarım saatte spor yok.</string>
+    <string name="sports_other">Diğer Spor</string>
+    <string name="sports_likely">Olası kanallar</string>
+    <string name="sports_alerts">Skor Bildirimleri</string>
+    <string name="sports_alerts_expl">Favori takımın maçı başladığında, sayı olduğunda ve bittiğinde ekranda bir satır. Görüntüden önce gelebilir. Skorlar uygulama açıkken alınır</string>
+    <string name="sports_alert_started">Başladı</string>
+    <string name="sports_alert_score">%1$s sayı buldu!</string>
+</resources>

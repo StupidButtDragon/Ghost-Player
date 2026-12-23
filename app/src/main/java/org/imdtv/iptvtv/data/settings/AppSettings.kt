@@ -411,6 +411,8 @@ data class AppSettings(
     val spoilerFree: Boolean = false,
     /** SportsHub › Game reminders (#96): a popup before a followed team's game; ESPN is then asked while the app is open. */
     val sportsReminders: Boolean = false,
+    /** SportsHub › Score alerts: a line on screen when a followed team's game starts, a side scores, and at the end. */
+    val sportsAlerts: Boolean = false,
     /** Playback › Match frame rate (#100): full screen asks the TV for a mode at the stream's rate (25 fps → 50 Hz). */
     val matchFrameRate: Boolean = false,
     /** Playback › OK opens full screen (#97): one OK on a channel goes full screen, no preview first. */

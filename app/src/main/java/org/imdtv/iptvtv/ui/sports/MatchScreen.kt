@@ -82,6 +82,11 @@ fun MatchScreen(vm: SportsViewModel, live: LiveViewModel, game: Game, onFull: (C
     val failed by vm.matchFailed.collectAsState()
     val strip by live.strip.collectAsState()
     val watch by produceState(emptyList<OnTv>(), game.id) { value = vm.whereToWatch(game, strip) }
+    // The guide names few or none: channels named for the competition or its broadcaster.
+    val likely by produceState(emptyList<ChannelEntity>(), game.id) {
+        val on = vm.whereToWatch(game, strip)
+        value = if (on.size > 2) emptyList() else vm.likely(game, strip).filter { ch -> on.none { it.ch.id == ch.id } }
+    }
     val firstWatch = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
     val m = fetched?.value
     val g = m?.game ?: if (spoilerFree) game.spoilerFree() else game
@@ -106,6 +111,11 @@ fun MatchScreen(vm: SportsViewModel, live: LiveViewModel, game: Game, onFull: (C
                                 line.forEachIndexed { i, tv -> WatchCard(tv, if (r == 0 && i == 0) Modifier.focusRequester(firstWatch) else Modifier) { onFull(tv.ch) } }
                                 if (r == 0) FindCard(if (watch.isEmpty()) Modifier.focusRequester(firstWatch) else Modifier, onFind)
                             }
+                        }
+                        if (likely.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.sports_likely), fontSize = 12.sp, color = colors.muted, maxLines = 1)
+                            likely.forEach { ch -> FocusBox({ onFull(ch) }) { f -> Text(ch.name, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = if (f) colors.onFocus else Color.White, maxLines = 1,
+                                modifier = Modifier.clip(RoundedCornerShape(15.dp)).background(if (f) Color.White else colors.cell).padding(horizontal = 14.dp, vertical = 6.dp)) } }
                         }
                     }
                     // More channels to the right: like the SportsHub box's "more below" marker.

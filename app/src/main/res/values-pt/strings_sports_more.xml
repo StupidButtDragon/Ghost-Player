@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Calendário</string>
+    <string name="sports_on_now">A dar agora</string>
+    <string name="sports_fixtures">Próximos jogos</string>
+    <string name="sports_results">Resultados</string>
+    <string name="sports_team_games">%1$s: jogos e resultados</string>
+    <string name="sports_team_hint">Mantenha OK numa equipa para ver jogos e resultados</string>
+    <string name="sports_team_none">Nada de momento.</string>
+    <string name="sports_calendar_hint">Escolha equipas ou competições favoritas para preencher o calendário.</string>
+    <string name="sports_on_now_none">O guia de TV não mostra desporto agora nem na próxima meia hora.</string>
+    <string name="sports_other">Outros desportos</string>
+    <string name="sports_likely">Canais prováveis</string>
+    <string name="sports_alerts">Alertas de resultado</string>
+    <string name="sports_alerts_expl">Uma linha no ecrã quando começa o jogo de uma equipa favorita, quando alguém marca e no fim. Pode chegar antes da imagem. Os resultados são obtidos enquanto a app está aberta</string>
+    <string name="sports_alert_started">Começou</string>
+    <string name="sports_alert_score">Marca %1$s!</string>
+</resources>

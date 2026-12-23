@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Kalender</string>
+    <string name="sports_on_now">Nu bezig</string>
+    <string name="sports_fixtures">Programma</string>
+    <string name="sports_results">Uitslagen</string>
+    <string name="sports_team_games">%1$s: programma en uitslagen</string>
+    <string name="sports_team_hint">Houd OK op een team ingedrukt voor programma en uitslagen</string>
+    <string name="sports_team_none">Op dit moment niets.</string>
+    <string name="sports_calendar_hint">Kies favoriete teams of competities om de kalender te vullen.</string>
+    <string name="sports_on_now_none">Volgens je tv-gids is er nu en het komende half uur geen sport.</string>
+    <string name="sports_other">Andere sport</string>
+    <string name="sports_likely">Waarschijnlijke zenders</string>
+    <string name="sports_alerts">Scoremeldingen</string>
+    <string name="sports_alerts_expl">Een regel in beeld als de wedstrijd van een favoriet team begint, als er gescoord wordt en aan het eind. Kan vóór het beeld komen. Scores worden dan opgehaald zolang de app open is</string>
+    <string name="sports_alert_started">Begonnen</string>
+    <string name="sports_alert_score">%1$s scoort!</string>
+</resources>

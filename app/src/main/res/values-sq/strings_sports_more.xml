@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Kalendari</string>
+    <string name="sports_on_now">Tani në TV</string>
+    <string name="sports_fixtures">Ndeshjet e ardhshme</string>
+    <string name="sports_results">Rezultatet</string>
+    <string name="sports_team_games">%1$s: ndeshjet dhe rezultatet</string>
+    <string name="sports_team_hint">Mbaj shtypur OK te një ekip për ndeshjet dhe rezultatet</string>
+    <string name="sports_team_none">Asgjë për momentin.</string>
+    <string name="sports_calendar_hint">Zgjidh ekipe ose gara të preferuara për të mbushur kalendarin.</string>
+    <string name="sports_on_now_none">Guida TV nuk tregon sport tani apo në gjysmën e orës së ardhshme.</string>
+    <string name="sports_other">Sporte të tjera</string>
+    <string name="sports_likely">Kanale të mundshme</string>
+    <string name="sports_alerts">Njoftime rezultati</string>
+    <string name="sports_alerts_expl">Një rresht në ekran kur nis ndeshja e një ekipi të preferuar, kur dikush shënon dhe në fund. Mund të vijë para pamjes. Rezultatet merren sa kohë aplikacioni është i hapur</string>
+    <string name="sports_alert_started">Filloi</string>
+    <string name="sports_alert_score">Shënon %1$s!</string>
+</resources>

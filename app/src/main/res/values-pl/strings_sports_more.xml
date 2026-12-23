@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">Kalendarz</string>
+    <string name="sports_on_now">Teraz w TV</string>
+    <string name="sports_fixtures">Terminarz</string>
+    <string name="sports_results">Wyniki</string>
+    <string name="sports_team_games">%1$s: terminarz i wyniki</string>
+    <string name="sports_team_hint">Przytrzymaj OK na drużynie, aby zobaczyć terminarz i wyniki</string>
+    <string name="sports_team_none">Na razie nic.</string>
+    <string name="sports_calendar_hint">Wybierz ulubione drużyny lub rozgrywki, aby wypełnić kalendarz.</string>
+    <string name="sports_on_now_none">Według przewodnika TV teraz ani przez najbliższe pół godziny nie ma sportu.</string>
+    <string name="sports_other">Inne sporty</string>
+    <string name="sports_likely">Prawdopodobne kanały</string>
+    <string name="sports_alerts">Powiadomienia o wynikach</string>
+    <string name="sports_alerts_expl">Wiersz na ekranie, gdy zaczyna się mecz ulubionej drużyny, gdy ktoś zdobywa punkt i na koniec. Może wyprzedzić obraz. Wyniki są wtedy pobierane, gdy aplikacja jest otwarta</string>
+    <string name="sports_alert_started">Rozpoczęty</string>
+    <string name="sports_alert_score">Punkt dla: %1$s!</string>
+</resources>

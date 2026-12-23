@@ -69,6 +69,10 @@ class SearchRepositoryTest {
         val r = repo.guide(p, emptyList(), "doctor who", now)
         assertEquals(listOf(now - h / 2 to "BBC One HD", now + 3 * h to "ITV", now + 6 * h to "BBC One HD"), r.map { it.p.start to it.ch.name })
         assertEquals(listOf("100% Doctor Who"), repo.guide(p, emptyList(), "100%", now).map { it.p.title }) // % is literal, not a wildcard
+        // SportsHub, On now: every copy of a channel, on its own clock; the ended, the later and the names not wanted left out.
+        val on = repo.between(p, emptyList(), now, now + h / 2) { "SD" !in it }
+        assertEquals(listOf(now - h / 2 to "BBC One HD"), on.map { it.p.start to it.ch.name })
+        assertEquals(listOf("BBC One HD", "BBC One SD", "ITV"), repo.between(p, emptyList(), now, now + 2 * h + h / 2) { true }.map { it.ch.name }.sorted())
     }
 
     @Test fun hiddenExcluded() = runTest {

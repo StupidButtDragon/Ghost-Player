@@ -16,6 +16,8 @@ import org.imdtv.iptvtv.data.model.Kind
 
 /** SQLite on older Android caps bound variables at 999; chunk id lists below that. */
 internal const val SQL_CHUNK = 900
+/** SportsHub, On now: how many copies of a channel (HD, SD, backup…) sharing one guide are listed. */
+internal const val MAX_COPIES = 6
 
 /** The Catch-up tab's channels; h = the channel ch is merged into, if any. */
 private const val CATCH_UP_FROM = """FROM channel ch LEFT JOIN channel h ON h.id = ch.mergedInto

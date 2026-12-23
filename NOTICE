@@ -4,6 +4,10 @@ Changes: new name, application id, logo, icons, artwork, default colours and ope
 app's own repository or are off. The git history lists every change.
 Licensed under the GNU General Public License, version 3 (see LICENSE).
 
+SportsHub's calendar, team pages, On Now, likely channels, score alerts and some competitions follow OwnTV and OwnTV_Core
+(https://github.com/ahXN00/OwnTV, https://github.com/ahXN00/OwnTV_Core), licensed under the GNU General Public License, version 3;
+parts of their code were adapted in December 2026 (data/sports/CompetitionNames.kt, GuideSports.kt, ScoreAlerts.kt).
+
 The original notice:
 
 IMD TV

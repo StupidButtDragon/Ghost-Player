@@ -12,6 +12,7 @@ import org.imdtv.iptvtv.data.db.AppDatabase
 import org.imdtv.iptvtv.data.db.ChannelEntity
 import org.imdtv.iptvtv.data.db.SearchRow
 import org.imdtv.iptvtv.data.db.ProgrammeEntity
+import org.imdtv.iptvtv.data.db.MAX_COPIES
 import org.imdtv.iptvtv.data.db.SQL_CHUNK
 import org.imdtv.iptvtv.data.epg.effectiveOffsetMinutes
 import org.imdtv.iptvtv.data.model.Kind
@@ -107,6 +108,26 @@ class SearchRepository(private val db: AppDatabase) {
             val off = sources[r.sourceId]?.let { effectiveOffsetMinutes(ch, it) * 60_000L } ?: 0L
             GuideHit(ch, org.imdtv.iptvtv.data.repo.GuideProgramme(r.title, r.desc, r.episodeNum, r.start + off, r.stop + off, r.ageRating, icon = r.icon))
         }.filter { it.p.stop > now }.sortedBy { it.p.start }.take(cap)
+    }
+
+    /** SportsHub › On now: every programme on at some time in [from]..[to], on the playlist's searchable channels ([keep] by name), once per guide channel. */
+    suspend fun between(providerId: Long, strip: List<String>, from: Long, to: Long, keep: (String) -> Boolean): List<GuideHit> = withContext(Dispatchers.Default) {
+        val order = index(providerId, Kind.LIVE, strip).withIndex().associate { (i, e) -> e.id to i }
+        val byKey = order.keys.chunked(SQL_CHUNK).flatMap { db.epgDao().linksFor(it) }.filter { !it.isNoGuide }.sortedBy { order[it.channelId] }.groupBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
+        if (byKey.isEmpty()) return@withContext emptyList()
+        val sources = db.epgDao().sources(providerId).associateBy { it.id }
+        val slack = maxOf(db.channelDao().maxEpgOffset(providerId), sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0) * 60_000L // as in guide()
+        // A guide channel at a time per chunk: only the kept channels' rows are held.
+        byKey.keys.chunked(SQL_CHUNK).flatMap { keys ->
+            val channels = keys.flatMap { k -> byKey.getValue(k).take(MAX_COPIES).map { it.channelId } }.distinct().chunked(SQL_CHUNK).flatMap { db.channelDao().byIds(it) }.filter { keep(it.name) }.associateBy { it.id }
+            if (channels.isEmpty()) emptyList() else db.programmeDao().window(keys, from - slack, to + slack).flatMap { r ->
+                byKey[r.epgChannelKey].orEmpty().take(MAX_COPIES).mapNotNull { l ->
+                    val ch = channels[l.channelId] ?: return@mapNotNull null
+                    val off = sources[r.sourceId]?.let { effectiveOffsetMinutes(ch, it) * 60_000L } ?: 0L
+                    GuideHit(ch, org.imdtv.iptvtv.data.repo.GuideProgramme(r.title, r.desc, r.episodeNum, r.start + off, r.stop + off, r.ageRating, icon = r.icon))
+                }
+            }.filter { it.p.stop > from && it.p.start < to }
+        }
     }
 
     /** Catch-up (#75): programmes that are over, still in their channel's archive, whose title has every word; newest first. */

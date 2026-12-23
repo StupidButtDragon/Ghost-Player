@@ -29,6 +29,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -232,7 +233,7 @@ fun SportsScreen(vm: SportsViewModel, live: LiveViewModel, nav: @Composable () -
     val sport = vm.sport(s)
     var screen by remember { mutableStateOf(Size.Zero) }
     var pillsAfterBack by remember { mutableStateOf(false) }
-    BackHandler(enabled = page != SportsPage.GAMES) { vm.page.value = SportsPage.GAMES; pillsAfterBack = true }
+    BackHandler(enabled = page != SportsPage.GAMES) { pillsAfterBack = true; if (page == SportsPage.TEAM) vm.closeTeam() else vm.page.value = SportsPage.GAMES }
     @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides ScrollIfNeeded) {
     Box(Modifier.sportsBackground { screen = it }) {
@@ -240,23 +241,29 @@ fun SportsScreen(vm: SportsViewModel, live: LiveViewModel, nav: @Composable () -
         // Down from the nav lands on the open page's pill, not on whichever pill is under the SportsHub tab.
         val pageFocus = remember { FocusRequester() }
         @Composable fun PagePill(res: Int, p: SportsPage) =
-            Pill(stringResource(res), if (page == p) Modifier.focusRequester(pageFocus) else Modifier, selected = page == p) { vm.page.value = p }
+            Pill(stringResource(res), if (page == p || page == SportsPage.TEAM && p == SportsPage.TEAMS) Modifier.focusRequester(pageFocus) else Modifier, selected = page == p) { vm.page.value = p }
         // Above the pages: the sport drop-down opens over them.
-        Row(Modifier.zIndex(1f).padding(start = 24.dp, top = 62.dp).focusProperties { enter = { pageFocus } }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.zIndex(1f).padding(start = 24.dp, top = 62.dp).focusProperties { enter = { pageFocus } }.focusGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             // The sport first: every page below is for it (the open page stays, now for the sport picked).
             val sports = Sport.entries.filter { it.key in s.sports }
-            // All sports is for Games; the other pages are always one sport's.
+            // All sports is for Games, Calendar and On now; the other pages are always one sport's.
             val allLabel = stringResource(R.string.sports_all)
-            val all = s.sportsSport == ALL_SPORTS && page == SportsPage.GAMES
+            val everySport = page == SportsPage.GAMES || page == SportsPage.CALENDAR || page == SportsPage.ON_NOW
+            val all = s.sportsSport == ALL_SPORTS && everySport
             DropDown(stringResource(R.string.sports_change_sport, if (all) allLabel else sportName(sport)), listOf(allLabel) + sports.map { sportName(it) }, if (all) 0 else sports.indexOf(sport) + 1) { i ->
                 vm.update { it.copy(sportsSport = if (i == 0) ALL_SPORTS else sports[i - 1].key) }
-                if (i == 0) vm.page.value = SportsPage.GAMES
+                if (i == 0 && !everySport || page == SportsPage.TEAM) vm.page.value = SportsPage.GAMES
             }
+            // Scrolls sideways where the names are long; the drop-down stays outside, as scrolling would cut its list off.
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PagePill(R.string.sports_games, SportsPage.GAMES)
+            PagePill(R.string.sports_calendar, SportsPage.CALENDAR)
+            PagePill(R.string.sports_on_now, SportsPage.ON_NOW)
             PagePill(R.string.sports_fav_teams, SportsPage.TEAMS)
             PagePill(R.string.sports_followed_leagues, SportsPage.LEAGUES)
             PagePill(R.string.sports_standings, SportsPage.STANDINGS)
             PagePill(R.string.sports_settings, SportsPage.SETTINGS)
+            }
         }
         // Opened from the nav (whose tab left composition with the old screen, taking focus with it): start on the page pills.
         LaunchedEffect(Unit) { if (!vm.returning) { androidx.compose.runtime.withFrameNanos { }; runCatching { pageFocus.requestFocus() } } }
@@ -264,6 +271,9 @@ fun SportsScreen(vm: SportsViewModel, live: LiveViewModel, nav: @Composable () -
         LaunchedEffect(page) { if (pillsAfterBack) { pillsAfterBack = false; androidx.compose.runtime.withFrameNanos { }; runCatching { pageFocus.requestFocus() } } }
         when (page) {
             SportsPage.GAMES -> GamesPage(vm, live, s, vm.gameSports(s), screen, onFull, onMatch, colPreview)
+            SportsPage.CALENDAR -> CalendarPage(vm, s, vm.gameSports(s), onMatch)
+            SportsPage.ON_NOW -> OnNowPage(vm, live, s, onFull)
+            SportsPage.TEAM -> TeamGamesPage(vm, s, onMatch)
             SportsPage.TEAMS -> TeamsPage(vm, s, sport)
             SportsPage.LEAGUES -> LeaguesPage(vm, s, sport)
             SportsPage.STANDINGS -> StandingsPage(vm, s, sport)
@@ -280,6 +290,7 @@ fun SportsSettingsRows(s: AppSettings, update: ((AppSettings) -> AppSettings) ->
     org.imdtv.iptvtv.ui.settings.SettingsHeading(R.string.set_h_games, top = false)
     SwitchRow(stringResource(R.string.sports_show_tab), stringResource(R.string.sports_show_tab_expl), s.sportsTab, first) { on -> update { it.copy(sportsTab = on) } }
     SwitchRow(stringResource(R.string.sports_reminders), stringResource(R.string.sports_reminders_expl), s.sportsReminders) { on -> update { it.copy(sportsReminders = on) } }
+    SwitchRow(stringResource(R.string.sports_alerts), stringResource(R.string.sports_alerts_expl), s.sportsAlerts) { on -> update { it.copy(sportsAlerts = on) } }
     SwitchRow(stringResource(R.string.sports_spoiler_free), stringResource(R.string.sports_spoiler_free_expl), s.spoilerFree) { on -> update { it.copy(spoilerFree = on) } }
     SwitchRow(stringResource(R.string.sports_team_results), stringResource(R.string.sports_team_results_expl), s.sportsTeamResults) { on -> update { it.copy(sportsTeamResults = on) } }
     org.imdtv.iptvtv.ui.settings.SettingsHeading(R.string.set_h_preview)
@@ -362,6 +373,7 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
             // F1: both "sides" are the Grand Prix; teams are followed on Favourite teams.
             if (g.race == null) for (side in listOf(g.home, g.away)) {
                 val key = teamKey(g.league, side.id)
+                if (hasTeams(g.league) && g.league.sport != Sport.CRICKET) add(stringResource(R.string.sports_team_games, side.short) to { close(); vm.openTeam(g.league, side) })
                 if (key in favTeams) add(stringResource(R.string.sports_fav_remove, side.name) to { close(); vm.update { st -> st.copy(sportsTeams = st.sportsTeams.filterNot { favouriteTeamKey(it) == key }.toSet()) } })
                 else add(stringResource(R.string.sports_fav_add, side.name) to { close(); vm.update { st -> st.copy(sportsTeams = st.sportsTeams + favouriteKey(g.league, side.id, side.name)) } })
             }
@@ -638,15 +650,19 @@ private fun TeamsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
     // F1: each team's drivers under its name.
     LaunchedEffect(sport) { if (sport == Sport.F1) vm.loadDriverTeams() }
     val driverTeams by vm.driverTeams.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Row(Modifier.padding(start = 24.dp, top = 104.dp, end = 24.dp, bottom = 12.dp)) {
         LazyColumn(Modifier.width(210.dp).fillMaxSize().panel().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(leagues, key = { it.id }) { l -> Pill(l.name, Modifier.fillMaxWidth(), selected = l == league) { league = l } }
         }
         Column(Modifier.padding(start = 12.dp).fillMaxSize().panel().padding(12.dp)) {
-            Text(stringResource(R.string.sports_your_teams), fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.sports_your_teams), fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Medium)
+                if (sport != Sport.CRICKET && league?.let { hasTeams(it) } == true) Text(stringResource(R.string.sports_team_hint), fontSize = 11.sp, color = colors.muted, maxLines = 1, modifier = Modifier.padding(start = 12.dp))
+            }
             if (mine.isEmpty() && league?.let { hasTeams(it) } != false) Text(stringResource(R.string.sports_no_teams), fontSize = 12.sp, color = colors.muted, modifier = Modifier.padding(vertical = 6.dp))
             else if (mine.isNotEmpty()) LazyRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(mine, key = { it }) { fav -> Pill("★ " + favouriteName(fav), selected = true) { vm.update { it.copy(sportsTeams = it.sportsTeams - fav) } } }
+                items(mine, key = { it }) { fav -> Pill("★ " + favouriteName(fav), Modifier.onLongOk { scope.launch { vm.openFavourite(fav) } }, selected = true) { vm.update { it.copy(sportsTeams = it.sportsTeams - fav) } } }
             }
             when (val list = teams) {
                 null -> Spinner(Modifier.padding(20.dp), 20.dp, colors.muted)
@@ -658,7 +674,7 @@ private fun TeamsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
                         val on = s.sportsTeams.any { favouriteTeamKey(it) == id }
                         FocusBox({ vm.update { st -> st.copy(sportsTeams = if (on) st.sportsTeams.filterNot { favouriteTeamKey(it) == id }.toSet() else st.sportsTeams + key,
                             // A followed-only competition has no games to show until it's followed.
-                            sportsLeagues = league?.takeIf { !on && it.optIn }?.let { st.sportsLeagues + it.id } ?: st.sportsLeagues) } }) { f ->
+                            sportsLeagues = league?.takeIf { !on && it.optIn }?.let { st.sportsLeagues + it.id } ?: st.sportsLeagues) } }, Modifier.onLongOk { league?.takeIf { sport != Sport.CRICKET }?.let { vm.openTeam(it, t) } }) { f ->
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White else colors.cell).padding(horizontal = 8.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Badge(t.logo, 20.dp)
@@ -794,7 +810,7 @@ private fun StandingsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
                             }
                         }
                         items(table.rows, key = { table.name + it.team.id }) { r ->
-                            FocusBox({}) { f ->
+                            FocusBox({ league?.takeIf { hasTeams(it) && sport != Sport.F1 }?.let { vm.openTeam(it, r.team) } }) { f ->
                                 TableLine(if (r.rank > 0) r.rank.toString() else "", r.team.logo, r.team.name, cols.map { c -> r.stats[c].orEmpty().let { if (c == "percentage") it.replace(Regex("(\\.\\d)\\d+$"), "$1") else it } }, // "137.200" is too wide
                                    
                                     focused = f, fav = (league?.let { teamKey(it, r.team.id) } ?: "") in favTeams, zone = r.zone?.let(::colour), form = if (football) form[r.team.id].orEmpty() else null, bold = bold)

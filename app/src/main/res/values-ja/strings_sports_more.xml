@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SportsHub: calendar, a team's page, On now, score alerts. %1$s = a team. -->
+<resources>
+    <string name="sports_calendar">カレンダー</string>
+    <string name="sports_on_now">放送中</string>
+    <string name="sports_fixtures">試合予定</string>
+    <string name="sports_results">結果</string>
+    <string name="sports_team_games">%1$s：試合予定と結果</string>
+    <string name="sports_team_hint">チーム上でOKを長押しすると試合予定と結果を表示</string>
+    <string name="sports_team_none">現在はありません。</string>
+    <string name="sports_calendar_hint">お気に入りのチームや大会を選ぶとカレンダーに表示されます。</string>
+    <string name="sports_on_now_none">番組表では、現在と今後30分のスポーツ番組はありません。</string>
+    <string name="sports_other">その他のスポーツ</string>
+    <string name="sports_likely">候補チャンネル</string>
+    <string name="sports_alerts">スコア通知</string>
+    <string name="sports_alerts_expl">お気に入りチームの試合開始時、得点時、終了時に画面に1行表示します。映像より先に届くことがあります。アプリが開いている間スコアを取得します</string>
+    <string name="sports_alert_started">試合開始</string>
+    <string name="sports_alert_score">%1$sが得点！</string>
+</resources>
