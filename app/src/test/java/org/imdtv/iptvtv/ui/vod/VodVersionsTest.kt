@@ -66,8 +66,11 @@ class VodVersionsTest {
     @Test fun asksOnlyWithAChoice() {
         val v = listOf(VodVersion(item(3), dv, null), VodVersion(item(2), uhd, null), VodVersion(item(1), none, null))
         assertEquals(listOf("4K Dolby Vision", "4K", null), versionChoices(item(1), null, v, { null }, { null }).map { it.label })
-        // The unnamed one turns out to be 4K: the same as the other 4K, and the one opened is kept.
-        assertEquals(listOf(3L, 1L), versionChoices(item(1), null, v, { null }, { 2160 }).map { it.item.id })
+        // The unnamed one turns out to be 4K once played: still a copy of its own, so it goes on being offered.
+        assertEquals(listOf("4K Dolby Vision", "4K", null), versionChoices(item(1), null, v, { null }, { 2160 }).map { it.label })
+        assertEquals(listOf("4K", null), versionChoices(item(1), null, v.drop(1), { null }, { 2160 }).map { it.label })
+        // A size no other one names is said.
+        assertEquals(listOf("4K", "Full HD"), versionChoices(item(1), null, v.drop(1), { null }, { 1080 }).map { it.label })
         assertEquals(1, versionChoices(item(1), null, v.takeLast(1), { null }, { null }).size)
     }
 

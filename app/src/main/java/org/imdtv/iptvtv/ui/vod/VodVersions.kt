@@ -145,17 +145,20 @@ private const val UNNAMED = 3
 
 /**
  * The pop-up's lines for [item] (and [episode] of it): versions that have that episode, one per label. [detail]: what's loaded so far;
- * [height]: the picture's real height where the playlist doesn't name one. Under two = nothing to ask.
+ * [height]: the picture's real height where the playlist doesn't name one, learned when it has played. If that is what another one's name
+ * says already, it stays unnamed: the two are still two copies, and the pop-up mustn't vanish once one was watched. Under two = nothing to ask.
  */
 fun versionChoices(item: VodItem, episode: Episode?, versions: List<VodVersion>, detail: (VodItem) -> VodDetail?, height: (VodItem) -> Int?): List<VersionChoice> {
     val mine = versions.find { it.item.id == item.id }?.language
+    fun label(q: VodQuality, language: String?) = listOfNotNull(q.label, language?.takeIf { it != mine }).joinToString(" · ").ifEmpty { null }
+    val named = versions.filter { it.quality.res != null }.mapTo(HashSet()) { label(it.quality, it.language) }
     return versions.mapNotNull { v ->
         val ep = if (episode == null || v.item.id == item.id) episode
             else detail(v.item)?.episodes?.firstOrNull { it.season == episode.season && it.number == episode.number } ?: return@mapNotNull null
         val url = (if (ep != null) ep.streamUrl else v.item.streamUrl) ?: return@mapNotNull null
         val q = if (v.quality.res != null) v.quality else v.quality.copy(res = height(v.item)?.let { h -> when { h > 1440 -> 2160; h > 720 -> 1080; h == 720 -> 720; else -> 480 } })
-        val other = v.language?.takeIf { it != mine }
-        q to VersionChoice(listOfNotNull(q.label, other).joinToString(" · ").ifEmpty { null }.takeIf { q.known || other != null }, v.item, url, ep?.remoteId.orEmpty())
+        val shown = if (v.quality.res == null && label(q, v.language) in named) v.quality else q
+        shown to VersionChoice(label(shown, v.language), v.item, url, ep?.remoteId.orEmpty())
     }.sortedByDescending { it.second.item.id == item.id }.distinctBy { it.second.label } // of two alike, the one opened
         .sortedWith(compareByDescending<Pair<VodQuality, VersionChoice>> { it.first.res ?: 0 }.thenByDescending { it.first.range }).map { it.second }
 }

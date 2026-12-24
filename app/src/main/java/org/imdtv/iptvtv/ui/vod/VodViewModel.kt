@@ -349,7 +349,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         versionsJob?.let { (i, job) -> if (i.id == item.id && i.kind == item.kind && job.isActive) return; job.cancel() }
         versionsJob = item to viewModelScope.launch {
             if (!c.settings.settings.first().askQuality) return@launch
-            val found = versions.value[item.detailKey] ?: findVersions(item).also { versions.value = versions.value + (item.detailKey to it) }
+            // Looked up at every opening: a playlist update may have brought or taken versions.
+            val found = findVersions(item).also { versions.value = versions.value + (item.detailKey to it) }
             if (found.size > 1) found.filter { it.item.id != item.id && (item.kind == Kind.SERIES || it.quality.res == null) }.forEach { v -> launch { fetchDetail(v.item) } }
         }
     }
@@ -373,7 +374,13 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     /** What to ask before playing [item] (or its [episode]); waits a moment for versions still loading. Under two = just play. */
     suspend fun choicesFor(item: VodItem, episode: org.imdtv.iptvtv.data.model.Episode?): List<VersionChoice> {
         if (!c.settings.settings.first().askQuality) return emptyList()
-        kotlinx.coroutines.withTimeoutOrNull(4_000) { versionsJob?.takeIf { it.first.id == item.id && it.first.kind == item.kind }?.second?.join() }
+        kotlinx.coroutines.withTimeoutOrNull(8_000) {
+            versionsJob?.takeIf { it.first.id == item.id && it.first.kind == item.kind }?.second?.join()
+            // A series' other versions need their episodes: ask once more for a list that failed to load.
+            if (item.kind == Kind.SERIES) kotlinx.coroutines.coroutineScope {
+                versions.value[item.detailKey].orEmpty().filter { !details.value.containsKey(it.item.detailKey) }.forEach { v -> launch { fetchDetail(v.item) } }
+            }
+        }
         return versionChoices(item, episode, versions.value[item.detailKey].orEmpty(), { details.value[it.detailKey] }, { details.value[it.detailKey]?.height ?: learnedHeight(it) })
     }
 

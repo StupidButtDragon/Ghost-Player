@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.11.1
+- Fixed: the pop-up that asks which quality to play stopped appearing for a movie or series once one of its copies had been watched
+- The pop-up waits longer for a series on a slow provider, and notices copies added by a playlist update
+
 ## 1.11.0
 - Voice search: a microphone button beside the search box, on devices that can turn speech into text. Say a channel, film or programme. On many Fire TVs the remote's microphone only works with Alexa, so the button doesn't show there
 - On Soon: a new page of what just started or starts in the next two hours on every channel, in rows for sport, movies, entertainment, kids, news and more. Open it from Home, the button above the TV guide, or by holding OK on any channel. On a phone, tap the clock at the top of Home or the TV guide
