@@ -179,7 +179,7 @@ internal fun Entry(label: String, value: String, modifier: Modifier = Modifier, 
 
 /** The search box of a list. */
 @Composable
-internal fun SearchBox(value: String, hint: String, modifier: Modifier = Modifier, field: Modifier = Modifier, onChange: (String) -> Unit) {
+internal fun SearchBox(value: String, hint: String, modifier: Modifier = Modifier, field: Modifier = Modifier, onSpeak: (() -> Unit)? = null, onChange: (String) -> Unit) {
     val focus = LocalFocusManager.current
     val c = LocalTheme.current.colors
     Row(modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color(0x1FFFFFFF)).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -191,6 +191,7 @@ internal fun SearchBox(value: String, hint: String, modifier: Modifier = Modifie
             if (value.isEmpty()) Text(hint, fontSize = 16.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp, vertical = 13.dp))
         }
         if (value.isNotEmpty()) IconTap(R.drawable.ic_ph_close, stringResource(R.string.phone_clear), size = 20.dp) { onChange("") }
+        if (onSpeak != null) IconTap(R.drawable.ic_mic, stringResource(R.string.voice_search), size = 22.dp) { focus.clearFocus(); onSpeak() }
     }
 }
 

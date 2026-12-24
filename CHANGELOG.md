@@ -2,6 +2,14 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.11.0
+- Voice search: a microphone button beside the search box, on devices that can turn speech into text. Say a channel, film or programme. On many Fire TVs the remote's microphone only works with Alexa, so the button doesn't show there
+- On Soon: a new page of what just started or starts in the next two hours on every channel, in rows for sport, movies, entertainment, kids, news and more. Open it from Home, the button above the TV guide, or by holding OK on any channel. On a phone, tap the clock at the top of Home or the TV guide
+- On Soon: pick a programme that hasn't started to set a reminder, or a recording if recording is turned on
+- Screen Off: the picture goes black and the sound plays on, for music channels. Press OK while watching, then Settings, Screen Off. Any button brings the picture back
+- Still Watching?: after 3 episodes in a row with nothing pressed, the app asks before playing the next one. Change the number or turn it off in Settings, beside Auto-Play Next Episode
+- Settings, Remote Control: On Soon and Screen Off can be given a button of their own
+
 ## 1.10.0
 - Two playback engines. ExoPlayer starts Live TV fast, as before; libmpv (FFmpeg), new, plays movies and series in almost any format
 - If one engine can't play a channel or a title, the other one tries by itself, from the same place

@@ -164,7 +164,7 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
         if (controls && hint == null) Controls(
             title = name, live = live, ch = ch, now = now, isLive = screen.live, at = at, length = length, running = running, behind = behind.takeIf { shifting }, buffering = buffering && failed == null,
             fav = ch?.id in favs, onBack = onBack, onToggle = ::toggle, onStep = { d -> if (screen.live) { live.zapBy(d); poke() } else skip(d) }, onSeek = { player.seekTo(it); read(); poke() },
-            onLive = { pm.shiftToLive(); read(); poke() }, onPip = onPip.takeIf { canPip }, onPanel = { panel = it }, sleeping = sleepAt != null, skipSecs = { pm.skipMs(it, 10_000) / 1000 },
+            onLive = { pm.shiftToLive(); read(); poke() }, onPip = onPip.takeIf { canPip }, onPanel = { panel = it }, onScreenOff = { controls = false; pm.screenOff.value = true }, sleeping = sleepAt != null, skipSecs = { pm.skipMs(it, 10_000) / 1000 },
         )
 
         // Skip intro, and the next episode in the last ten seconds: as on the TV, with the same switches in Settings.
@@ -173,7 +173,8 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
         val done = remember(playingUrl) { mutableStateListOf<SkipKind>() }
         LaunchedEffect(part?.kind) { if (part != null && s.skipIntro == SkipMode.AUTO && part.kind != SkipKind.CREDITS && part.kind !in done) { done += part.kind; player.seekTo(part.end) } }
         val after = remember(playingUrl, screen.live, length) { if (screen.live) null else playingUrl?.let(vod::nextAfter) }
-        val auto by vod.autoplayNext.collectAsState()
+        val alone by vod.alone.collectAsState()
+        val auto = vod.autoplayNext.collectAsState().value && !(alone >= 0 && vod.asksNext())
         val shade = if (after == null || !s.upNextPopup) null else nextShade(at, length)
         val corner = Modifier.align(Alignment.BottomEnd).windowInsetsPadding(WindowInsets.safeDrawing).padding(end = 24.dp, bottom = if (controls) 118.dp else 28.dp)
         val url = playingUrl
@@ -182,6 +183,7 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
             UpNextCard(NextUp(url, auto, after, onPlay = ::playNext, onStay = { vod.stayOn(url) }), { shade }, corner, ::playNext)
         } else if (part != null && s.skipIntro == SkipMode.BUTTON) Text(stringResource(when (part.kind) { SkipKind.INTRO -> R.string.vod_skip_intro; SkipKind.RECAP -> R.string.skip_recap; SkipKind.CREDITS -> R.string.skip_credits }),
             fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.Black, modifier = corner.clip(RoundedCornerShape(12.dp)).background(Color.White).clickable { player.seekTo(part.end); read() }.padding(horizontal = 20.dp, vertical = 12.dp))
+        ScreenOff(pm, stringResource(R.string.off_hint_phone)) // over everything else
     }
 
     when (panel) {
@@ -207,7 +209,7 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
 
 @Composable
 private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEntity?, now: Long, isLive: Boolean, at: Long, length: Long, running: Boolean, behind: Long?, buffering: Boolean, fav: Boolean,
-                              onBack: () -> Unit, onToggle: () -> Unit, onStep: (Int) -> Unit, onSeek: (Long) -> Unit, onLive: () -> Unit, onPip: (() -> Unit)?, onPanel: (Panel) -> Unit, sleeping: Boolean, skipSecs: (Int) -> Long) {
+                              onBack: () -> Unit, onToggle: () -> Unit, onStep: (Int) -> Unit, onSeek: (Long) -> Unit, onLive: () -> Unit, onPip: (() -> Unit)?, onPanel: (Panel) -> Unit, onScreenOff: () -> Unit, sleeping: Boolean, skipSecs: (Int) -> Long) {
     val c = LocalTheme.current.colors
     val logos by live.logoSource.collectAsState()
     val on by produceState<List<GuideProgramme>>(emptyList(), ch?.id, now) { value = ch?.let { live.programmesNow(listOf(it))[it.id] }.orEmpty() }
@@ -266,6 +268,7 @@ private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEnt
             Chip(stringResource(R.string.live_menu_subtitle_title)) { onPanel(Panel.SUBS) }
             Chip(stringResource(R.string.phone_picture)) { onPanel(Panel.ASPECT) }
             Chip(stringResource(R.string.live_sleep_title), selected = sleeping) { onPanel(Panel.SLEEP) }
+            Chip(stringResource(R.string.off_title), onClick = onScreenOff)
         }
     }
 }

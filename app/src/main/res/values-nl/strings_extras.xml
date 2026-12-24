@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Zoeken met je stem</string>
+    <string name="voice_prompt">Zeg een zender, film of programma</string>
+    <string name="voice_listening">Ik luister…</string>
+    <string name="voice_failed">Dat is niet verstaan. Probeer het opnieuw.</string>
+    <string name="voice_refused">Zoeken met je stem heeft de microfoon nodig. Je kunt dit toestaan in de app-instellingen van het apparaat.</string>
+    <string name="soon_title">Zo op tv</string>
+    <string name="soon_sub">Net begonnen of begint binnen twee uur</string>
+    <string name="soon_none">De tv-gids heeft niets dat in de komende twee uur begint.</string>
+    <string name="soon_card">Bekijk wat er op alle zenders begint</string>
+    <string name="soon_started">%1$d min geleden begonnen</string>
+    <string name="soon_now">Begint nu</string>
+    <string name="soon_in">Over %1$s</string>
+    <string name="soon_sport">Sport</string>
+    <string name="soon_movies">Films</string>
+    <string name="soon_shows">Amusement</string>
+    <string name="soon_kids">Kinderen</string>
+    <string name="soon_news">Nieuws</string>
+    <string name="soon_docs">Documentaires</string>
+    <string name="soon_music">Muziek</string>
+    <string name="soon_other">Al het andere</string>
+    <string name="off_title">Scherm uit (alleen geluid)</string>
+    <string name="off_hint">Alleen geluid. Druk op een knop om het beeld terug te halen.</string>
+    <string name="off_hint_phone">Alleen geluid. Tik om het beeld terug te halen.</string>
+    <string name="still_title">Kijk je nog?</string>
+    <string name="still_expl">Na zoveel afleveringen achter elkaar zonder knopdruk eerst vragen of de volgende moet starten</string>
+    <string name="still_after">Na %1$d afleveringen</string>
+    <string name="still_question">Kijk je nog?</string>
+    <string name="still_yes">Verder kijken</string>
+    <string name="still_no">Stoppen</string>
+</resources>

@@ -69,7 +69,7 @@ internal fun PhoneSearch(m: PhoneModels, onBack: () -> Unit, onFull: (ChannelEnt
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.padding(end = EDGE, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             IconTap(R.drawable.ic_ph_back, stringResource(R.string.phone_back), onClick = onBack)
-            SearchBox(query, stringResource(R.string.live_tab_search), field = Modifier.focusRequester(focus)) { vm.query.value = it }
+            SearchBox(query, stringResource(R.string.live_tab_search), field = Modifier.focusRequester(focus), onSpeak = org.imdtv.iptvtv.ui.search.rememberVoice { vm.query.value = it }) { vm.query.value = it }
         }
         LazyColumn(state = rememberLazyListState(), contentPadding = PaddingValues(bottom = 16.dp)) {
             if (query.isBlank()) { item { Quiet(stringResource(R.string.vod_search_prompt)) }; return@LazyColumn }

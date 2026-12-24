@@ -142,6 +142,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
                 Line(stringResource(R.string.quality_ask), stringResource(R.string.quality_ask_expl), on = s.askQuality) { vm.update { it.copy(askQuality = !it.askQuality) } }
                 Line(stringResource(R.string.next_popup), stringResource(R.string.next_popup_expl), on = s.upNextPopup) { vm.update { it.copy(upNextPopup = !it.upNextPopup) } }
                 Line(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), on = s.autoplayNext) { vm.update { it.copy(autoplayNext = !it.autoplayNext) } }
+                if (s.autoplayNext) Line(stringResource(R.string.still_title), stringResource(R.string.still_expl), value = if (s.stillWatching == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, s.stillWatching)) { sheet = "still" }
                 if (s.recordingOn) Line(stringResource(R.string.live_tab_recordings), icon = R.drawable.ic_tab_recordings, onClick = onRecordings)
             }
             Block(stringResource(R.string.set_b_group_appearance)) {
@@ -178,6 +179,8 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
         "theme" -> PickSheet(stringResource(R.string.set_h_theme), ThemeId.entries.map { stringResource(it.labelRes) }, s.theme.ordinal, { sheet = "" }) { i -> vm.update { it.withTheme(ThemeId.entries[i]) }; sheet = "" }
         "language" -> (listOf("") + AppLanguage.TAGS).let { l -> PickSheet(stringResource(R.string.set_b_language), l.map { if (it.isEmpty()) stringResource(R.string.set_b_system_default) else AppLanguage.nativeName(it) },
             l.indexOf(AppLanguage.get(activity).substringBefore('-').substringBefore(',')), { sheet = "" }) { sheet = ""; AppLanguage.set(activity, l[it]) } }
+        "still" -> org.imdtv.iptvtv.ui.settings.STILL_CHOICES.let { l -> PickSheet(stringResource(R.string.still_title), l.map { if (it == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, it) },
+            l.indexOf(s.stillWatching), { sheet = "" }) { i -> vm.update { it.copy(stillWatching = l[i]) }; sheet = "" } }
         "tv" -> Sheet(stringResource(R.string.device_row), { sheet = "" }) {
             SheetRow(stringResource(R.string.device_phone), selected = true, note = stringResource(R.string.device_phone_expl), icon = R.drawable.ic_ph_phone) { sheet = "" }
             SheetRow(stringResource(R.string.device_tv), note = stringResource(R.string.device_tv_expl), icon = R.drawable.ic_tab_live) { sheet = ""; onTvLayout() }

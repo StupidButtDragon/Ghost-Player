@@ -9,6 +9,7 @@ enum class RemoteAction(@StringRes val labelRes: Int) {
     LAST_CHANNEL(R.string.set_b_btn_last_channel), LIVE_TV(R.string.live_tab_live), HOME(R.string.live_tab_home),
     MOVIES(R.string.live_tab_movies), SERIES(R.string.live_tab_series), SEARCH(R.string.live_tab_search),
     RECORDINGS(R.string.live_tab_recordings), RECORD(R.string.set_b_btn_record), SETTINGS(R.string.live_tab_settings),
+    ON_SOON(R.string.soon_title), SCREEN_OFF(R.string.off_title),
 }
 
 /** [AppSettings.remoteButtons]: "keycode:ACTION,…"; unknown actions are dropped. */

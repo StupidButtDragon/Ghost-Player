@@ -159,7 +159,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
                     } } ?: Box(sides) { PhoneSettings(m, onBack = { app.back() }, onAll = { tvSettings = it }, onRecordings = { app.selectTab(Tab.RECORDINGS) }, onTvLayout = onTvLayout) }
                     Screen.Home -> Box(sides) { PhoneHome(m, onFull = fromElsewhere, onSearch = app::openSearch, onSettings = { app.selectTab(Tab.SETTINGS) }, onLive = { go(PhoneTab.LIVE) }) }
                     Screen.Live -> Box(sides) {
-                        if (guide) PhoneGuide(live, onFull = full, onSearch = app::openSearch)
+                        if (guide) PhoneGuide(live, onFull = full, onSearch = app::openSearch, onSoon = app::openSoon)
                         else PhoneLive(live, onFull = full, onPreviewFull = previewFull, onSearch = app::openSearch, onAdd = app::addPlaylist, playing = top !is Screen.Player)
                     }
                     Screen.Vod -> Box(sides) { PhoneVod(vod, onOpen = app::open, onSearch = app::openSearch) }
@@ -168,6 +168,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
                         else { live.player.stop(); vod.play(url, version, episode, startMs); app.playFullScreen(title, live = false) }
                     } }
                     Screen.Search -> Box(sides) { PhoneSearch(m, onBack = { app.back() }, onFull = fromElsewhere, onOpen = app::open) }
+                    Screen.OnSoon -> Box(sides) { PhoneSoon(m, onBack = { app.back(); hush() }, onFull = fromElsewhere) }
                     Screen.Sports -> Box(sides) { PhoneSports(m.sports, live, onMatch = app::openMatch) }
                     is Screen.SportsMatch -> Box(sides) { PhoneMatch(m.sports, live, shown.game, onBack = { app.back() }, onFull = fromElsewhere, onFind = { m.search.query.value = ""; app.openSearch() }) }
                     Screen.Recordings -> TvCanvas { org.imdtv.iptvtv.recording.RecordingsScreen(null, app::playRecording, Modifier.padding(24.dp)) }
@@ -208,6 +209,7 @@ private fun BoxScope.Prompts(m: PhoneModels, top: Screen, s: org.imdtv.iptvtv.da
         org.imdtv.iptvtv.ui.sports.ScoreAlertBar(m.sports, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp))
         org.imdtv.iptvtv.ui.sports.GameReminderPrompt(m.sports, m.live, onWatch = from, onMatch = app::openMatch)
     }
+    org.imdtv.iptvtv.ui.StillWatching(app, m.vod)
     org.imdtv.iptvtv.ui.settings.PairingPrompt(m.container.sync)
     ParentalPrompt(m.container.parental, s)
     org.imdtv.iptvtv.data.update.UpdatePrompt(m.container.updater, m.container.background)

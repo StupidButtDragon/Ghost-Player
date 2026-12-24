@@ -130,6 +130,26 @@ class SearchRepository(private val db: AppDatabase) {
         }
     }
 
+    /** On Soon: every programme starting in [from]..[to] on the playlist's searchable channels ([keep] by id), best-ranked channel first; a guide channel's programmes once, on the best of its channels. */
+    suspend fun starting(providerId: Long, strip: List<String>, from: Long, to: Long, keep: (Long) -> Boolean): List<GuideHit> = withContext(Dispatchers.Default) {
+        val order = index(providerId, Kind.LIVE, strip).filter { keep(it.id) }.withIndex().associate { (i, e) -> e.id to i }
+        val links = order.keys.chunked(SQL_CHUNK).flatMap { db.epgDao().linksFor(it) }.filter { !it.isNoGuide }
+            .sortedBy { order[it.channelId] }.distinctBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
+        val sources = db.epgDao().sources(providerId).associateBy { it.id }
+        val slack = maxOf(db.channelDao().maxEpgOffset(providerId), sources.values.maxOfOrNull { kotlin.math.abs(it.offsetMinutes) } ?: 0) * 60_000L // as in guide()
+        links.chunked(SQL_CHUNK).flatMap { part ->
+            val byKey = part.associateBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
+            val rows = db.programmeDao().window(byKey.keys.toList(), from - slack, to + slack)
+            val channels = db.channelDao().byIds(part.map { it.channelId }.distinct()).associateBy { it.id }
+            rows.mapNotNull { r ->
+                val ch = channels[byKey[r.epgChannelKey]?.channelId] ?: return@mapNotNull null
+                val off = sources[r.sourceId]?.let { effectiveOffsetMinutes(ch, it) * 60_000L } ?: 0L
+                if (r.start + off < from || r.start + off > to) null
+                else GuideHit(ch, org.imdtv.iptvtv.data.repo.GuideProgramme(r.title, r.desc, r.episodeNum, r.start + off, r.stop + off, r.ageRating, icon = r.icon))
+            }
+        }.sortedBy { order[it.ch.id] }
+    }
+
     /** Catch-up (#75): programmes that are over, still in their channel's archive, whose title has every word; newest first. */
     suspend fun past(providerId: Long, strip: List<String>, query: String, now: Long, cap: Int = 300): List<GuideHit> = withContext(Dispatchers.Default) {
         val words = queryWords(query)

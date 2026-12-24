@@ -50,6 +50,8 @@ sealed interface Screen {
     data object Home : Screen
     data object Vod : Screen
     data object Search : Screen
+    /** What just started or starts soon, on every channel. */
+    data object OnSoon : Screen
     data class Detail(val item: VodItem) : Screen
     /** [recordingId]: a recording is playing; its position is saved on Back. */
     data class Player(val title: String, val live: Boolean, val recordingId: Long? = null) : Screen
@@ -242,6 +244,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** #144: channel search over the match page, so Back returns to it. */
     fun openSearch() = push(Screen.Search)
 
+    /** On Soon over the page it was asked from (any player closes first), so Back returns there. */
+    fun openSoon() {
+        if (stack.value.first().let { it is Screen.Setup || it == Screen.Loading } || stack.value.any { it == Screen.Profiles }) return
+        if (stack.value.last() == Screen.MultiWatch) back()
+        while (stack.value.last() is Screen.Player && back()) Unit
+        if (stack.value.last() == Screen.OnSoon) return
+        soonFromPreview = stack.value.last() == Screen.Live && player.playingUrl.value != null
+        player.stop() // the guide's preview: this page has none to show it in
+        push(Screen.OnSoon)
+    }
+    /** The guide On Soon was opened from had a channel in its preview: it comes back with it. */
+    private var soonFromPreview = false
+
     /** A finished (or stopped) recording, from where it was left. */
     fun playRecording(r: org.imdtv.iptvtv.recording.RecordingEntity) {
         val location = r.location ?: return
@@ -342,7 +357,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         stack.value = stack.value.dropLast(1)
         if (top == Screen.MultiWatch) { multiPickerOpen = false; dropTiles(); player.toForeground() } // the stream it paused
         // A channel played from search: there is no preview to return to.
-        if (top is Screen.Player && stack.value.last() == Screen.Search) player.stop()
+        if (top is Screen.Player && (stack.value.last() == Screen.Search || stack.value.last() == Screen.OnSoon)) player.stop()
+        if (top == Screen.OnSoon && stack.value.last() == Screen.Live && soonFromPreview) resumeLive()
         // Catch-up opened from live full screen: back to the live stream.
         if (top is Screen.Player && !top.live && (stack.value.last() as? Screen.Player)?.live == true) resumeLive()
         // Back from Settings on the first-run form: a restore there has added playlists, so go on to the guide (#37).

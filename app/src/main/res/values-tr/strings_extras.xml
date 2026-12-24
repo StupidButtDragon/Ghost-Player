@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Sesli arama</string>
+    <string name="voice_prompt">Bir kanal, film veya program söyleyin</string>
+    <string name="voice_listening">Dinliyorum…</string>
+    <string name="voice_failed">Anlaşılamadı. Lütfen tekrar deneyin.</string>
+    <string name="voice_refused">Sesli arama için mikrofon gerekir. Cihazın uygulama ayarlarından izin verebilirsiniz.</string>
+    <string name="soon_title">Birazdan</string>
+    <string name="soon_sub">Yeni başlayan veya iki saat içinde başlayacak</string>
+    <string name="soon_none">TV rehberinde iki saat içinde başlayan bir şey yok.</string>
+    <string name="soon_card">Tüm kanallarda neler başlıyor, görün</string>
+    <string name="soon_started">%1$d dk önce başladı</string>
+    <string name="soon_now">Şimdi başlıyor</string>
+    <string name="soon_in">%1$s sonra</string>
+    <string name="soon_sport">Spor</string>
+    <string name="soon_movies">Filmler</string>
+    <string name="soon_shows">Eğlence</string>
+    <string name="soon_kids">Çocuk</string>
+    <string name="soon_news">Haberler</string>
+    <string name="soon_docs">Belgeseller</string>
+    <string name="soon_music">Müzik</string>
+    <string name="soon_other">Diğer her şey</string>
+    <string name="off_title">Ekran kapalı (yalnızca ses)</string>
+    <string name="off_hint">Yalnızca ses. Görüntüyü geri getirmek için herhangi bir düğmeye basın.</string>
+    <string name="off_hint_phone">Yalnızca ses. Görüntüyü geri getirmek için dokunun.</string>
+    <string name="still_title">Hâlâ izliyor musunuz?</string>
+    <string name="still_expl">Hiçbir şeye basılmadan art arda bu kadar bölümden sonra, sonrakini oynatmadan önce sor</string>
+    <string name="still_after">%1$d bölümden sonra</string>
+    <string name="still_question">Hâlâ izliyor musunuz?</string>
+    <string name="still_yes">İzlemeye devam et</string>
+    <string name="still_no">Durdur</string>
+</resources>

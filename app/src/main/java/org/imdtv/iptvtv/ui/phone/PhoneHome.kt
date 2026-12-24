@@ -75,6 +75,7 @@ internal fun PhoneHome(m: PhoneModels, onFull: (ChannelEntity) -> Unit, onSearch
             AppLogo(Modifier.height(34.dp))
             Spacer(Modifier.weight(1f))
             profiles.find { it.active }?.takeIf { profiles.size > 1 }?.let { p -> ProfileGhost(p.colour, Modifier.padding(end = 4.dp).size(34.dp).clip(CircleShape).clickable(onClick = onSettings).semantics { contentDescription = p.name }) }
+            IconTap(R.drawable.ic_soon, stringResource(R.string.soon_title), onClick = m.app::openSoon)
             IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch)
             IconTap(R.drawable.ic_tab_settings, stringResource(R.string.live_tab_settings), onClick = onSettings)
         }

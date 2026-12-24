@@ -130,6 +130,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
             if (m.ch.hasCatchUp) add(stringResource(R.string.live_menu_catchup) to { state.menu = GuideMenu.CatchUp(m.ch) })
             if (vm.settings.value.externalPlayer && m.ch.drmType == null) add(stringResource(R.string.set_b_external_player) to { vm.openExternally(m.ch); state.menu = null })
             add(stringResource(R.string.live_menu_guide_options) to { state.menu = GuideMenu.GuideOptions(m.ch) })
+            add(stringResource(R.string.soon_title) to { state.menu = null; vm.openSoon.tryEmit(Unit) })
             if (state.hasGrid || m.ch.mergeHead) add(stringResource(R.string.live_menu_merge_options) to { state.menu = GuideMenu.MergeOptions(m.ch) })
             add(stringResource(R.string.live_menu_change_logo) to { state.menu = GuideMenu.ChangeLogo(m.ch) })
             add(stringResource(R.string.live_menu_change_number) to { state.menu = GuideMenu.ChangeNumber(m.ch) })
@@ -180,6 +181,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
                 if (m.ch.mergeHead) add(stringResource(R.string.live_menu_source) to { state.menu = GuideMenu.Source(m.ch) })
                 val sleepAt = vm.sleepAt.collectAsState().value
                 add(stringResource(R.string.live_menu_sleep, sleepAt?.let { stringResource(R.string.live_sleep_left, ((it - System.currentTimeMillis() + 59_999) / 60_000).toInt()) } ?: stringResource(R.string.live_sleep_off)) to { state.menu = GuideMenu.Sleep })
+                add(stringResource(R.string.off_title) to { state.menu = null; vm.player.screenOff.value = true })
                 add(stringResource(R.string.live_menu_audio_sync, syncLabel(vm.channelAudioDelay(m.ch) ?: vm.settings.collectAsState().value.audioDelayMs)) to { state.menu = GuideMenu.AudioSync(m.ch) })
                 val fav = m.ch.id in favourites
                 add((if (fav) stringResource(R.string.live_menu_fav_remove) else stringResource(R.string.live_menu_fav_add)) to { vm.toggleFavourite(m.ch); state.menu = null })

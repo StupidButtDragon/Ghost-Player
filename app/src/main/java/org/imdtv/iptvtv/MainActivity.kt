@@ -410,6 +410,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                     androidx.compose.runtime.LaunchedEffect(live) { live.multiWatch.collect(app::addToMulti) }
+                    androidx.compose.runtime.LaunchedEffect(live) { live.openSoon.collect { app.openSoon() } }
                     app.resumeLive = { live.focused.value?.let(live::preview) }
                     val full: (org.imdtv.iptvtv.data.db.ChannelEntity) -> Unit = { ch ->
                         if (!app.takeMultiPick(ch)) {
@@ -457,6 +458,7 @@ class MainActivity : ComponentActivity() {
                             themeId == ThemeId.CELESTIAL_RETRO -> retroMenu(Tab.SEARCH)
                             else -> org.imdtv.iptvtv.ui.search.SearchScreen(searchVm, nav, searchChannel, app::open, live = live)
                         }
+                        Screen.OnSoon -> org.imdtv.iptvtv.ui.soon.OnSoonScreen(searchVm, live, searchChannel)
                         Screen.Recordings -> when {
                             card != null -> org.imdtv.iptvtv.recording.RecordingsScreen(null, app::playRecording, Modifier.bladeCard(card))
                             themeId == ThemeId.CELESTIAL_RETRO -> retroMenu(Tab.RECORDINGS)
@@ -474,7 +476,7 @@ class MainActivity : ComponentActivity() {
                         Screen.MultiWatch -> MultiWatchHost()
                         is Screen.Player -> Unit // drawn over the screens, below
                         // A theme without a Home page, picked while on it, goes to Live.
-                        Screen.Home -> if (settings.homePage) org.imdtv.iptvtv.ui.home.HomeScreen(live, vod, sportsVm, nav, full, app::open, onMultiWatch = app::openMultiWatch)
+                        Screen.Home -> if (settings.homePage) org.imdtv.iptvtv.ui.home.HomeScreen(live, vod, sportsVm, nav, full, app::open, onMultiWatch = app::openMultiWatch, onSoon = app::openSoon)
                             else androidx.compose.runtime.LaunchedEffect(Unit) { selectTab(Tab.LIVE) }
                     } }
                     }
@@ -502,6 +504,7 @@ class MainActivity : ComponentActivity() {
                         val playingUrl = app.player.playingUrl.collectAsState().value
                         val skips = vod.skipParts.collectAsState().value
                         val autoNext = vod.autoplayNext.collectAsState().value
+                        val aloneNow = vod.alone.collectAsState().value // read so the count-down follows it
                         val after = remember(playingUrl, p.live) { if (p.live) null else playingUrl?.let(vod::nextAfter) }
                         val stackNow = app.stack.collectAsState().value
                         val detailsNow = vod.details.collectAsState().value
@@ -509,7 +512,7 @@ class MainActivity : ComponentActivity() {
                             settings.playerClock == org.imdtv.iptvtv.data.settings.PlayerClock.LIVE && p.live, aspect = settings.videoAspect,
                             parts = skips?.takeIf { !p.live && it.first == playingUrl }?.second.orEmpty(), autoSkip = settings.skipIntro == org.imdtv.iptvtv.data.addons.SkipMode.AUTO,
                             next = playingUrl?.takeIf { !p.live }?.let { url ->
-                                val auto = autoNext
+                                val auto = autoNext && !(aloneNow >= 0 && vod.asksNext())
                                 if (after == null || !settings.upNextPopup) null else org.imdtv.iptvtv.ui.NextUp(url, auto, after, onStay = { vod.stayOn(url) }, onPlay = {
                                     vod.playNext(url, pressed = true)?.let { (item, ep) -> app.retitlePlayer(getString(org.imdtv.iptvtv.R.string.vod_episode_title, item.name, ep.season, ep.number)) }
                                 })
@@ -530,6 +533,7 @@ class MainActivity : ComponentActivity() {
                         if ((app.stack.value.last() as? Screen.Player)?.live == true) app.back()
                     }
                     org.imdtv.iptvtv.ui.live.NumberEntryBox(live)
+                    org.imdtv.iptvtv.ui.StillWatching(app, vod)
                     // Watch from a reminder: leave any player (a recording keeps its place), then the channel as from search.
                     // Not before it is known who is watching.
                     if (top != Screen.Profiles) org.imdtv.iptvtv.ui.live.ReminderPrompt(live) { ch ->
@@ -623,10 +627,15 @@ class MainActivity : ComponentActivity() {
             if (!down) skipKey = 0
             return true
         }
+        if (!crashScreen) {
+            if (down) vod.someoneHere()
+            if (wake.key(event, app.player)) return true
+        }
         if (remoteButton(event)) return true
         return super.dispatchKeyEvent(event)
     }
 
+    private val wake = org.imdtv.iptvtv.ui.WakePress()
     private var buttonKey = 0 // a button handled below: its release (and repeats) mustn't reach the screen either
 
     /** Settings › Remote control: "press the button" first, then any button the user gave an action. */
@@ -651,12 +660,18 @@ class MainActivity : ComponentActivity() {
             org.imdtv.iptvtv.data.settings.RemoteAction.SEARCH -> app.selectTab(org.imdtv.iptvtv.ui.Tab.SEARCH)
             org.imdtv.iptvtv.data.settings.RemoteAction.RECORDINGS -> app.selectTab(org.imdtv.iptvtv.ui.Tab.RECORDINGS)
             org.imdtv.iptvtv.data.settings.RemoteAction.SETTINGS -> app.selectTab(org.imdtv.iptvtv.ui.Tab.SETTINGS)
+            org.imdtv.iptvtv.data.settings.RemoteAction.ON_SOON -> app.openSoon()
+            org.imdtv.iptvtv.data.settings.RemoteAction.SCREEN_OFF -> if (app.stack.value.last() is Screen.Player) app.player.screenOff.value = true
         }
         return true
     }
 
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         if (opening.playing) { if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) opening.end(); return true }
+        if (!crashScreen) {
+            if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) vod.someoneHere()
+            if (wake.touch(event, app.player)) return true
+        }
         return super.dispatchTouchEvent(event)
     }
 

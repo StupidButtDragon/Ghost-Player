@@ -58,7 +58,7 @@ internal fun guideHours(day: Long, now: Long): Pair<Long, Long> =
 
 /** The TV guide: channels down the side, time along the top; a finger moves both. A tap on a programme says what it is. */
 @Composable
-internal fun PhoneGuide(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, onSearch: () -> Unit) {
+internal fun PhoneGuide(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, onSearch: () -> Unit, onSoon: () -> Unit) {
     val c = LocalTheme.current.colors
     val channels by live.channels.collectAsState()
     val now by live.now.collectAsState()
@@ -84,7 +84,7 @@ internal fun PhoneGuide(live: LiveViewModel, onFull: (ChannelEntity) -> Unit, on
     val rows = rememberLazyListState()
     val width = (((to - from) / MIN) * DP_MIN).dp
     Column(Modifier.fillMaxSize()) {
-        PageBar(stringResource(R.string.live_tv_guide)) { IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch) }
+        PageBar(stringResource(R.string.live_tv_guide)) { IconTap(R.drawable.ic_soon, stringResource(R.string.soon_title), onClick = onSoon); IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch) }
         Row(Modifier.padding(horizontal = EDGE, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             CategoryChip(live, Modifier.weight(1f, fill = false))
             if (today) Chip(stringResource(R.string.epg_now)) { scope.launch { scroll.animateScrollTo((at(System.currentTimeMillis()) - 24 * pxMin).toInt().coerceAtLeast(0)) } }

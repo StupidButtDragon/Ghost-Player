@@ -5,7 +5,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml` or `.xml.gz`, matched to channels automatically
-- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, profiles, skip intro, search, parental locks
+- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, profiles, skip intro, search (by voice too), what's on soon, sound with the screen off, parental locks
 - **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes (Ghost Glass is the default), 14 languages
 
 Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.

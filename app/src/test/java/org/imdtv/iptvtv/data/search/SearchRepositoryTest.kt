@@ -73,6 +73,11 @@ class SearchRepositoryTest {
         val on = repo.between(p, emptyList(), now, now + h / 2) { "SD" !in it }
         assertEquals(listOf(now - h / 2 to "BBC One HD"), on.map { it.p.start to it.ch.name })
         assertEquals(listOf("BBC One HD", "BBC One SD", "ITV"), repo.between(p, emptyList(), now, now + 2 * h + h / 2) { true }.map { it.ch.name }.sorted())
+        // On Soon: what starts in the window on the channel's own clock, once per guide channel, only the channels wanted.
+        assertEquals(listOf(now - h / 2 to "BBC One HD", now + 2 * h to "ITV"), repo.starting(p, emptyList(), now - h, now + 2 * h) { true }.map { it.p.start to it.ch.name })
+        val itv = db.channelDao().searchable(p).single { it.name == "ITV" }.id
+        assertEquals(listOf("ITV"), repo.starting(p, emptyList(), now - h, now + 2 * h) { it == itv }.map { it.ch.name })
+        assertEquals(emptyList<GuideHit>(), repo.starting(p, emptyList(), now + 1, now + h) { true })
     }
 
     @Test fun hiddenExcluded() = runTest {

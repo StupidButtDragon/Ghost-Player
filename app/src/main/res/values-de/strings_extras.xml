@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Sprachsuche</string>
+    <string name="voice_prompt">Sag einen Sender, Film oder eine Sendung</string>
+    <string name="voice_listening">Ich höre zu…</string>
+    <string name="voice_failed">Das wurde nicht verstanden. Bitte noch einmal versuchen.</string>
+    <string name="voice_refused">Die Sprachsuche braucht das Mikrofon. Du kannst es in den App-Einstellungen des Geräts erlauben.</string>
+    <string name="soon_title">Gleich im TV</string>
+    <string name="soon_sub">Gerade begonnen oder in den nächsten zwei Stunden</string>
+    <string name="soon_none">Der TV-Guide zeigt nichts, was in den nächsten zwei Stunden beginnt.</string>
+    <string name="soon_card">Sieh, was auf allen Sendern beginnt</string>
+    <string name="soon_started">Vor %1$d Min. begonnen</string>
+    <string name="soon_now">Beginnt jetzt</string>
+    <string name="soon_in">In %1$s</string>
+    <string name="soon_sport">Sport</string>
+    <string name="soon_movies">Filme</string>
+    <string name="soon_shows">Unterhaltung</string>
+    <string name="soon_kids">Kinder</string>
+    <string name="soon_news">Nachrichten</string>
+    <string name="soon_docs">Dokus</string>
+    <string name="soon_music">Musik</string>
+    <string name="soon_other">Alles andere</string>
+    <string name="off_title">Bild aus (nur Ton)</string>
+    <string name="off_hint">Nur Ton. Drücke eine beliebige Taste, um das Bild zurückzuholen.</string>
+    <string name="off_hint_phone">Nur Ton. Tippe, um das Bild zurückzuholen.</string>
+    <string name="still_title">Schaust du noch?</string>
+    <string name="still_expl">Nach so vielen Folgen hintereinander ohne Tastendruck wird vor der nächsten gefragt</string>
+    <string name="still_after">Nach %1$d Folgen</string>
+    <string name="still_question">Schaust du noch?</string>
+    <string name="still_yes">Weiterschauen</string>
+    <string name="still_no">Stopp</string>
+</resources>

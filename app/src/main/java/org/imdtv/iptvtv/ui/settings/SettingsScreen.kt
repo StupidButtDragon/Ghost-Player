@@ -351,6 +351,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         if (s.vodAutoLibrary) SwitchRow(stringResource(R.string.set_b_auto_library_all), stringResource(R.string.set_b_auto_library_all_expl), s.vodAutoLibraryAll) { on -> vm.update { it.copy(vodAutoLibraryAll = on) } }
                         SettingsHeading(R.string.set_h_vod_playing)
                         SwitchRow(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), s.autoplayNext) { on -> vm.update { it.copy(autoplayNext = on) } }
+                        if (s.autoplayNext) StillWatchingRow(vm, s)
                         ChoiceRow(stringResource(R.string.skip_title), stringResource(if (noKey) R.string.skip_expl_no_key else R.string.skip_expl), org.imdtv.iptvtv.data.addons.SkipMode.entries, s.skipIntro,
                             { stringResource(when (it) { org.imdtv.iptvtv.data.addons.SkipMode.OFF -> R.string.set_b_off; org.imdtv.iptvtv.data.addons.SkipMode.BUTTON -> R.string.skip_button; org.imdtv.iptvtv.data.addons.SkipMode.AUTO -> R.string.skip_auto }) },
                             default = AppSettings().skipIntro) { v -> vm.update { it.copy(skipIntro = v) } }
@@ -607,3 +608,11 @@ fun WatchingRows(vm: SettingsViewModel, first: FocusRequester) {
     }
 }
 
+/** Still Watching?: episodes in a row before it asks; 0 = off. */
+internal val STILL_CHOICES = listOf(0, 2, 3, 4, 5, 6)
+
+/** Its own function, as new rows should be: SettingsScreen is at the size where the compiled code no longer loads (Android rejects it: the app closes when Settings or the playlist form opens). */
+@Composable
+private fun StillWatchingRow(vm: SettingsViewModel, s: AppSettings) =
+    ChoiceRow(stringResource(R.string.still_title), stringResource(R.string.still_expl), STILL_CHOICES, s.stillWatching,
+        { if (it == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, it) }, default = AppSettings().stillWatching) { v -> vm.update { it.copy(stillWatching = v) } }

@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Voice Search</string>
+    <string name="voice_prompt">Say a channel, film or programme</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_failed">Didn\'t catch that. Please try again.</string>
+    <string name="voice_refused">Voice search needs the microphone. You can allow it in the device\'s app settings.</string>
+    <string name="soon_title">On Soon</string>
+    <string name="soon_sub">Just started, or starting in the next two hours</string>
+    <string name="soon_none">The TV guide has nothing starting in the next two hours.</string>
+    <string name="soon_card">See what\'s starting on every channel</string>
+    <string name="soon_started">Started %1$d min ago</string>
+    <string name="soon_now">Starting now</string>
+    <string name="soon_in">In %1$s</string>
+    <string name="soon_sport">Sport</string>
+    <string name="soon_movies">Movies</string>
+    <string name="soon_shows">Entertainment</string>
+    <string name="soon_kids">Kids</string>
+    <string name="soon_news">News</string>
+    <string name="soon_docs">Documentaries</string>
+    <string name="soon_music">Music</string>
+    <string name="soon_other">Everything Else</string>
+    <string name="off_title">Screen Off (Sound Only)</string>
+    <string name="off_hint">Sound only. Press any button to bring the picture back.</string>
+    <string name="off_hint_phone">Sound only. Tap to bring the picture back.</string>
+    <string name="still_title">Still Watching?</string>
+    <string name="still_expl">After this many episodes in a row with nothing pressed, ask before playing the next one</string>
+    <string name="still_after">After %1$d Episodes</string>
+    <string name="still_question">Are you still watching?</string>
+    <string name="still_yes">Keep Watching</string>
+    <string name="still_no">Stop</string>
+</resources>

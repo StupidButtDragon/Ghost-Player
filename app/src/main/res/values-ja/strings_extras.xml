@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">音声検索</string>
+    <string name="voice_prompt">チャンネル名、映画、番組名を話してください</string>
+    <string name="voice_listening">聞いています…</string>
+    <string name="voice_failed">聞き取れませんでした。もう一度お試しください。</string>
+    <string name="voice_refused">音声検索にはマイクが必要です。デバイスのアプリ設定で許可できます。</string>
+    <string name="soon_title">まもなく放送</string>
+    <string name="soon_sub">始まったばかり、または2時間以内に始まる番組</string>
+    <string name="soon_none">2時間以内に始まる番組は番組表にありません。</string>
+    <string name="soon_card">全チャンネルのこれから始まる番組を見る</string>
+    <string name="soon_started">%1$d分前に開始</string>
+    <string name="soon_now">まもなく開始</string>
+    <string name="soon_in">あと%1$s</string>
+    <string name="soon_sport">スポーツ</string>
+    <string name="soon_movies">映画</string>
+    <string name="soon_shows">エンタメ</string>
+    <string name="soon_kids">キッズ</string>
+    <string name="soon_news">ニュース</string>
+    <string name="soon_docs">ドキュメンタリー</string>
+    <string name="soon_music">音楽</string>
+    <string name="soon_other">その他</string>
+    <string name="off_title">画面オフ（音声のみ）</string>
+    <string name="off_hint">音声のみです。いずれかのボタンを押すと映像に戻ります。</string>
+    <string name="off_hint_phone">音声のみです。タップすると映像に戻ります。</string>
+    <string name="still_title">視聴中の確認</string>
+    <string name="still_expl">操作がないままこの話数が続いたら、次を再生する前に確認します</string>
+    <string name="still_after">%1$d話の後</string>
+    <string name="still_question">まだ見ていますか？</string>
+    <string name="still_yes">見続ける</string>
+    <string name="still_no">停止</string>
+</resources>

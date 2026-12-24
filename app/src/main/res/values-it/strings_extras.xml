@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Ricerca vocale</string>
+    <string name="voice_prompt">Di\' un canale, un film o un programma</string>
+    <string name="voice_listening">In ascolto…</string>
+    <string name="voice_failed">Non ho capito. Riprova.</string>
+    <string name="voice_refused">La ricerca vocale ha bisogno del microfono. Puoi consentirlo nelle impostazioni app del dispositivo.</string>
+    <string name="soon_title">Tra poco in TV</string>
+    <string name="soon_sub">Appena iniziati o in arrivo nelle prossime due ore</string>
+    <string name="soon_none">La guida TV non ha nulla che inizi nelle prossime due ore.</string>
+    <string name="soon_card">Guarda cosa inizia su tutti i canali</string>
+    <string name="soon_started">Iniziato %1$d min fa</string>
+    <string name="soon_now">Inizia ora</string>
+    <string name="soon_in">Tra %1$s</string>
+    <string name="soon_sport">Sport</string>
+    <string name="soon_movies">Film</string>
+    <string name="soon_shows">Intrattenimento</string>
+    <string name="soon_kids">Bambini</string>
+    <string name="soon_news">Notizie</string>
+    <string name="soon_docs">Documentari</string>
+    <string name="soon_music">Musica</string>
+    <string name="soon_other">Tutto il resto</string>
+    <string name="off_title">Schermo spento (solo audio)</string>
+    <string name="off_hint">Solo audio. Premi un tasto qualsiasi per riavere l\'immagine.</string>
+    <string name="off_hint_phone">Solo audio. Tocca per riavere l\'immagine.</string>
+    <string name="still_title">Stai ancora guardando?</string>
+    <string name="still_expl">Dopo questi episodi di fila senza premere nulla, chiedi prima di avviare il successivo</string>
+    <string name="still_after">Dopo %1$d episodi</string>
+    <string name="still_question">Stai ancora guardando?</string>
+    <string name="still_yes">Continua a guardare</string>
+    <string name="still_no">Ferma</string>
+</resources>

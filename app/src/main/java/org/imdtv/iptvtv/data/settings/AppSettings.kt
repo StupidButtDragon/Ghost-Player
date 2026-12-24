@@ -480,6 +480,8 @@ data class AppSettings(
     /** A reminder nobody answered switches to its channel when the programme starts. */
     val reminderSwitch: Boolean = false,
     val playerEngine: PlayerEngine = PlayerEngine.AUTO,
+    /** Episodes in a row with nothing pressed before Still Watching? asks; 0 = never. */
+    val stillWatching: Int = 3,
 ) {
     /** The theme has a Home page and it's on. */
     val homePage get() = theme.hasHome && homeOn

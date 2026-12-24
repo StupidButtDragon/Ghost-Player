@@ -122,7 +122,7 @@ private class HomeRow(val key: String, val title: Int, val channels: List<Pair<C
  */
 @Composable
 fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.ui.sports.SportsViewModel, nav: @Composable () -> Unit,
-               onFullScreen: (ChannelEntity) -> Unit, onOpen: (VodItem) -> Unit, onMultiWatch: () -> Unit) {
+               onFullScreen: (ChannelEntity) -> Unit, onOpen: (VodItem) -> Unit, onMultiWatch: () -> Unit, onSoon: () -> Unit) {
     val settings by live.settings.collectAsState()
     val hidden = settings.homeHidden
     val movies by remember { vod.continueWatchingOf(Kind.MOVIE) }.collectAsState(null)
@@ -172,12 +172,12 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val keyOf = { r: HomeRow, i: Int -> r.key + ":" + (r.channels.getOrNull(i)?.first?.id ?: r.posters.getOrNull(i)?.id) }
     val back = remember { live.homeKey }
     val first = remember { FocusRequester() }
-    val target = back?.takeIf { k -> rows.any { r -> (0 until maxOf(r.channels.size, r.posters.size)).any { keyOf(r, it) == k } } || (k == "multiview" && multi) }
-        ?: rows.firstOrNull()?.let { keyOf(it, 0) } ?: "multiview".takeIf { multi }
+    val target = back?.takeIf { k -> rows.any { r -> (0 until maxOf(r.channels.size, r.posters.size)).any { keyOf(r, it) == k } } || k == "onsoon" || (k == "multiview" && multi) }
+        ?: rows.firstOrNull()?.let { keyOf(it, 0) } ?: "onsoon"
     val loaded = movies != null && series != null
     val col = rememberLazyListState()
     // The card's row is scrolled to first: a row off screen isn't composed, so its card can't take focus.
-    val targetRow = rows.indexOfFirst { r -> target?.startsWith(r.key + ":") == true }.takeIf { it >= 0 } ?: if (target == "multiview") rows.size else 0
+    val targetRow = rows.indexOfFirst { r -> target?.startsWith(r.key + ":") == true }.takeIf { it >= 0 } ?: when (target) { "onsoon" -> rows.size; "multiview" -> rows.size + 1; else -> 0 }
     // Rows arrive at different times (Sport On Now last): until a key is pressed, focus follows the target as they do,
     // so a fresh Home always starts on its top row (user, 18 Dec: it started on whichever row loaded first).
     // Rows show together once the guide's now-and-next is in (1 s at most: longer felt sluggish, user 18 Dec), and focus is
@@ -228,6 +228,16 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
                                 if (r.later && p != null) menus.menu = org.imdtv.iptvtv.ui.live.GuideMenu.Programme(ch, p) else onFullScreen(ch)
                             }
                         }
+                    }
+                }
+            }
+            if (settled) item("onsoon") {
+                RowTitle(stringResource(R.string.soon_title), start)
+                FocusBox(onClick = { live.homeKey = "onsoon"; onSoon() }, onFocused = { hero = null },
+                    modifier = Modifier.padding(start = start, top = 6.dp, bottom = 6.dp).then(if (target == "onsoon") Modifier.focusRequester(first) else Modifier)) { f ->
+                    Row2(f) {
+                        Icon(painterResource(R.drawable.ic_soon), contentDescription = null, tint = if (f) Color.Black else Color.White, modifier = Modifier.size(22.dp))
+                        Text("  " + stringResource(R.string.soon_card), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (f) Color.Black else Color.White, maxLines = 2)
                     }
                 }
             }

@@ -421,6 +421,9 @@ class PlayerManager(private val context: Context) {
     /** #139 Stats for geeks (the live player's menu): shown over full screen until the app closes or it's turned off. */
     val showStats = MutableStateFlow(false)
 
+    /** Screen Off: the player is drawn black while the sound goes on (ui/ScreenOff). */
+    val screenOff = MutableStateFlow(false)
+
     /** #139: what the stats panel shows, read every second. Technical terms, so English like other players' panels. */
     fun stats(): List<String> {
         mpv?.let { return it.stats() }

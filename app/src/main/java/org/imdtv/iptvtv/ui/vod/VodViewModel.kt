@@ -426,6 +426,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         if (!pressed && (!autoplayNext.value || url == stayedOn)) return null
         val (_, item, id) = playing?.takeIf { it.first == url } ?: return null
         val next = nextAfter(url) ?: return null
+        if (!pressed && asksNext()) { c.watchProgress.save(); stillWatching.value = url; return null }
+        alone.value = if (pressed) 0 else alone.value + 1
         stayedOn = null
         c.watchProgress.save() // the one that ended counts as watched before the player moves on
         play(next.streamUrl, item, next.remoteId)
@@ -435,6 +437,16 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     /** The episode after the one playing from [url]; null = the last one, or not an episode. */
     fun nextAfter(url: String?): org.imdtv.iptvtv.data.model.Episode? = playing?.takeIf { it.first == url }
         ?.let { (_, item, id) -> org.imdtv.iptvtv.player.episodeAfter(details.value[item.detailKey]?.episodes.orEmpty(), id) }
+
+    /** Still Watching?: the link of the episode that ended and waits for an answer. */
+    val stillWatching = MutableStateFlow<String?>(null)
+    /** Episodes that started by themselves since anything was pressed. */
+    val alone = MutableStateFlow(0)
+    private val stillAfter = c.settings.settings.map { it.stillWatching }.stateIn(viewModelScope, SharingStarted.Eagerly, org.imdtv.iptvtv.data.settings.AppSettings().stillWatching)
+    /** This episode's end asks instead of starting the next. */
+    fun asksNext(): Boolean = asksStill(alone.value, stillAfter.value)
+    /** A button or a touch: somebody is watching. */
+    fun someoneHere() { if (alone.value != 0) alone.value = 0 }
 
     /** Back on the Next episode button: this episode ends without starting the next. */
     fun stayOn(url: String) { stayedOn = url }
@@ -554,3 +566,6 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         const val GENRE_BASE = -100L
     }
 }
+
+/** [alone] episodes started by themselves after the one somebody chose: with [after] watched in a row it is time to ask (0 = never). */
+internal fun asksStill(alone: Int, after: Int): Boolean = after > 0 && alone + 1 >= after

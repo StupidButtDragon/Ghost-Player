@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Kërkim me zë</string>
+    <string name="voice_prompt">Thuaj një kanal, film ose program</string>
+    <string name="voice_listening">Po dëgjoj…</string>
+    <string name="voice_failed">Nuk u kuptua. Provo përsëri.</string>
+    <string name="voice_refused">Kërkimi me zë ka nevojë për mikrofonin. Mund ta lejosh te cilësimet e aplikacioneve të pajisjes.</string>
+    <string name="soon_title">Së shpejti në TV</string>
+    <string name="soon_sub">Sapo ka nisur ose nis brenda dy orëve</string>
+    <string name="soon_none">Guida TV nuk ka asgjë që nis në dy orët e ardhshme.</string>
+    <string name="soon_card">Shiko çfarë nis në të gjitha kanalet</string>
+    <string name="soon_started">Nisi para %1$d min</string>
+    <string name="soon_now">Nis tani</string>
+    <string name="soon_in">Pas %1$s</string>
+    <string name="soon_sport">Sport</string>
+    <string name="soon_movies">Filma</string>
+    <string name="soon_shows">Argëtim</string>
+    <string name="soon_kids">Fëmijë</string>
+    <string name="soon_news">Lajme</string>
+    <string name="soon_docs">Dokumentarë</string>
+    <string name="soon_music">Muzikë</string>
+    <string name="soon_other">Gjithçka tjetër</string>
+    <string name="off_title">Ekrani i fikur (vetëm zë)</string>
+    <string name="off_hint">Vetëm zë. Shtyp çdo buton për të rikthyer figurën.</string>
+    <string name="off_hint_phone">Vetëm zë. Prek për të rikthyer figurën.</string>
+    <string name="still_title">Po shikon ende?</string>
+    <string name="still_expl">Pas kaq episodesh radhazi pa shtypur asgjë, pyet para se të nisë tjetri</string>
+    <string name="still_after">Pas %1$d episodesh</string>
+    <string name="still_question">Po shikon ende?</string>
+    <string name="still_yes">Vazhdo</string>
+    <string name="still_no">Ndalo</string>
+</resources>

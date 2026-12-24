@@ -548,6 +548,8 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
 
     /** #65 Multi-Watch: a channel asked for from the player menu; the activity adds it and opens Multi-Watch. */
     val multiWatch = kotlinx.coroutines.flow.MutableSharedFlow<ChannelEntity>(extraBufferCapacity = 1)
+    /** On Soon, asked for from the guide or a channel's menu. */
+    val openSoon = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** A Multi-Watch tile's own player, released with the tile. */
     fun tilePlayer(): org.imdtv.iptvtv.player.PlayerManager = org.imdtv.iptvtv.player.PlayerManager(getApplication()).also {

@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Căutare vocală</string>
+    <string name="voice_prompt">Spune un canal, un film sau un program</string>
+    <string name="voice_listening">Ascult…</string>
+    <string name="voice_failed">Nu s-a înțeles. Încearcă din nou.</string>
+    <string name="voice_refused">Căutarea vocală are nevoie de microfon. Îl poți permite din setările aplicațiilor de pe dispozitiv.</string>
+    <string name="soon_title">În curând la TV</string>
+    <string name="soon_sub">Tocmai a început sau începe în următoarele două ore</string>
+    <string name="soon_none">Ghidul TV nu are nimic care începe în următoarele două ore.</string>
+    <string name="soon_card">Vezi ce începe pe toate canalele</string>
+    <string name="soon_started">A început acum %1$d min</string>
+    <string name="soon_now">Începe acum</string>
+    <string name="soon_in">În %1$s</string>
+    <string name="soon_sport">Sport</string>
+    <string name="soon_movies">Filme</string>
+    <string name="soon_shows">Divertisment</string>
+    <string name="soon_kids">Copii</string>
+    <string name="soon_news">Știri</string>
+    <string name="soon_docs">Documentare</string>
+    <string name="soon_music">Muzică</string>
+    <string name="soon_other">Toate celelalte</string>
+    <string name="off_title">Ecran stins (doar sunet)</string>
+    <string name="off_hint">Doar sunet. Apasă orice buton pentru a readuce imaginea.</string>
+    <string name="off_hint_phone">Doar sunet. Atinge pentru a readuce imaginea.</string>
+    <string name="still_title">Încă te uiți?</string>
+    <string name="still_expl">După atâtea episoade la rând fără nicio apăsare, întreabă înainte de următorul</string>
+    <string name="still_after">Număr de episoade: %1$d</string>
+    <string name="still_question">Încă te uiți?</string>
+    <string name="still_yes">Continuă</string>
+    <string name="still_no">Oprește</string>
+</resources>

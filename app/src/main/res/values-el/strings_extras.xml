@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Φωνητική αναζήτηση</string>
+    <string name="voice_prompt">Πείτε ένα κανάλι, μια ταινία ή ένα πρόγραμμα</string>
+    <string name="voice_listening">Ακούω…</string>
+    <string name="voice_failed">Δεν ακούστηκε καλά. Δοκιμάστε ξανά.</string>
+    <string name="voice_refused">Η φωνητική αναζήτηση χρειάζεται το μικρόφωνο. Μπορείτε να το επιτρέψετε στις ρυθμίσεις εφαρμογών της συσκευής.</string>
+    <string name="soon_title">Σε λίγο</string>
+    <string name="soon_sub">Μόλις ξεκίνησαν ή ξεκινούν τις επόμενες δύο ώρες</string>
+    <string name="soon_none">Ο οδηγός TV δεν έχει κάτι που να ξεκινά τις επόμενες δύο ώρες.</string>
+    <string name="soon_card">Δείτε τι ξεκινά σε κάθε κανάλι</string>
+    <string name="soon_started">Ξεκίνησε πριν από %1$d λεπτά</string>
+    <string name="soon_now">Ξεκινά τώρα</string>
+    <string name="soon_in">Σε %1$s</string>
+    <string name="soon_sport">Αθλητικά</string>
+    <string name="soon_movies">Ταινίες</string>
+    <string name="soon_shows">Ψυχαγωγία</string>
+    <string name="soon_kids">Παιδικά</string>
+    <string name="soon_news">Ειδήσεις</string>
+    <string name="soon_docs">Ντοκιμαντέρ</string>
+    <string name="soon_music">Μουσική</string>
+    <string name="soon_other">Όλα τα άλλα</string>
+    <string name="off_title">Σβηστή οθόνη (μόνο ήχος)</string>
+    <string name="off_hint">Μόνο ήχος. Πατήστε οποιοδήποτε κουμπί για να επιστρέψει η εικόνα.</string>
+    <string name="off_hint_phone">Μόνο ήχος. Πατήστε την οθόνη για να επιστρέψει η εικόνα.</string>
+    <string name="still_title">Παρακολουθείτε ακόμη;</string>
+    <string name="still_expl">Μετά από τόσα συνεχόμενα επεισόδια χωρίς πάτημα κουμπιού, ερώτηση πριν από το επόμενο</string>
+    <string name="still_after">Μετά από %1$d επεισόδια</string>
+    <string name="still_question">Παρακολουθείτε ακόμη;</string>
+    <string name="still_yes">Συνέχεια</string>
+    <string name="still_no">Διακοπή</string>
+</resources>

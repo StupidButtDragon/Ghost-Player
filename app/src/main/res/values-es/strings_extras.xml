@@ -1,0 +1,31 @@
+<resources>
+    <string name="voice_search">Búsqueda por voz</string>
+    <string name="voice_prompt">Di un canal, una película o un programa</string>
+    <string name="voice_listening">Escuchando…</string>
+    <string name="voice_failed">No se ha entendido. Inténtalo de nuevo.</string>
+    <string name="voice_refused">La búsqueda por voz necesita el micrófono. Puedes permitirlo en los ajustes de aplicaciones del dispositivo.</string>
+    <string name="soon_title">En breve</string>
+    <string name="soon_sub">Recién empezado o que empieza en las próximas dos horas</string>
+    <string name="soon_none">La guía de TV no tiene nada que empiece en las próximas dos horas.</string>
+    <string name="soon_card">Mira qué empieza en todos los canales</string>
+    <string name="soon_started">Empezó hace %1$d min</string>
+    <string name="soon_now">Empieza ahora</string>
+    <string name="soon_in">En %1$s</string>
+    <string name="soon_sport">Deportes</string>
+    <string name="soon_movies">Películas</string>
+    <string name="soon_shows">Entretenimiento</string>
+    <string name="soon_kids">Infantil</string>
+    <string name="soon_news">Noticias</string>
+    <string name="soon_docs">Documentales</string>
+    <string name="soon_music">Música</string>
+    <string name="soon_other">Todo lo demás</string>
+    <string name="off_title">Pantalla apagada (solo sonido)</string>
+    <string name="off_hint">Solo sonido. Pulsa cualquier botón para recuperar la imagen.</string>
+    <string name="off_hint_phone">Solo sonido. Toca para recuperar la imagen.</string>
+    <string name="still_title">¿Sigues viendo?</string>
+    <string name="still_expl">Tras estos episodios seguidos sin pulsar nada, preguntar antes de reproducir el siguiente</string>
+    <string name="still_after">Tras %1$d episodios</string>
+    <string name="still_question">¿Sigues ahí?</string>
+    <string name="still_yes">Seguir viendo</string>
+    <string name="still_no">Parar</string>
+</resources>
