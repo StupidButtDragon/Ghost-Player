@@ -69,7 +69,8 @@ private enum class Panel { AUDIO, SUBS, ASPECT, SLEEP, CHANNELS }
 /** Full screen by touch: a tap shows the buttons, a swipe up or down changes the light (left half) or the sound (right half), a swipe across skips. */
 @Composable
 internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Unit, canPip: Boolean, onPip: () -> Unit) {
-    val app = m.app; val live = m.live; val vod = m.vod; val pm = app.player; val player = pm.player
+    val app = m.app; val live = m.live; val vod = m.vod; val pm = app.player
+    val player by rememberUpdatedState(pm.player) // another one when the engine changes
     val c = LocalTheme.current.colors
     val s by app.settings.collectAsState()
     val context = LocalContext.current

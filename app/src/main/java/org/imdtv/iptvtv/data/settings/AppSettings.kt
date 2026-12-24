@@ -53,6 +53,9 @@ data class CustomColours(val accent: Long?, val background: Long?, val text: Lon
 
 enum class AudioDecoder { HARDWARE, SOFTWARE }
 
+/** What plays the streams. AUTO: ExoPlayer for live TV, libmpv for movies and series, and each for what the other can't play. */
+enum class PlayerEngine(@StringRes val labelRes: Int) { AUTO(R.string.set_b_automatic), EXOPLAYER(R.string.engine_exo), MPV(R.string.engine_mpv) }
+
 /** Where a channel logo can come from; the setting is an order of these (first available wins). */
 enum class LogoKind(val label: String, @StringRes val labelRes: Int) {
     PLAYLIST("Playlist", R.string.set_a_logo_playlist), OPEN_SOURCE("Open-source logos", R.string.set_a_logo_open_source), PACK("My logo pack", R.string.set_a_logo_pack),
@@ -476,6 +479,7 @@ data class AppSettings(
     val wrapChannelList: Boolean = false,
     /** A reminder nobody answered switches to its channel when the programme starts. */
     val reminderSwitch: Boolean = false,
+    val playerEngine: PlayerEngine = PlayerEngine.AUTO,
 ) {
     /** The theme has a Home page and it's on. */
     val homePage get() = theme.hasHome && homeOn

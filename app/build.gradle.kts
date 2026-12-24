@@ -13,7 +13,14 @@ android {
     namespace = "org.imdtv.iptvtv"
     compileSdk = 35
     // Two newer libraries each carry this OSGi manifest: unused at runtime.
-    packaging { resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF" }
+    packaging {
+        resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
+        // Packed in the APK: libmpv would make it some 40 MB larger to download otherwise.
+        jniLibs.useLegacyPackaging = true
+        // libmpv (25 MB per kind of processor) only for ARM, which TV boxes, sticks and phones have; -PmpvEverywhere for an emulator.
+        if (!providers.gradleProperty("mpvEverywhere").isPresent) for (abi in listOf("x86", "x86_64"))
+            for (lib in listOf("mpv", "player", "avcodec", "avdevice", "avfilter", "avformat", "avutil", "postproc", "swresample", "swscale", "c++_shared")) jniLibs.excludes += "lib/$abi/lib$lib.so"
+    }
 
     defaultConfig {
         // Its own id, so it installs beside the app it is based on. Never change it once people have installed the app.
@@ -21,8 +28,8 @@ android {
         // 25: Fire Stick 4K 1st gen (Fire OS 6 = Android 7.1) said "problem parsing the package" at 26 (#30).
         minSdk = 25
         targetSdk = 35
-        versionCode = 15
-        versionName = "1.9.1"
+        versionCode = 16
+        versionName = "1.10.0"
         // The TMDB key everyone uses unless they override it: from the TMDB_KEY secret on GitHub, never in the code. Empty = users need their own.
         buildConfigField("String", "TMDB_KEY", "\"${providers.environmentVariable("TMDB_KEY").getOrElse("").filter { it.isLetterOrDigit() || it in "._-" }}\"")
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("updateRepo").getOrElse("")}\"")
@@ -107,6 +114,7 @@ dependencies {
     implementation(libs.media3.dash) // DASH (.mpd) streams: iptv-org's BBC channels and some providers
     implementation(libs.media3.ui)
     implementation(libs.media3.ffmpeg)
+    implementation(libs.libmpv) // the second engine, for what ExoPlayer can't play. 1.x needs a newer Kotlin than this project has
     implementation(libs.work.runtime)
     implementation(libs.coil.compose)
     implementation(libs.smbj) // recordings on a network share

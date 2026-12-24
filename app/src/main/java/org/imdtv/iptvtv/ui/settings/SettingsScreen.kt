@@ -375,6 +375,8 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                             { if (it == 0) stringResource(R.string.set_b_audio_sync_off) else stringResource(R.string.set_b_audio_sync_ms, (if (it > 0) "+" else "") + it) },
                             default = AppSettings().audioDelayMs) { v -> vm.update { it.copy(audioDelayMs = v) } }
                         SettingsHeading(R.string.set_h_playback)
+                        if (org.imdtv.iptvtv.player.LibMpv.available) ChoiceRow(stringResource(R.string.engine), stringResource(R.string.engine_expl), org.imdtv.iptvtv.data.settings.PlayerEngine.entries, s.playerEngine,
+                            { stringResource(it.labelRes) }, default = AppSettings().playerEngine) { v -> vm.update { it.copy(playerEngine = v) } }
                         ChoiceRow(stringResource(R.string.set_b_buffer), stringResource(R.string.set_b_buffer_expl), listOf(0, 5, 10, 15, 30), s.bufferSeconds,
                             { if (it == 0) stringResource(R.string.set_b_buffer_default) else stringResource(R.string.set_b_buffer_s, it) },
                             ) { v -> vm.update { it.copy(bufferSeconds = v) } } // no "(Default)" tag: the option is already called Default

@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import org.imdtv.iptvtv.data.settings.AppSettings
 import org.imdtv.iptvtv.data.settings.DateFormat
 import org.imdtv.iptvtv.data.settings.AudioDecoder
+import org.imdtv.iptvtv.data.settings.PlayerEngine
 import org.imdtv.iptvtv.data.settings.GuideKind
 import org.imdtv.iptvtv.data.settings.HeaderSize
 import org.imdtv.iptvtv.data.settings.LogoKind
@@ -287,6 +288,7 @@ data class BSettings(
     val mergeChannels: Boolean = DEFAULTS.mergeChannels,
     val mergeAcross: Boolean = DEFAULTS.mergeAcross,
     val mergeBy: String = DEFAULTS.mergeBy.name,
+    val playerEngine: String = DEFAULTS.playerEngine.name,
     val updateSpeed: String = DEFAULTS.updateSpeed.name,
     val leftHoldCatchUp: Boolean = DEFAULTS.leftHoldCatchUp,
     val wrapChannelList: Boolean = DEFAULTS.wrapChannelList,
@@ -299,6 +301,7 @@ data class BSettings(
             themeColour = ThemeColour.entries.find { it.name == themeColour } ?: d.themeColour,
             autoplayOnScroll = autoplayOnScroll,
             audioDecoder = AudioDecoder.entries.find { it.name == audioDecoder } ?: d.audioDecoder,
+            playerEngine = PlayerEngine.entries.find { it.name == playerEngine } ?: d.playerEngine,
             lastChannelOnStart = lastChannelOnStart,
             confirmExit = confirmExit,
             zapLeftRight = zapLeftRight, dpadKeys = dpadKeys, backToFullScreen = backToFullScreen, backToCategories = backToCategories, showChannelNumbers = showChannelNumbers, clock24h = clock24h,
@@ -365,7 +368,7 @@ data class BSettings(
             guideRows = s.guideRows, multiLineGuide = s.multiLineGuide,
             zapLeftRight = s.zapLeftRight, dpadKeys = s.dpadKeys, backToFullScreen = s.backToFullScreen, backToCategories = s.backToCategories, showChannelNumbers = s.showChannelNumbers, clock24h = s.clock24h,
             playerClockMode = s.playerClock.name, showDate = s.showDate, themeLooks = s.themeLooks, guidesOff = s.guidesOff.toList(), topMenuOrder = s.topMenuOrder, topMenuNames = s.topMenuNames, topMenuHidden = s.topMenuHidden.toList(), topMenuStyle = s.topMenuStyle.name, topMenuDim = s.topMenuDim.name, topMenuOpenOnHighlight = s.topMenuOpenOnHighlight, homeHidden = s.homeHidden.toList(), homeOn = s.homeOn, homeOrder = s.homeOrder, logoCountries = s.logoCountries?.toList(), liveSubtitlesOn = s.liveSubtitlesOn, showRecent = s.showRecent, showOverlayRecents = s.showOverlayRecents, showLiveBadge = s.showLiveBadge, showCatchUpCategory = s.showCatchUpCategory, showNavHints = s.showNavHints, showCategoryCounts = s.showCategoryCounts, railHoldJump = s.railHoldJump, railHoldSides = s.railHoldSides, genreGroups = s.genreGroups, autoGuide = s.autoGuide, autoGuideCountry = s.autoGuideCountry, onlineSubs = s.onlineSubs, globalGroups = s.globalGroups, favouritesPerPlaylist = s.favouritesPerPlaylist, customColours = s.customColours, railOtherPlaylists = s.railOtherPlaylists, autoHideMenu = s.autoHideMenu, railOpenOnFocus = s.railOpenOnFocus, dateMonthFirst = s.dateFormat.monthFirst, dateFormat = s.dateFormat.name, clock12Colon = s.clock12Colon, categoriesAz = s.categoriesAz, wideGuideNames = s.channelWidth == org.imdtv.iptvtv.data.settings.ChannelWidth.XLARGE, channelWidth = s.channelWidth.name, markPlaying = s.markPlaying, playlistInPlayer = s.playlistInPlayer, playlistInGuide = s.playlistInGuide, railDocked = s.railDocked, multiPip = s.multiPip, multiFrame = s.multiFrame, autoplayNext = s.autoplayNext, upNextPopup = s.upNextPopup, askQuality = s.askQuality, skipIntro = s.skipIntro.name, askProfile = s.askProfile, externalPlayer = s.externalPlayer, videoAspect = s.videoAspect.name, vodTwoRows = s.vodTwoRows, titleSize = s.titleSize.name, logoSize = s.logoSize.name, vodTitleSize = s.vodTitleSize.name, epgTextSize = s.epgTextSize.name, guideDisplay = s.guideDisplay.name, vodSort = s.vodSort.name, parentalOn = s.parentalOn, parentalPin = s.parentalPin, parentalWord = s.parentalWord, ageLimit = s.ageLimit.name, unlockFor = s.unlockFor.name, lockUnrated = s.lockUnrated, lockSettings = s.lockSettings, catchUpOn = s.catchUpOn, holdBackOther = s.holdBackOther, holdBackToPlaying = s.holdBackToPlaying, guideTimeoutMin = s.guideTimeoutMin, descScrollSec = s.descScrollSec, favouritesSortBy = s.favouritesSortBy?.name,
-            updateSpeed = s.updateSpeed.name, leftHoldCatchUp = s.leftHoldCatchUp, wrapChannelList = s.wrapChannelList, reminderSwitch = s.reminderSwitch, headerSize = s.headerSize.name, previewFade = s.previewFade, themeDark = s.themeDark, guideKinds = s.guideOrder.map { it.name },
+            playerEngine = s.playerEngine.name, updateSpeed = s.updateSpeed.name, leftHoldCatchUp = s.leftHoldCatchUp, wrapChannelList = s.wrapChannelList, reminderSwitch = s.reminderSwitch, headerSize = s.headerSize.name, previewFade = s.previewFade, themeDark = s.themeDark, guideKinds = s.guideOrder.map { it.name },
             removeNameSymbols = s.removeNameSymbols, capitaliseNames = s.capitaliseNames, mergeChannels = s.mergeChannels, mergeAcross = s.mergeAcross, mergeBy = s.mergeBy.name,
             recordingOn = s.recordingOn, recordButtons = s.recordButtons, recordTo = s.recordTo.name, shiftTo = s.shiftTo.name, startEarlyMin = s.startEarlyMin, endLateMin = s.endLateMin,
             keepAwake = s.keepAwake, smbServer = s.smbServer, smbShare = s.smbShare, smbFolder = s.smbFolder, smbUser = s.smbUser, playlistUpdateHours = s.playlistUpdateHours, serverUpdateHours = s.serverUpdateHours, serverUpdateOnStart = s.serverUpdateOnStart, remoteButtons = s.remoteButtons, numberButtonsForChannels = s.numberButtonsForChannels,

@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
         }
         lifecycleScope.launch {
             (application as IptvApp).container.settings.settings.collect { s ->
-                app.player.skipForwardMs = s.skipForwardS * 1000L; app.player.skipBackMs = s.skipBackS * 1000L; app.player.mediaKeysSkip = s.mediaKeysSkip
+                app.player.skipForwardMs = s.skipForwardS * 1000L; app.player.skipBackMs = s.skipBackS * 1000L; app.player.mediaKeysSkip = s.mediaKeysSkip; app.player.engine = s.playerEngine
             }
         }
         lifecycleScope.launch {

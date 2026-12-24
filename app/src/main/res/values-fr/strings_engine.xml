@@ -1,0 +1,6 @@
+<resources>
+    <string name="engine">Moteur de lecture</string>
+    <string name="engine_expl">Automatique : ExoPlayer lance vite la TV en direct, libmpv lit films et séries dans presque tous les formats, et si l\'un ne peut pas lire quelque chose, l\'autre essaie. S\'applique dès la prochaine chaîne ou le prochain titre.</string>
+    <string name="engine_exo">ExoPlayer seulement</string>
+    <string name="engine_mpv">libmpv d\'abord</string>
+</resources>

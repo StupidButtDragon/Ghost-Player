@@ -1,0 +1,6 @@
+<resources>
+    <string name="engine">再生エンジン</string>
+    <string name="engine_expl">自動: ライブTVは起動の速いExoPlayer、映画とシリーズはほぼすべての形式に対応するlibmpvで再生し、一方で再生できないときはもう一方を試します。次に開くチャンネルや作品から適用されます。</string>
+    <string name="engine_exo">ExoPlayerのみ</string>
+    <string name="engine_mpv">libmpvを優先</string>
+</resources>

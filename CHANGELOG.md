@@ -2,6 +2,15 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.10.0
+- Two playback engines. ExoPlayer starts Live TV fast, as before; libmpv (FFmpeg), new, plays movies and series in almost any format
+- If one engine can't play a channel or a title, the other one tries by itself, from the same place
+- 4K and HDR films use ExoPlayer, which gives the TV the full picture
+- Settings, Picture & Sound, Playback Engine: Automatic, ExoPlayer Only or libmpv First
+- libmpv needs Android 8 or newer; on Android 7.1 ExoPlayer plays everything. Protected channels, network shares, live pause, recordings and Multi-Watch stay with ExoPlayer
+- Black is black again in films: Android laid a faint white over the player
+- The app is a larger download, because of the second engine
+
 ## 1.9.1
 - Smoother: opening or sorting a category with thousands of channels no longer holds up the screen, and A–Z sorting is several times faster
 - Smoother: channel lists with logos scroll more lightly. Logos stay saved instead of downloading again, and a link that no longer exists is only tried once

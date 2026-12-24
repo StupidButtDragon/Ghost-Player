@@ -80,3 +80,5 @@ Copyright (C) 2026 Jonathan Whittall. Licensed under [GPL-3.0](LICENSE); see [NO
 share it, even for money, but anyone you give the APK to must be able to get its source code under the same licence.
 
 Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts), Skip Intro and the layout of the TV guide's buttons and settings come from [OwnTV](https://github.com/ahXN00/OwnTV); the phone version's layout follows OwnTV Mobile. Both are by ahXN00, also GPL-3.0.
+
+Playback: [ExoPlayer (Media3)](https://github.com/androidx/media) and [mpv](https://mpv.io) with [FFmpeg](https://ffmpeg.org), in the build [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android).
