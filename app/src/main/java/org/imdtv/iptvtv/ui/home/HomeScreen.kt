@@ -90,6 +90,14 @@ internal fun isSportEvent(p: GuideProgramme, playing: List<org.imdtv.iptvtv.data
     return playing.any { g -> org.imdtv.iptvtv.data.sports.gameMatch(text, g.home, g.away) != null }
 }
 
+/** Sport On Now's cards: at most 20 of [channels] with an event on, stopping at the 20th rather than checking every channel. */
+internal fun sportOnNow(channels: List<ChannelEntity>, progs: Map<Long, List<GuideProgramme>>?, games: List<org.imdtv.iptvtv.data.sports.Game>, now: Long): List<Pair<ChannelEntity, GuideProgramme>> {
+    if (progs == null) return emptyList()
+    // Saved states go stale: started, not finished, within 4 hours.
+    val playing = games.filter { it.state != org.imdtv.iptvtv.data.sports.GameState.POST && it.start <= now && now - it.start < 4 * HOUR }
+    return channels.asSequence().mapNotNull { ch -> onNow(progs, ch, now)?.takeIf { isSportEvent(it, playing) }?.let { ch to it } }.take(20).toList()
+}
+
 /** The programme on [ch] at [now], from now-and-next [progs]. */
 internal fun onNow(progs: Map<Long, List<GuideProgramme>>, ch: ChannelEntity, now: Long) = progs[ch.id]?.firstOrNull { it.start <= now && now < it.stop }
 
@@ -135,12 +143,9 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val sportNow by live.homeSportNow.collectAsState()
     // shortcut: saved games only (SportsHub's full poll made the app crawl); a game shows here once SportsHub has fetched it.
     val games by produceState(emptyList<org.imdtv.iptvtv.data.sports.Game>(), sportOn, settings.sportsTab) { if (sportOn && settings.sportsTab) value = sports.savedToday() }
-    val sport = remember(sportOn, sportChannels, sportNow, games, now) {
-        val playing = games.filter { it.state != org.imdtv.iptvtv.data.sports.GameState.POST && it.start <= now && now - it.start < 4 * 3_600_000L } // saved states go stale: started, not finished, within 4 h
-        if (!sportOn) emptyList() else sportChannels.mapNotNull { ch -> sportNow?.let { onNow(it, ch, now) }?.takeIf { isSportEvent(it, playing) }?.let { ch to it } }.take(20)
-    }
+    val sport = remember(sportOn, sportChannels, sportNow, games, now) { if (sportOn) sportOnNow(sportChannels, sportNow, games, now) else emptyList() }
 
-    val rows = listOfNotNull(
+    val rows = remember(movies, series, favourites, recents, sport, progs, now, hidden, settings.homeOrder) { listOfNotNull(
         movies?.takeIf { it.isNotEmpty() && "movies" !in hidden }?.let { HomeRow("movies", R.string.home_row_movies, posters = it) },
         series?.takeIf { it.isNotEmpty() && "series" !in hidden }?.let { HomeRow("series", R.string.home_row_series, posters = it) },
         favourites.takeIf { it.isNotEmpty() && "favourites" !in hidden }?.let { l -> HomeRow("favourites", R.string.home_row_favourites, l.map { it to onNow(progs, it, now) }) },
@@ -150,7 +155,7 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
         evening(now).let { (from, until) -> startingIn(progs, favourites + recents, maxOf(from, now + HOUR), until) }.takeIf { it.isNotEmpty() && "tonight" !in hidden }
             ?.let { l -> HomeRow("tonight", R.string.home_row_tonight, l.map { it.ch to it.p }, later = true) },
         recents.takeIf { it.isNotEmpty() && "recent" !in hidden }?.let { l -> HomeRow("recent", R.string.home_row_recent, l.map { it to onNow(progs, it, now) }) },
-    ).let { built -> val order = org.imdtv.iptvtv.data.settings.homeRowOrder(settings.homeOrder); built.sortedBy { order.indexOf(it.key) } }
+    ).let { built -> val order = org.imdtv.iptvtv.data.settings.homeRowOrder(settings.homeOrder); built.sortedBy { order.indexOf(it.key) } } }
     val multi = "multiview" !in hidden
     // OK on a programme still to come offers Record and Remind me, as in the guide.
     val menus = remember(live) { org.imdtv.iptvtv.ui.live.GuideState(live, 0, androidx.compose.foundation.lazy.LazyListState(), false, previews = false) }

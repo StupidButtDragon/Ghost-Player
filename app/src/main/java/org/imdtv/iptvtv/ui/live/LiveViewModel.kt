@@ -1,5 +1,8 @@
 package org.imdtv.iptvtv.ui.live
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import org.imdtv.iptvtv.ui.hasCatchUp
 import org.imdtv.iptvtv.data.settings.encodeChannelDelays
 import org.imdtv.iptvtv.R
@@ -116,7 +119,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         r.filter { (recent || it.entry != RailEntry.Recent) && (catchUp && catchUpEntry || it.entry != RailEntry.CatchUp) }
             .let { if (az) org.imdtv.iptvtv.data.repo.providerCategoriesAz(it) else it }
             .let { if (auto != null) org.imdtv.iptvtv.data.repo.withAutoGenres(it, auto) else if (genres) org.imdtv.iptvtv.data.repo.withGenres(it) else it }
-    }
+    }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val entry = MutableStateFlow<RailEntry?>(null)
@@ -159,7 +162,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             else combine(railRepo.channels(p, e), hideHeaders, strip) { list, hide, s ->
                 e.key to ChannelSort.sorted(if (hide) list.filterNot { isHeaderChannel(it.name) } else list, by, s)
             }
-        }
+        }.flowOn(Dispatchers.Default) // thousands of channels: sorting them must not hold up the screen
         .stateIn(viewModelScope, SharingStarted.Eagerly, null to emptyList())
 
     /** For the Sort by menu: how [e] is sorted, following changes. */
@@ -814,7 +817,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     /** Playlist channels with a guide, then channels of the playlist's EPG sources, labelled by source. */
     suspend fun donors(ch: ChannelEntity, query: String): List<GuideChoice> {
         // The channel list and its same-name siblings (~3 s on a TV box) are worked out once per channel, not per search.
-        val pool = donorPool?.takeIf { it.channelId == ch.id } ?: kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        val pool = donorPool?.takeIf { it.channelId == ch.id } ?: withContext(Dispatchers.Default) {
             // Only guides with programmes still to come, and not the one this channel already has: offering a linked channel
             // whose guide was empty (often the very same link) meant picking it changed nothing (#19).
             val live = c.db.programmeDao().liveKeys(System.currentTimeMillis()).toHashSet()
@@ -827,7 +830,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
                 sources.flatMap { c.db.epgDao().channels(it.id) }.filter { useful(ProgrammeEntity.key(it.sourceId, it.xmltvId)) },
                 sources.associate { it.id to org.imdtv.iptvtv.ui.settings.sourceLabel(it) }, sources.associate { it.id to it.offsetMinutes }, keys)
         }.also { donorPool = it }
-        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        return withContext(Dispatchers.Default) {
             val channels = guideDonors(ch, pool.list, query, siblings = pool.siblings)
             val rows = sourceChannelChoices(ch.name, pool.sourceRows, pool.sourceLabels, query)
             // #48: what each guide says is on now, at the time this channel would show it (its own offset, else the source's).

@@ -19,14 +19,17 @@ import org.imdtv.iptvtv.data.settings.SettingsRepository
  * entry's saved order (channel.sortOrder, member order, favourite order).
  */
 object ChannelSort {
-    fun byName(strip: List<String>) = compareBy(java.text.Collator.getInstance()) { ch: ChannelEntity -> ch.displayName(strip) }
     /** The playlist's order: its channel numbers, then (none, e.g. M3U without tvg-chno) the order it was first listed in. */
     val playlistOrder: Comparator<ChannelEntity> = compareBy(nullsLast<Int>()) { ch: ChannelEntity -> ch.number }.thenBy { it.id }
 
     fun sorted(list: List<ChannelEntity>, by: SortBy, strip: List<String>): List<ChannelEntity> = when (by) {
         SortBy.MANUAL -> list
         SortBy.PLAYLIST -> list.sortedWith(playlistOrder)
-        SortBy.AZ -> list.sortedWith(byName(strip))
+        SortBy.AZ -> {
+            // Each name cleaned and turned into its sort key once, not again for every comparison.
+            val collator = java.text.Collator.getInstance()
+            list.map { it to collator.getCollationKey(it.displayName(strip)) }.sortedBy { it.second }.map { it.first }
+        }
     }
 
     /** Favourites have no stored choice until one is made: Manual once any was moved, else Playlist. */

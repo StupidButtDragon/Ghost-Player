@@ -17,11 +17,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import coil.compose.SubcomposeAsyncImage
+import coil.compose.AsyncImage
 import org.imdtv.iptvtv.data.db.ChannelEntity
 import org.imdtv.iptvtv.data.logos.shownLogos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import org.imdtv.iptvtv.data.settings.LogoKind
@@ -75,8 +76,21 @@ fun ChannelLogo(ch: ChannelEntity, source: List<LogoKind>, modifier: Modifier = 
     }
     val urls = shownLogos(ch, source)
     var tried by remember(urls) { mutableIntStateOf(0) } // failed loads so far: e.g. tv-logos unreachable → playlist logo
-    val url = urls.getOrNull(tried)
-    if (url == null) Box(modifier) { tile() }
-    else SubcomposeAsyncImage(url, null, modifier, contentScale = ContentScale.Fit, loading = { tile() }, error = { tile() },
-        onError = { if (tried < urls.size) tried++ })
+    val url = urls.drop(tried).firstOrNull { !MissingLogos.has(it) }
+    if (url == null) { Box(modifier) { tile() }; return }
+    // The tile under a plain AsyncImage: SubcomposeAsyncImage composes its content during layout, which made long lists stutter.
+    var shown by remember(url) { mutableStateOf(false) }
+    Box(modifier) {
+        if (!shown) tile()
+        AsyncImage(url, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit, onSuccess = { shown = true },
+            onError = { MissingLogos.failed(url, it.result.throwable); tried = urls.indexOf(url) + 1 })
+    }
+}
+
+/** Logo links a server answered "not there" to, so scrolling past the channel again doesn't ask again. Until the app is restarted. */
+internal object MissingLogos {
+    private val urls = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
+    fun has(url: String) = url in urls
+    /** Only a definite answer counts: no network or a busy server is worth another try. */
+    fun failed(url: String, e: Throwable) { if ((e as? coil.network.HttpException)?.response?.code in setOf(404, 410)) urls += url }
 }

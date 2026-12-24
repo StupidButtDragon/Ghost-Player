@@ -2,6 +2,12 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.9.1
+- Smoother: opening or sorting a category with thousands of channels no longer holds up the screen, and A–Z sorting is several times faster
+- Smoother: channel lists with logos scroll more lightly. Logos stay saved instead of downloading again, and a link that no longer exists is only tried once
+- Movies, series and the TV guide do their heavy work in the background
+- Android can prepare more of the app ahead of time, for quicker opening and first scrolls
+
 ## 1.9.0
 - SportsHub: team lists for every league with teams. CFL, Super League, AFL Women's, handball, Gaelic games, netball and more had none
 - Ice hockey: PWHL, the CHL (OHL, WHL, QMJHL and the Memorial Cup), AHL, ECHL, USHL, World Juniors and Europe's main leagues

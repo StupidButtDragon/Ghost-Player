@@ -1,5 +1,7 @@
 package org.imdtv.iptvtv.ui.vod
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import org.imdtv.iptvtv.data.settings.tmdbInUse
 import org.imdtv.iptvtv.data.db.login
 import org.imdtv.iptvtv.R
@@ -110,7 +112,7 @@ fun progressFraction(item: VodItem, rows: List<ProgressEntity>): Float? =
     rows.firstOrNull { it.kind == item.kind && it.itemId == item.id }?.takeIf { !it.completed && it.durationMs > 0 }
         ?.let { (it.positionMs.toFloat() / it.durationMs).coerceIn(0f, 1f) }
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, kotlinx.coroutines.FlowPreview::class)
 class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     private val c = (app as IptvApp).container
     val player get() = c.playerManager
@@ -166,7 +168,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             if (!hasKey || !(library || trending)) { emit(Auto()); return@transformLatest }
             // Building the index takes seconds on a slow box: the tab's last one shows at once, the fresh one follows.
             autoSeen[pks]?.let { emit(it) }
-            emit(kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            emit(withContext(Dispatchers.Default) {
                 val ids = c.providerRepository.inUse(p, k) // Trending always looks in every playlist in use
                 val series = k == Kind.SERIES
                 val rows = if (series) c.db.seriesDao().titles(ids) else c.db.movieDao().titles(ids)
@@ -295,23 +297,29 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         if (categoryId <= GENRE_BASE) return items(kind.value, autoFor(kind.value).genres[(GENRE_BASE - categoryId).toInt()].orEmpty().take(limit))
         if (categoryId == RECENT_ID) return inCategories(categories.value.map { it.category.id }.filter { it >= 0 }, minOf(limit, GRID_LIMIT), "ADDED")
         val sort = c.settings.settings.first().vodSort.name // Settings › Movies & Series › Sort by
-        return if (kind.value == Kind.MOVIE) c.db.movieDao().inCategory(categoryId, limit, sort).map { it.item() }
-        else c.db.seriesDao().inCategory(categoryId, limit, sort).map { it.item() }
+        val k = kind.value
+        return withContext(Dispatchers.Default) {
+            if (k == Kind.MOVIE) c.db.movieDao().inCategory(categoryId, limit, sort).map { it.item() }
+            else c.db.seriesDao().inCategory(categoryId, limit, sort).map { it.item() }
+        }
     }
 
     // shortcut: All as one list covers this playlist only (the rows view adds the other playlists in use); widen if asked.
     private suspend fun inCategories(ids: List<Long>, limit: Int = GRID_LIMIT, sort: String? = null): List<VodItem> {
         if (ids.isEmpty()) return emptyList()
         val by = sort ?: c.settings.settings.first().vodSort.name
-        return if (kind.value == Kind.MOVIE) c.db.movieDao().inCategories(ids, limit, by).map { it.item() }
-        else c.db.seriesDao().inCategories(ids, limit, by).map { it.item() }
+        val k = kind.value
+        return withContext(Dispatchers.Default) {
+            if (k == Kind.MOVIE) c.db.movieDao().inCategories(ids, limit, by).map { it.item() }
+            else c.db.seriesDao().inCategories(ids, limit, by).map { it.item() }
+        }
     }
 
-    private suspend fun items(k: Kind, ids: List<Long>): List<VodItem> {
-        if (ids.isEmpty()) return emptyList()
+    private suspend fun items(k: Kind, ids: List<Long>): List<VodItem> = withContext(Dispatchers.Default) {
+        if (ids.isEmpty()) return@withContext emptyList()
         val byId = if (k == Kind.MOVIE) c.db.movieDao().byIds(ids).associate { it.id to it.item() }
         else c.db.seriesDao().byIds(ids).associate { it.id to it.item() }
-        return ids.mapNotNull { byId[it] }
+        ids.mapNotNull { byId[it] }
     }
 
     /** Loads plot/backdrop/episodes once per item; failures are logged and leave the hero without them. */
@@ -346,7 +354,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun findVersions(item: VodItem): List<VodVersion> = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    private suspend fun findVersions(item: VodItem): List<VodVersion> = withContext(Dispatchers.Default) {
         val p = providerOf(item)?.takeIf { it.type != ProviderType.STREMIO } ?: return@withContext emptyList() // Stremio has Choose source
         val movies = item.kind == Kind.MOVIE
         // The name as the playlist has it: Remove Title Prefixes takes "4K - " off the one shown.

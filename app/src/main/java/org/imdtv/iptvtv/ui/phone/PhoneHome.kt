@@ -64,10 +64,7 @@ internal fun PhoneHome(m: PhoneModels, onFull: (ChannelEntity) -> Unit, onSearch
     val sportChannels by live.homeSportChannels.collectAsState()
     val sportNow by live.homeSportNow.collectAsState()
     val games by produceState(emptyList<org.imdtv.iptvtv.data.sports.Game>(), s.sportsTab) { if (s.sportsTab) value = m.sports.savedToday() }
-    val sport = remember(sportChannels, sportNow, games, now) {
-        val playing = games.filter { it.state != org.imdtv.iptvtv.data.sports.GameState.POST && it.start <= now && now - it.start < 4 * 3_600_000L }
-        sportChannels.mapNotNull { ch -> sportNow?.let { onNow(it, ch, now) }?.takeIf { isSportEvent(it, playing) }?.let { ch to it } }.take(20)
-    }
+    val sport = remember(sportChannels, sportNow, games, now) { sportOnNow(sportChannels, sportNow, games, now) }
     val soon = remember(progs, favourites, recents, now) { startingIn(progs, favourites + recents, now + 1, now + 3_600_000L) }
     var menu by remember { mutableStateOf<ChannelEntity?>(null) }
     var open by remember { mutableStateOf<Pair<ChannelEntity, GuideProgramme>?>(null) }

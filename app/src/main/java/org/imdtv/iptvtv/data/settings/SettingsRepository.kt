@@ -198,8 +198,12 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val sportsDbKey = stringPreferencesKey("sports_db_key")
     private val sportsDbOwn = booleanPreferencesKey("sports_db_own")
 
-    val settings: Flow<AppSettings> = prefs.data.map { it.toSettings() }.distinctUntilChanged()
+    val settings: Flow<AppSettings> = prefs.data.map(::read).distinctUntilChanged()
         .onEach { org.imdtv.iptvtv.ui.vod.VodTitles.tidy = it.vodTidyTitles } // before any collector builds titles from this emission
+
+    /** The last [Preferences] read: every collector is handed the same one, so a change is turned into settings once, not once per collector. */
+    @Volatile private var last: Pair<Preferences, AppSettings>? = null
+    private fun read(p: Preferences): AppSettings = last?.takeIf { it.first === p }?.second ?: p.toSettings().also { last = p to it }
 
     suspend fun update(change: (AppSettings) -> AppSettings) {
         prefs.edit { p -> p.write(change(p.toSettings()).clamped()) }

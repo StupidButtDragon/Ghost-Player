@@ -1,0 +1,8 @@
+# Compiled ahead of time once installed, instead of being worked out while the app is first used (slow first scrolls).
+HSPLorg/imdtv/iptvtv/*;->**(**)**
+HSPLorg/imdtv/iptvtv/ui/**;->**(**)**
+HSPLorg/imdtv/iptvtv/data/**;->**(**)**
+HSPLorg/imdtv/iptvtv/player/**;->**(**)**
+HSPLcoil/**;->**(**)**
+HSPLandroidx/tv/material3/**;->**(**)**
+Lorg/imdtv/iptvtv/**;

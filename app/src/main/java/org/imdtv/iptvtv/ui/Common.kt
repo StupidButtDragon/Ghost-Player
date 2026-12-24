@@ -186,12 +186,18 @@ fun clockTime(t: Long): String =
 
 /** The weekday, then the date; a format with the whole weekday in it already has one. */
 fun dayDatePattern(f: org.imdtv.iptvtv.data.settings.DateFormat) = if (f.pattern.startsWith("EEEE")) f.pattern else "EEE " + f.pattern
-private val day get() = DateTimeFormatter.ofPattern(dayDatePattern(dateFormat), Locale.UK)
+/** [dayDate]'s formatter with what it was made for: guide rows ask for it by the hundred, the setting hardly ever changes. */
+@Volatile private var day: Triple<org.imdtv.iptvtv.data.settings.DateFormat, Locale, DateTimeFormatter>? = null
+private fun dayFormatter(): DateTimeFormatter {
+    val f = dateFormat; val names = namesLocale
+    return day?.takeIf { it.first == f && it.second == names }?.third
+        ?: DateTimeFormatter.ofPattern(dayDatePattern(f), Locale.UK).withLocale(names).also { day = Triple(f, names, it) }
+}
 
 /** Day and month names in the app's language (English keeps the UK forms). MainActivity sets it on every (re)start. */
 var namesLocale: Locale = Locale.UK
 /** "Fri 13/11", "Fri 13 Nov 2026", ... as Date format says. */
-fun dayDate(t: Long): String = day.withLocale(namesLocale).format(Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()))
+fun dayDate(t: Long): String = dayFormatter().format(Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()))
 
 /** "12 ms", or "offline" when the last check failed (-1). */
 @Composable

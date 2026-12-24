@@ -1,5 +1,7 @@
 package org.imdtv.iptvtv.data.repo
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.imdtv.iptvtv.data.db.AppDatabase
 import org.imdtv.iptvtv.data.db.ChannelEntity
 import org.imdtv.iptvtv.data.db.ProgrammeEntity
@@ -43,8 +45,8 @@ fun fillIn(main: List<GuideProgramme>, fill: List<GuideProgramme>): List<GuidePr
 class GuideRepository(private val db: AppDatabase,
                       /** A channel without guide data shown with its name as the programme, or null for none. */
                       private val nameGuide: suspend (ChannelEntity) -> String? = { null }) {
-    /** Programmes overlapping [from, to) per channel id, in start order. Unlinked channels are absent. */
-    suspend fun programmes(channels: List<ChannelEntity>, from: Long, to: Long): Map<Long, List<GuideProgramme>> {
+    /** Programmes overlapping [from, to) per channel id, in start order. Unlinked channels are absent. Worked out off the main thread. */
+    suspend fun programmes(channels: List<ChannelEntity>, from: Long, to: Long): Map<Long, List<GuideProgramme>> = withContext(Dispatchers.Default) {
         val links = channels.map { it.id }.chunked(SQL_CHUNK).flatMap { db.epgDao().linksFor(it) }.associateBy { it.channelId }
         // Each channel's own playlist: Favourites hold other playlists' channels too.
         val sources = channels.map { it.providerId }.distinct().flatMap { db.epgDao().sources(it) }.associateBy { it.id }
@@ -59,7 +61,7 @@ class GuideRepository(private val db: AppDatabase,
             val s = sources[l.fillSourceId ?: return@mapNotNull null] ?: return@mapNotNull null
             c.id to (ProgrammeEntity.key(s.id, l.fillXmltvId ?: return@mapNotNull null) to effectiveOffsetMinutes(c, s) * MIN)
         }.toMap()
-        if (offsets.isEmpty()) return withNames(channels, emptyMap(), from, to)
+        if (offsets.isEmpty()) return@withContext withNames(channels, emptyMap(), from, to)
         val slack = (offsets.values + fills.values).maxOf { kotlin.math.abs(it.second) }
         val byKey = (offsets.values + fills.values).map { it.first }.distinct().chunked(SQL_CHUNK)
             .flatMap { db.programmeDao().window(it, from - slack, to + slack) }
@@ -68,7 +70,7 @@ class GuideRepository(private val db: AppDatabase,
             byKey[key].orEmpty().map { GuideProgramme(it.title, it.desc, it.episodeNum, it.start + off, it.stop + off, it.ageRating, icon = it.icon) }
                 .filter { it.stop > from && it.start < to }
         }.orEmpty()
-        return withNames(channels, offsets.mapValues { (id, ko) -> fillIn(of(ko), of(fills[id])) }, from, to)
+        withNames(channels, offsets.mapValues { (id, ko) -> fillIn(of(ko), of(fills[id])) }, from, to)
     }
 
     /** Channels with nothing in the window that use their name as guide: one programme per day, so the header has a title. */

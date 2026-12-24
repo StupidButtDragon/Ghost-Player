@@ -28,6 +28,14 @@ class SettingsRepositoryTest {
 
     @Test fun defaultsMatchSpec() = runTest { assertEquals(AppSettings(), repo.settings.first()) }
 
+    @Test fun everyCollectorGetsTheSettingsReadOnce() = runTest {
+        repo.update { it.copy(showPing = true) }
+        val a = repo.settings.first()
+        org.junit.Assert.assertSame(a, repo.settings.first())
+        repo.update { it.copy(showPing = false) }
+        assertEquals(a.copy(showPing = false), repo.settings.first())
+    }
+
     @Test fun updateRoundTripsEveryField() = runTest {
         val s = AppSettings(ThemeId.CELESTIAL_GLASS, true, AudioDecoder.HARDWARE, false, false, true, 24, true, false, 14, 0, 42L, true)
             .copy(logoSize = LogoSize.LARGE, multiPip = true, timeshiftMinutes = 30, subtitlesOn = true, subtitleLanguage = "fr", zapLeftRight = true, backToFullScreen = true, showChannelNumbers = false, themeDark = true, clock24h = false, playerClock = PlayerClock.LIVE, liveSubtitlesOn = true, headerSize = HeaderSize.SMALL, previewFade = false, vodTwoRows = true,

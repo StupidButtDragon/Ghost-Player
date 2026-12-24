@@ -162,12 +162,13 @@ internal fun ChannelLine(ch: ChannelEntity, p: GuideProgramme?, now: Long, on: B
     val c = LocalTheme.current.colors
     val strip by live.strip.collectAsState()
     val logos by live.logoSource.collectAsState()
+    val name = remember(ch, strip) { ch.displayName(strip) }
     Row(Modifier.fillMaxWidth().clip(CARD).background(if (on) c.accent.copy(alpha = .2f) else VEIL).then(if (on) Modifier.border(1.5.dp, c.accent, CARD) else Modifier).tap(onLong, onClick = onClick).semantics { selected = on }
         .padding(start = 10.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (numbers) (ch.customNumber ?: ch.number)?.let { Text("$it", fontSize = 12.sp, color = c.muted, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.padding(end = 8.dp).widthIn(min = 22.dp)) }
         ChannelLogo(ch, logos, Modifier.size(56.dp, 40.dp), 10.sp)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(ch.displayName(strip), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(name, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (p != null) {
                 Text(p.title, fontSize = 13.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp, bottom = 5.dp))
                 Progress(progressOf(p, now))
