@@ -48,8 +48,10 @@ class MpvPlayerTest {
     @After fun release() = manager.release()
 
     /** Lets libmpv's thread and the main one finish what they were given. */
-    private fun settle(ms: Long = 0) = repeat(3) {
-        shadowOf(mpvLooper()).idle(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 3))
+    private fun settle(ms: Long = 0) {
+        repeat(3) { shadowOf(mpvLooper()).idle(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms / 3)) }
+        // What the main thread just gave libmpv's runs on a real thread: without this a slow machine checks too early.
+        shadowOf(mpvLooper()).idle(); shadowOf(Looper.getMainLooper()).idle()
     }
     private fun mpvLooper(): Looper = MpvPlayer::class.java.getDeclaredField("thread").apply { isAccessible = true }.let { (it.get(mpv) as android.os.HandlerThread).looper }
 
