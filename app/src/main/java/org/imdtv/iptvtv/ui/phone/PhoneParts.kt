@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -158,7 +157,7 @@ internal fun Quiet(text: String, modifier: Modifier = Modifier) =
 
 /** A text box with its label over it; [secret] gets Show / Hide. */
 @Composable
-internal fun Entry(label: String, value: String, modifier: Modifier = Modifier, keyboard: KeyboardType = KeyboardType.Text, secret: Boolean = false, last: Boolean = false, hint: String = "", onChange: (String) -> Unit) {
+internal fun Entry(label: String, value: String, modifier: Modifier = Modifier, keyboard: KeyboardType = KeyboardType.Text, secret: Boolean = false, last: Boolean = false, hint: String = "", /** The keyboard's ✓; null = it only goes away. */ onDone: (() -> Unit)? = null, onChange: (String) -> Unit) {
     var shown by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val c = LocalTheme.current.colors
@@ -169,7 +168,7 @@ internal fun Entry(label: String, value: String, modifier: Modifier = Modifier, 
                 BasicTextField(value, onChange, singleLine = true, cursorBrush = SolidColor(c.accent), textStyle = LocalTextStyle.current.merge(TextStyle(color = Color.White, fontSize = 16.sp)),
                     visualTransformation = if (secret && !shown) PasswordVisualTransformation() else VisualTransformation.None,
                     keyboardOptions = KeyboardOptions(keyboardType = keyboard, autoCorrectEnabled = false, imeAction = if (last) ImeAction.Done else ImeAction.Next),
-                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); onDone?.invoke() }),
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = label.ifEmpty { hint } }.padding(horizontal = 14.dp, vertical = 14.dp))
                 if (value.isEmpty() && hint.isNotEmpty()) Text(hint, fontSize = 16.sp, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp))
             }
@@ -198,13 +197,13 @@ internal fun SearchBox(value: String, hint: String, modifier: Modifier = Modifie
 
 /** A panel that comes up from the bottom; a tap above it (or Back) closes it. */
 @Composable
-internal fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+internal fun Sheet(title: String, onDismiss: () -> Unit, /** Near the top instead, for one with a text box: the keyboard covers the bottom. */ high: Boolean = false, content: @Composable ColumnScope.() -> Unit) = Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val c = LocalTheme.current.colors
-    BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss).imePadding(), contentAlignment = Alignment.BottomCenter) {
-        val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(max = maxHeight * .82f).clip(shape).background(Color(0xFF101A1D)).border(1.dp, c.accent.copy(alpha = .5f), shape)
-            .clickable(remember { MutableInteractionSource() }, null) { }.windowInsetsPadding(WindowInsets.navigationBars).padding(top = 10.dp, bottom = 12.dp)) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(CircleShape).background(Color(0x55FFFFFF)))
+    BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss), contentAlignment = if (high) Alignment.TopCenter else Alignment.BottomCenter) {
+        val shape = if (high) RoundedCornerShape(24.dp) else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        Column((if (high) Modifier.padding(start = 12.dp, end = 12.dp, top = maxHeight * .12f) else Modifier).widthIn(max = 640.dp).fillMaxWidth().heightIn(max = maxHeight * .82f).clip(shape).background(Color(0xFF101A1D)).border(1.dp, c.accent.copy(alpha = .5f), shape)
+            .clickable(remember { MutableInteractionSource() }, null) { }.then(if (high) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars)).padding(top = 10.dp, bottom = 12.dp)) {
+            if (!high) Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(CircleShape).background(Color(0x55FFFFFF)))
             Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
             content()
         }

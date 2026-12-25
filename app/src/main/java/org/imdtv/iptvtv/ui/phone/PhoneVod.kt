@@ -81,6 +81,7 @@ internal fun PhoneVod(vod: VodViewModel, onOpen: (VodItem) -> Unit, onSearch: ()
             if (cat != null) LazyVerticalGrid(GridCells.Adaptive(104.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(start = EDGE, end = EDGE, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(grid, key = { it.id }) { PosterCard(it, null, progressFraction(it, progress)) { onOpen(it) } }
             } else LazyColumn(state = rememberLazyListState(), contentPadding = PaddingValues(bottom = 16.dp)) {
+                item("top") { Spacer(Modifier.height(1.dp)) } // as on Home: rows that come in later stay in view
                 if (cats.isEmpty() && !updating) item { Quiet(stringResource(R.string.vod_no_matches), Modifier.padding(top = 20.dp)) }
                 if (favs.isNotEmpty()) item("favourites") { PosterRow(stringResource(R.string.vod_favourites_row), favs, vod, onOpen) }
                 items(cats, key = { it.category.id }) { rc ->
@@ -185,10 +186,13 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
     var lists by remember { mutableStateOf(false) }
     val kids = vm.kidsInUse.collectAsState().value
     val cast = vm.extras.collectAsState().value[item.detailKey]?.cast.orEmpty()
-    val extra: @Composable (Boolean) -> Unit = { download ->
-        if (!kids) Chip(stringResource(R.string.trailer_btn)) { playTrailer(context, vm, item) }
-        if (download) if (item.kind == Kind.SERIES) Chip(stringResource(R.string.dl_add)) { saved.series = true }
+    // First in the row: what is past the screen's edge isn't found.
+    val save: @Composable (Boolean) -> Unit = { can ->
+        if (can) if (item.kind == Kind.SERIES) Chip(stringResource(R.string.dl_add)) { saved.series = true }
             else savedNow.let { saved.of(null) }.let { d -> Chip(downloadText(context, d), selected = d?.status == org.imdtv.iptvtv.data.downloads.DownloadStatus.DONE) { saved.press(null, item.name) } }
+    }
+    val extra: @Composable () -> Unit = {
+        if (!kids) Chip(stringResource(R.string.trailer_btn)) { playTrailer(context, vm, item) }
         Chip(stringResource(R.string.lists_add)) { lists = true }
     }
     val side = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
@@ -210,11 +214,12 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                         seen = row?.completed == true
                         BigButton(if (at > 0) stringResource(R.string.vod_btn_resume_from, duration(at)) else stringResource(R.string.vod_btn_play), Modifier.fillMaxWidth().padding(top = 14.dp), icon = R.drawable.ic_ph_play) { play(item.streamUrl, item.name, "", at) }
                         Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            save(org.imdtv.iptvtv.data.downloads.canDownload(item.streamUrl))
                             Chip(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
                             Chip(stringResource(if (later) R.string.watchlist_in else R.string.watchlist_add), selected = later, onClick = ::putBy)
                             if (at > 0) Chip(stringResource(R.string.vod_btn_from_start)) { play(item.streamUrl, item.name, "", 0) }
                             Chip(stringResource(if (seen) R.string.vod_btn_watched else R.string.vod_btn_mark_watched)) { watched(!seen) }
-                            extra(org.imdtv.iptvtv.data.downloads.canDownload(item.streamUrl))
+                            extra()
                             if (stremio) Chip(stringResource(R.string.vod_btn_choose_source)) { item.streamUrl?.let { source(it, item.name, "", at) } }
                         }
                     } else {
@@ -222,11 +227,12 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                         BigButton(when { ne == null -> stringResource(R.string.vod_btn_play); next.resume -> stringResource(R.string.vod_btn_resume_episode, ne.season, ne.number); else -> stringResource(R.string.vod_btn_play_episode, ne.season, ne.number) },
                             Modifier.fillMaxWidth().padding(top = 14.dp), enabled = ne != null, icon = R.drawable.ic_ph_play) { ne?.let { play(it.streamUrl, name(it), it.remoteId, if (next.resume) next.startMs else 0) } }
                         Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            save(org.imdtv.iptvtv.data.downloads.canDownload(eps.firstOrNull()?.streamUrl))
                             Chip(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
                             Chip(stringResource(if (later) R.string.watchlist_in else R.string.watchlist_add), selected = later, onClick = ::putBy)
                             if (ne != null) Chip(stringResource(R.string.vod_btn_mark_episode_watched, ne.number)) { watched(true, ne.remoteId) }
                             if (eps.size > 1) Chip(stringResource(R.string.shuffle_btn)) { vm.shuffle(item)?.let { play(it.streamUrl, name(it), it.remoteId, 0) } }
-                            extra(org.imdtv.iptvtv.data.downloads.canDownload(eps.firstOrNull()?.streamUrl))
+                            extra()
                         }
                     }
                     d?.plot?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 15.sp, lineHeight = 21.sp, color = Color(0xFFD5DDDE), maxLines = if (more) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { more = !more }.padding(vertical = 14.dp)) }

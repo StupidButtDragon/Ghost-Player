@@ -85,6 +85,7 @@ internal fun PhoneHome(m: PhoneModels, onFull: (ChannelEntity) -> Unit, onSearch
         }
         val empty = movies?.isEmpty() == true && series?.isEmpty() == true && favourites.isEmpty() && recents.isEmpty() && sport.isEmpty() && later.isEmpty() && fresh.isEmpty() && saved.isEmpty() && named.all { it.items.isEmpty() }
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+            item("top") { Spacer(Modifier.height(1.dp)) } // the list holds on to its first row: rows that come in above it would be off the screen
             if (empty) item("empty") { Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 GhostScene(Modifier.height(190.dp))
                 Text(stringResource(R.string.phone_home_empty), fontSize = 15.sp, lineHeight = 21.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 18.dp))

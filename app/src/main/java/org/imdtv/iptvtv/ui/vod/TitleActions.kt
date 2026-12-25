@@ -78,11 +78,11 @@ internal fun ActionMenu(phone: Boolean, title: String, items: List<Pair<String, 
 @Composable
 private fun Ask(phone: Boolean, title: String, text: String, hint: String, onSave: (String) -> Unit, onDismiss: () -> Unit) =
     if (!phone) TextPrompt(title, text, hint, onSave = onSave, onDismiss = onDismiss)
-    else Sheet(title, onDismiss) {
+    else Sheet(title, onDismiss, high = true) {
         var now by remember { mutableStateOf(text) }
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) { withFrameNanos { }; runCatching { focus.requestFocus() } } // the keyboard comes up with it
-        org.imdtv.iptvtv.ui.phone.Entry("", now, Modifier.padding(horizontal = 20.dp).focusRequester(focus), last = true, hint = hint) { now = it }
+        org.imdtv.iptvtv.ui.phone.Entry("", now, Modifier.padding(horizontal = 20.dp).focusRequester(focus), last = true, hint = hint, onDone = { if (now.isNotBlank()) onSave(now.trim()) }) { now = it }
         org.imdtv.iptvtv.ui.phone.BigButton(stringResource(R.string.live_save), Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), enabled = now.isNotBlank()) { onSave(now.trim()) }
     }
 

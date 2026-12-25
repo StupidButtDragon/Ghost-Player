@@ -11,6 +11,7 @@ The section for a version becomes its release notes, which the app shows after u
 - **Cast:** with a TMDB key, see who is in a film or series. Pick an actor to read about them and see what else in your playlists they are in
 - **Kids Profiles:** Settings › Profiles can make a profile a kids one. The parental lock stays on in it, and leaving it or opening Settings needs the parental PIN. Turn on Parental Controls first
 - Fixed: the app could close by itself in the first moment after opening, when its settings file was just being made
+- Fixed: on a phone, Home could open scrolled down a little, with its first row cut off
 
 ## 1.12.0
 
