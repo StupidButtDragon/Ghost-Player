@@ -55,6 +55,8 @@ data class Episode(
     val thumb: String?,
     val durationSecs: Int?,
     val streamUrl: String,
+    /** False: listed, but not released yet (Stremio). */
+    val out: Boolean = true,
 )
 
 data class SeriesDetail(

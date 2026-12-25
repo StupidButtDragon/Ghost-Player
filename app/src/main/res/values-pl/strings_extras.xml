@@ -28,4 +28,18 @@
     <string name="still_question">Czy nadal oglądasz?</string>
     <string name="still_yes">Oglądaj dalej</string>
     <string name="still_no">Zatrzymaj</string>
+    <string name="watchlist_title">Do obejrzenia</string>
+    <string name="watchlist_add">+ Do obejrzenia</string>
+    <string name="watchlist_in">✓ Do obejrzenia</string>
+    <string name="newep_row">Nowe odcinki</string>
+    <string name="newep_one">Nowy: S%1$d O%2$d</string>
+    <string name="newep_many">Nowe odcinki: %1$d, od S%2$d O%3$d</string>
+    <string name="newep_title">Powiadomienia o nowych odcinkach</string>
+    <string name="newep_expl">Informuje, gdy serial z listy Do obejrzenia lub Ulubionych ma nowy odcinek</string>
+    <string name="backup_title">Automatyczny kanał zapasowy</string>
+    <string name="backup_expl">Gdy kanał nie działa, próbuje innej jego kopii, z tej lub pozostałych playlist</string>
+    <string name="backup_trying">Ten kanał nie działa. Próba kopii zapasowej…</string>
+    <string name="game_title">Ten mecz</string>
+    <string name="game_looking">Szukanie kanałów…</string>
+    <string name="game_none">Żaden inny kanał nie pokazuje tego meczu</string>
 </resources>

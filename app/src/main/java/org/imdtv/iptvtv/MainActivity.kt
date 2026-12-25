@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
             hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         } }
         CatalogueSyncWorker.runOnLaunch(this)
+        live.gameFinder.value = Pair({ ch, p -> sportsVm.gameOn(ch, p) }, { g, ch -> sportsVm.othersShowing(g, ch, live.strip.value) })
         lifecycleScope.launch { (application as IptvApp).container.updater.checkWhatsNew() }
         // Audio decoder (spec §4.4): the player rebuilds when idle, else from the next stream.
         lifecycleScope.launch {
@@ -545,6 +546,7 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(settings.sportsReminders, settings.sportsTeams) { if (settings.sportsReminders) sportsVm.watchReminders() }
                     LaunchedEffect(settings.sportsAlerts, settings.sportsTeams) { if (settings.sportsAlerts) sportsVm.watchScores() }
                     org.imdtv.iptvtv.ui.sports.ScoreAlertBar(sportsVm, Modifier.align(Alignment.TopCenter).padding(top = 24.dp))
+                    org.imdtv.iptvtv.ui.vod.NewEpisodeBar((application as IptvApp).container.newEpisodes, Modifier.align(Alignment.TopCenter).padding(top = 24.dp))
                     org.imdtv.iptvtv.ui.sports.GameReminderPrompt(sportsVm, live, onWatch = { ch ->
                         while (app.stack.value.last() is Screen.Player && app.back()) Unit
                         selectTab(Tab.LIVE); searchChannel(ch)
@@ -705,6 +707,7 @@ class MainActivity : ComponentActivity() {
         if (crashScreen) return
         // Don't keep streaming (or holding the provider's connection) after the user leaves the app.
         app.player.toBackground()
+        (application as IptvApp).container.newEpisodes.inFront = false
         (application as IptvApp).container.let { it.sync.onBackground(it.watchProgress.saved) }
         stoppedAt = android.os.SystemClock.elapsedRealtime()
         if (app.stack.value.last() != Screen.MultiWatch) app.dropTiles() // tiles kept while picking a channel (#138) stop too
@@ -718,6 +721,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { (application as IptvApp).container.updater.check() }
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { org.imdtv.iptvtv.data.support.LogCollector.keepRunning(applicationContext) }
         (application as IptvApp).container.sync.onForeground()
+        (application as IptvApp).container.newEpisodes.inFront = true
         org.imdtv.iptvtv.work.EpgRefreshWorker.runOverdue(this)
         // shortcut: "a while" = 2 min, so a quick trip to the box's home screen keeps the guide; tune if testers want otherwise.
         if (!phone && stoppedAt > 0 && android.os.SystemClock.elapsedRealtime() - stoppedAt > 2 * 60_000) app.lastChannelAfterAway()

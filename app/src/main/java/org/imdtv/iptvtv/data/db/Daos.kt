@@ -159,6 +159,12 @@ abstract class ChannelDao {
               ORDER BY coalesce(ch.customNumber, ch.number) IS NULL, coalesce(ch.customNumber, ch.number) LIMIT :limit""")
     abstract suspend fun sportChannels(providerId: Long, limit: Int): List<ChannelEntity>
 
+    /** Automatic Backup Channel: channels in use whose name has [word], beside [id]; hidden and locked ones left out. */
+    @Query("""SELECT ch.* FROM channel ch JOIN provider p ON p.id = ch.providerId LEFT JOIN category c ON c.id = ch.categoryId
+              WHERE (p.enabled = 1 OR p.id = :own) AND ch.id != :id AND ch.hidden = 0 AND ch.parentalLock = 0
+                AND (c.id IS NULL OR (c.hidden = 0 AND c.locked = 0 AND c.parentalLock = 0)) AND ch.name LIKE '%' || :word || '%'""")
+    abstract suspend fun copies(own: Long, id: Long, word: String): List<ChannelEntity>
+
     /** Whether the playlist has any live channel at all, hidden ones included. */
     @Query("SELECT EXISTS(SELECT 1 FROM channel WHERE providerId = :providerId)") abstract fun anyIn(providerId: Long): Flow<Boolean>
 

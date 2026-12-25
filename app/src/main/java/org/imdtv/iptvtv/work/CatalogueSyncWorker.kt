@@ -49,6 +49,8 @@ class CatalogueSyncWorker(context: Context, params: WorkerParameters) : Coroutin
                 .onFailure { failed = true; Log.w(TAG, "Catalogue sync failed for provider ${p.id}", it) }
         }
         if (synced && c.settings.settings.first().epgUpdateOnPlaylistChange) EpgRefreshWorker.runNow(applicationContext, automatic = true)
+        // Playlists that weren't due have series that may be: a day-old list, but episodes come at any hour.
+        runCatching { c.newEpisodes.check(6 * 3_600_000L) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; Log.w(TAG, "New episodes not checked", it) }
         return if (failed) Result.retry() else Result.success()
     }
 

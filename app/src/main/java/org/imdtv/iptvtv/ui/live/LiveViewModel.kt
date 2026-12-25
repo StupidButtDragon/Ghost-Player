@@ -238,10 +238,60 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         // #189: a merged channel whose source can't be played moves on to its next source.
         player.giveUp = {
             val ch = previewed.value
-            ch != null && ch.mergeHead && player.currentUrl == previewedUrl.value &&
-                org.imdtv.iptvtv.data.repo.ChannelMerge.markFailed(ch.id, playingSource).also { if (it) preview(ch, ask = false) }
+            if (ch == null || player.currentUrl != previewedUrl.value) false
+            else if (ch.mergeHead && backup == null && org.imdtv.iptvtv.data.repo.ChannelMerge.markFailed(ch.id, playingSource)) { tune(ch, ask = false, again = true); true }
+            else tryBackup(ch)
         }
     }
+
+    // --- Automatic Backup Channel: a copy that isn't merged with the one that won't play ---
+    /** The copy playing in place of [previewed]; null = its own stream. */
+    private var backup: ChannelEntity? = null
+    /** Copies tried since the channel was tuned, and when the last one was. */
+    private val triedCopies = HashSet<Long>()
+    private var triedAt = 0L
+
+    /** False: nothing to try, so the error shows. True: looking for a copy; if there is none after all, [PlayerManager.nothingElse] shows it. */
+    private fun tryBackup(ch: ChannelEntity): Boolean {
+        val s = settings.value
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - triedAt > 10 * 60_000L) triedCopies.clear() // the last one played for a while: they get another chance
+        if (!s.backupChannel || !online()) return false
+        val elsewhere = player.noAnswer && backup == null
+        val url = previewedUrl.value
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            val next = if (triedCopies.size >= MAX_COPIES_TRIED) null else org.imdtv.iptvtv.data.repo.BackupChannels.next(c.db, ch, triedCopies, elsewhere, s)
+            val p = next?.let { c.db.providerDao().get(it.providerId) }
+            if (previewed.value?.id != ch.id || player.currentUrl != url) return@launch
+            if (next == null || p == null) {
+                // None of them played: back to the channel itself, whose own error then shows.
+                if (backup != null) tune(ch, ask = false, again = true) else player.nothingElse()
+                return@launch
+            }
+            triedCopies += next.id; triedAt = android.os.SystemClock.elapsedRealtime(); backup = next
+            android.util.Log.i("Live", "channel ${ch.id} won't play, trying its copy ${next.id} of playlist ${p.id}")
+            android.widget.Toast.makeText(getApplication(), R.string.backup_trying, android.widget.Toast.LENGTH_LONG).show()
+            previewedUrl.value = next.streamUrl; playingSource = next.id
+            player.play(next.streamUrl, p.userAgent, p.login(), drm = next.drm(), channelAudioDelayMs = channelAudioDelay(ch))
+            player.fewerRetries()
+        }
+        return true
+    }
+    private fun online() = getApplication<android.app.Application>().getSystemService(android.net.ConnectivityManager::class.java)?.activeNetworkInfo?.isConnected != false
+
+    // --- This Game ---
+    /** Set by the activity: SportsHub knows the games ([org.imdtv.iptvtv.ui.sports.SportsViewModel.gameOn], othersShowing). */
+    val gameFinder = MutableStateFlow<Pair<suspend (ChannelEntity, GuideProgramme) -> org.imdtv.iptvtv.data.sports.Game?, suspend (org.imdtv.iptvtv.data.sports.Game, ChannelEntity) -> List<org.imdtv.iptvtv.ui.sports.OnTv>>?>(null)
+    /** The game on the channel playing, or null; looked up only while something shows it. */
+    val thisGame: StateFlow<org.imdtv.iptvtv.data.sports.Game?> by lazy {
+        combine(previewed, now, gameFinder) { ch, t, f -> Triple(ch, t / 60_000, f) }.distinctUntilChanged().mapLatest { (ch, _, f) ->
+            val p = ch?.let { onNow(it) } ?: return@mapLatest null
+            try { f?.first?.invoke(ch, p) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { android.util.Log.w("Live", "This Game: $e"); null }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }
+    suspend fun sameGame(ch: ChannelEntity): List<org.imdtv.iptvtv.ui.sports.OnTv> =
+        thisGame.value?.let { g -> gameFinder.value?.second?.invoke(g, ch) }.orEmpty()
 
     init {
         viewModelScope.launch {
@@ -515,7 +565,12 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     /** [toPlayingList]'s key for [watched]. */
     fun playingListKey(ch: ChannelEntity): String? = if (ch.id in channels.value.map { it.id }) ownListKey(ch) else previewedKey
 
-    fun preview(ch: ChannelEntity, ask: Boolean = true, key: String? = ownListKey(ch), source: ChannelEntity? = null) {
+    fun preview(ch: ChannelEntity, ask: Boolean = true, key: String? = ownListKey(ch), source: ChannelEntity? = null) = tune(ch, ask, key, source)
+
+    /** [again]: not picked anew, so the copies already tried stay tried. */
+    private fun tune(ch: ChannelEntity, ask: Boolean = true, key: String? = ownListKey(ch), source: ChannelEntity? = null, again: Boolean = false) {
+        backup = null
+        if (!again) triedCopies.clear()
         previewed.value = ch
         previewedKey = key
         previewJob?.cancel() // a latency check for the channel scrolled past stops here
@@ -1062,6 +1117,8 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     companion object {
+        /** Backup copies tried for one channel before its error shows. */
+        private const val MAX_COPIES_TRIED = 4
         const val HALF_HOUR = 30 * 60_000L
         const val WINDOW = 5 * HALF_HOUR // the widest guide (Glass, Liquid: 2½ hours)
         const val MAX_SHIFT = 15 * 48 // half-hours: past the 14 days a guide can keep

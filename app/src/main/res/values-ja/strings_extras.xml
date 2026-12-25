@@ -28,4 +28,18 @@
     <string name="still_question">まだ見ていますか？</string>
     <string name="still_yes">見続ける</string>
     <string name="still_no">停止</string>
+    <string name="watchlist_title">あとで見る</string>
+    <string name="watchlist_add">＋ あとで見る</string>
+    <string name="watchlist_in">✓ あとで見るに追加済み</string>
+    <string name="newep_row">新しいエピソード</string>
+    <string name="newep_one">新着: S%1$d E%2$d</string>
+    <string name="newep_many">新着エピソード%1$d件（S%2$d E%3$dから）</string>
+    <string name="newep_title">新エピソードのお知らせ</string>
+    <string name="newep_expl">「あとで見る」またはお気に入りのシリーズに新しいエピソードが追加されたらお知らせします</string>
+    <string name="backup_title">予備チャンネルの自動切替</string>
+    <string name="backup_expl">チャンネルが再生できないとき、このプレイリストや他のプレイリストにある同じチャンネルを試します</string>
+    <string name="backup_trying">このチャンネルは再生できません。予備を試しています…</string>
+    <string name="game_title">この試合</string>
+    <string name="game_looking">チャンネルを探しています…</string>
+    <string name="game_none">この試合を放送している他のチャンネルはありません</string>
 </resources>

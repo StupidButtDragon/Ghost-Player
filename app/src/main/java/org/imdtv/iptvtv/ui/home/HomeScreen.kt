@@ -127,6 +127,8 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val hidden = settings.homeHidden
     val movies by remember { vod.continueWatchingOf(Kind.MOVIE) }.collectAsState(null)
     val series by remember { vod.continueWatchingOf(Kind.SERIES) }.collectAsState(null)
+    val fresh by vod.newEpisodes.collectAsState()
+    val later by remember { vod.watchlistAll }.collectAsState(emptyList())
     val progress by vod.progress.collectAsState()
     val favourites by live.favouriteChannels.collectAsState()
     val recents by live.recents.collectAsState()
@@ -145,9 +147,11 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val games by produceState(emptyList<org.imdtv.iptvtv.data.sports.Game>(), sportOn, settings.sportsTab) { if (sportOn && settings.sportsTab) value = sports.savedToday() }
     val sport = remember(sportOn, sportChannels, sportNow, games, now) { if (sportOn) sportOnNow(sportChannels, sportNow, games, now) else emptyList() }
 
-    val rows = remember(movies, series, favourites, recents, sport, progs, now, hidden, settings.homeOrder) { listOfNotNull(
+    val rows = remember(movies, series, fresh, later, favourites, recents, sport, progs, now, hidden, settings.homeOrder) { listOfNotNull(
         movies?.takeIf { it.isNotEmpty() && "movies" !in hidden }?.let { HomeRow("movies", R.string.home_row_movies, posters = it) },
         series?.takeIf { it.isNotEmpty() && "series" !in hidden }?.let { HomeRow("series", R.string.home_row_series, posters = it) },
+        fresh.takeIf { it.isNotEmpty() && "newep" !in hidden }?.let { HomeRow("newep", R.string.newep_row, posters = it) },
+        later.takeIf { it.isNotEmpty() && "watchlist" !in hidden }?.let { HomeRow("watchlist", R.string.watchlist_title, posters = it.take(30)) },
         favourites.takeIf { it.isNotEmpty() && "favourites" !in hidden }?.let { l -> HomeRow("favourites", R.string.home_row_favourites, l.map { it to onNow(progs, it, now) }) },
         sport.takeIf { it.isNotEmpty() }?.let { l -> HomeRow("sport", R.string.home_row_sport, l) },
         // From the guide already loaded for these two rows' channels.

@@ -268,7 +268,8 @@ class StremioSource(private val authKey: String, private val skip: Set<String>, 
             val vid = v.str("id") ?: return@mapNotNull null
             val season = (v as JsonObject)["season"]?.jsonPrimitive?.intOrNull ?: 0
             val number = (v["episode"] ?: v["number"])?.jsonPrimitive?.intOrNull ?: 0
-            Episode(vid, season, number, v.str("name") ?: v.str("title").orEmpty(), v.str("overview") ?: v.str("description"), v.str("thumbnail"), null, "${STREMIO_PLAY}series/$vid")
+            Episode(vid, season, number, v.str("name") ?: v.str("title").orEmpty(), v.str("overview") ?: v.str("description"), v.str("thumbnail"), null, "${STREMIO_PLAY}series/$vid",
+                out = v.str("released")?.let { r -> runCatching { java.time.OffsetDateTime.parse(r).toInstant().toEpochMilli() <= System.currentTimeMillis() }.getOrNull() } ?: true)
         }.filter { it.season > 0 }.sortedWith(compareBy({ it.season }, { it.number })) // season 0: specials and trailers
         return SeriesDetail(series(m, null), m.str("background"), m.str("description"), m.arr("genres").names(), eps)
     }

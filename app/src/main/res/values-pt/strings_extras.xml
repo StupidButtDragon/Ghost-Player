@@ -28,4 +28,18 @@
     <string name="still_question">Ainda está a ver?</string>
     <string name="still_yes">Continuar a ver</string>
     <string name="still_no">Parar</string>
+    <string name="watchlist_title">Ver mais tarde</string>
+    <string name="watchlist_add">+ Ver mais tarde</string>
+    <string name="watchlist_in">✓ Em Ver mais tarde</string>
+    <string name="newep_row">Novos episódios</string>
+    <string name="newep_one">Novo: T%1$d E%2$d</string>
+    <string name="newep_many">%1$d novos episódios, desde T%2$d E%3$d</string>
+    <string name="newep_title">Avisos de novos episódios</string>
+    <string name="newep_expl">Avisa quando uma série em Ver mais tarde ou nos Favoritos tem um novo episódio</string>
+    <string name="backup_title">Canal de reserva automático</string>
+    <string name="backup_expl">Se um canal não funcionar, tenta outra cópia, desta lista ou das outras</string>
+    <string name="backup_trying">Este canal não funciona. A tentar uma cópia de reserva…</string>
+    <string name="game_title">Este jogo</string>
+    <string name="game_looking">A procurar canais…</string>
+    <string name="game_none">Nenhum outro canal transmite este jogo</string>
 </resources>

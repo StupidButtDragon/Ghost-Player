@@ -67,9 +67,15 @@ abstract class ProfileDao {
     @Query("SELECT * FROM profile ORDER BY id") abstract suspend fun all(): List<ProfileEntity>
     @Insert abstract suspend fun insert(p: ProfileEntity): Long
     @Update abstract suspend fun update(p: ProfileEntity)
-    @Query("DELETE FROM profile WHERE id = :id AND active = 0") abstract suspend fun delete(id: Long)
+    @Query("DELETE FROM profile WHERE id = :id AND active = 0") protected abstract suspend fun deleteRow(id: Long)
+    /** The active one stays (its watchlist rows are the ones in use, not under its id). */
+    @Transaction open suspend fun delete(id: Long) { deleteRow(id); dropWatchlist() }
     /** For a restore onto a box with one profile: its rows in use stay where they are. */
-    @Query("DELETE FROM profile") abstract suspend fun clear()
+    @Query("DELETE FROM profile") protected abstract suspend fun clearRows()
+    @Transaction open suspend fun clear() { clearRows(); dropWatchlist() }
+    /** The lists of profiles that are gone. */
+    @Query("DELETE FROM watchlist WHERE profileId != 0 AND profileId NOT IN (SELECT id FROM profile)") protected abstract suspend fun dropWatchlist()
+    @Query("UPDATE OR REPLACE watchlist SET profileId = :to WHERE profileId = :from") protected abstract suspend fun moveWatchlist(from: Long, to: Long)
     @Query("UPDATE profile SET active = (id = :id)") protected abstract suspend fun setActive(id: Long)
     @Query("UPDATE profile SET own = :own WHERE id = :id") abstract suspend fun setOwn(id: Long, own: String?)
 
@@ -115,6 +121,7 @@ abstract class ProfileDao {
         if (from.id == to || list.none { it.id == to }) return
         favouritesOut(from.id); progressOut(from.id); recentOut(from.id)
         clearFavourites(); clearProgress(); clearRecent()
+        moveWatchlist(0, from.id); moveWatchlist(to, 0)
         favouritesIn(to); progressIn(to); recentIn(to)
         unparkFavourites(to); unparkProgress(to); unparkRecent(to)
         setOwn(from.id, own)

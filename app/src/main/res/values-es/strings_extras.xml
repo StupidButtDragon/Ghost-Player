@@ -28,4 +28,18 @@
     <string name="still_question">¿Sigues ahí?</string>
     <string name="still_yes">Seguir viendo</string>
     <string name="still_no">Parar</string>
+    <string name="watchlist_title">Ver más tarde</string>
+    <string name="watchlist_add">+ Ver más tarde</string>
+    <string name="watchlist_in">✓ En Ver más tarde</string>
+    <string name="newep_row">Episodios nuevos</string>
+    <string name="newep_one">Nuevo: T%1$d E%2$d</string>
+    <string name="newep_many">%1$d episodios nuevos, desde T%2$d E%3$d</string>
+    <string name="newep_title">Avisos de episodios nuevos</string>
+    <string name="newep_expl">Te avisa cuando una serie de Ver más tarde o Favoritos tiene un episodio nuevo</string>
+    <string name="backup_title">Canal de respaldo automático</string>
+    <string name="backup_expl">Si un canal no funciona, prueba otra copia, de esta lista o de las demás</string>
+    <string name="backup_trying">Este canal no funciona. Probando una copia de respaldo…</string>
+    <string name="game_title">Este partido</string>
+    <string name="game_looking">Buscando canales…</string>
+    <string name="game_none">Ningún otro canal emite este partido</string>
 </resources>

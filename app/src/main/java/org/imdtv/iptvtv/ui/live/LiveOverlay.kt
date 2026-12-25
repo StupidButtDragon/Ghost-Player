@@ -179,6 +179,7 @@ private fun GlassLiveOverlay(vm: LiveViewModel, showClock: Boolean, onPick: (Cha
                 }
                 RoundButton(stringResource(R.string.live_overlay_settings), { label = it }, if (shift == null) Modifier.focusRequester(start) else Modifier,
                     onClick = { menus.menu = GuideMenu.Player(ch) }) { f -> OsdIcon(R.drawable.ic_tab_settings, f) }
+                if (vm.thisGame.collectAsState().value != null) RoundButton(stringResource(R.string.game_title), { label = it }, onClick = { menus.menu = GuideMenu.ThisGame(ch) }) { f -> OsdIcon(R.drawable.ic_tab_sports, f) }
                 RoundButton(stringResource(R.string.multi_add), { label = it }, onClick = { vm.multiWatch.tryEmit(ch) }) { f -> OsdIcon(R.drawable.ic_multiwatch, f) }
                 // User, 21 Dec: what Up / Down do, beside the last button instead of rows of their own (more picture).
                 if (!guideOpen && !recentsOpen && (channels.isNotEmpty() || recents.isNotEmpty())) Column(Modifier.padding(start = 4.dp)) {

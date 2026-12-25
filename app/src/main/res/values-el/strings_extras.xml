@@ -28,4 +28,18 @@
     <string name="still_question">Παρακολουθείτε ακόμη;</string>
     <string name="still_yes">Συνέχεια</string>
     <string name="still_no">Διακοπή</string>
+    <string name="watchlist_title">Για αργότερα</string>
+    <string name="watchlist_add">+ Για αργότερα</string>
+    <string name="watchlist_in">✓ Για αργότερα</string>
+    <string name="newep_row">Νέα επεισόδια</string>
+    <string name="newep_one">Νέο: Σ%1$d Ε%2$d</string>
+    <string name="newep_many">%1$d νέα επεισόδια, από Σ%2$d Ε%3$d</string>
+    <string name="newep_title">Ειδοποιήσεις νέων επεισοδίων</string>
+    <string name="newep_expl">Σας ενημερώνει όταν μια σειρά στη λίστα «Για αργότερα» ή στα Αγαπημένα έχει νέο επεισόδιο</string>
+    <string name="backup_title">Αυτόματο εφεδρικό κανάλι</string>
+    <string name="backup_expl">Όταν ένα κανάλι δεν παίζει, δοκιμάζει άλλο αντίγραφό του, από αυτήν ή τις άλλες λίστες σας</string>
+    <string name="backup_trying">Το κανάλι δεν παίζει. Δοκιμή εφεδρικού αντιγράφου…</string>
+    <string name="game_title">Αυτός ο αγώνας</string>
+    <string name="game_looking">Αναζήτηση καναλιών…</string>
+    <string name="game_none">Κανένα άλλο κανάλι δεν δείχνει αυτόν τον αγώνα</string>
 </resources>

@@ -670,6 +670,27 @@ class BackupTest {
         assertEquals(Triple(false, true, false), Triple(back.vodTrending, back.vodAutoLibrary, back.vodAutoLibraryAll))
     }
 
+    @Test fun theWatchlistRoundTripsAndAnOldBackupLeavesItAlone() = runTest {
+        val a = env()
+        val p = a.providers.add(xtream()).also { a.providers.syncNow(it) }
+        val film = a.db.movieDao().remoteIds(p).single().id
+        a.db.watchlistDao().add(listOf(org.imdtv.iptvtv.data.db.WatchlistEntity(p, Kind.MOVIE, film, 1)))
+        a.settings.update { it.copy(newEpisodeAlerts = false, backupChannel = false) }
+        val file = decodeBackup(encodeBackup(a.backup.create(withLogins = true)))
+        val b = env()
+        repeat(2) { b.backup.restore(file, emptyMap(), { true }, { it.message.orEmpty() }) }
+        val here = b.db.providerDao().ids().single()
+        assertEquals(listOf(b.db.movieDao().remoteIds(here).single().id), b.db.watchlistDao().of(0).map { it.itemId })
+        b.settings.settings.first().let { assertFalse(it.newEpisodeAlerts); assertFalse(it.backupChannel) }
+        // Synced devices: replaced by what the other has now, and kept when it is an older version that knows no watchlist.
+        a.db.watchlistDao().clear(p)
+        val now = a.backup.syncSnapshot()
+        b.backup.mirror(now.copy(backup = now.backup.copy(playlists = now.backup.playlists.map { it.copy(watchlist = null) }))) {}
+        assertEquals(1, b.db.watchlistDao().of(0).size)
+        b.backup.mirror(now) {}
+        assertEquals(0, b.db.watchlistDao().of(0).size)
+    }
+
     @Test fun profilesRoundTrip() = runTest {
         val a = env()
         val p = a.providers.add(xtream()).also { a.providers.syncNow(it) }
@@ -677,6 +698,7 @@ class BackupTest {
         val pa = org.imdtv.iptvtv.data.profile.Profiles(a.db.profileDao(), a.settings)
         a.db.favouriteDao().addAll(listOf(org.imdtv.iptvtv.data.db.FavouriteEntity(p, Kind.MOVIE, film, 1)))
         a.db.progressDao().upsert(ProgressEntity(p, Kind.MOVIE, film, 5_000, 90_000, 3, false))
+        a.db.watchlistDao().add(listOf(org.imdtv.iptvtv.data.db.WatchlistEntity(p, Kind.MOVIE, film, 1)))
         pa.ensureMain("Mum"); pa.add("Sam", 2)
         val mum = a.db.profileDao().all().first().id
         pa.setPin(mum, "1234")
@@ -693,6 +715,7 @@ class BackupTest {
         val here = b.db.providerDao().ids().single(); val filmHere = b.db.movieDao().remoteIds(here).single().id
         assertEquals("Sam's", 0, b.db.favouriteDao().list(here, Kind.MOVIE).size)
         assertEquals(listOf(filmHere), b.db.profileDao().favourites(all.first().id).map { it.row.itemId })
+        assertEquals(listOf(filmHere), b.db.watchlistDao().of(all.first().id).map { it.itemId }); assertEquals(0, b.db.watchlistDao().of(0).size)
         assertEquals(setOf("nba:1:Hawks"), b.settings.settings.first().sportsTeams)
         org.imdtv.iptvtv.data.profile.Profiles(b.db.profileDao(), b.settings).switchTo(all.first().id)
         assertEquals(listOf(filmHere), b.db.favouriteDao().list(here, Kind.MOVIE).map { it.itemId })

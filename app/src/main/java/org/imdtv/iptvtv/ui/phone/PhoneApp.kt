@@ -207,6 +207,7 @@ private fun BoxScope.Prompts(m: PhoneModels, top: Screen, s: org.imdtv.iptvtv.da
         LaunchedEffect(s.sportsReminders, s.sportsTeams) { if (s.sportsReminders) m.sports.watchReminders() }
         LaunchedEffect(s.sportsAlerts, s.sportsTeams) { if (s.sportsAlerts) m.sports.watchScores() }
         org.imdtv.iptvtv.ui.sports.ScoreAlertBar(m.sports, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp))
+        org.imdtv.iptvtv.ui.vod.NewEpisodeBar(m.container.newEpisodes, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp)) { app.openSeries(it.seriesId) }
         org.imdtv.iptvtv.ui.sports.GameReminderPrompt(m.sports, m.live, onWatch = from, onMatch = app::openMatch)
     }
     org.imdtv.iptvtv.ui.StillWatching(app, m.vod)

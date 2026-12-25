@@ -245,7 +245,8 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
                     }
                     itemsIndexed(cats, key = { _, c -> c.category.id }) { i, rc ->
                         val cont = rc.category.id == VodViewModel.CONTINUE_ID
-                        val items by if (cont) vm.continueWatching.collectAsState()
+                        val own = vm.ownList(rc.category.id)
+                        val items by if (own != null) own.collectAsState()
                             else produceState<List<VodItem>?>(null, rc) { value = vm.inCategory(rc.category.id, ROW_SHOWN + 1) }
                         val rows by vm.progress.collectAsState()
                         PosterRow(rc.category.name.ifEmpty { stringResource(R.string.vod_uncategorised) }, items, firstItem.takeIf { back == null && i == 0 && favs.isEmpty() }, vm, onOpen, openRail, claim,
@@ -527,6 +528,12 @@ internal fun Btn(text: String, modifier: Modifier = Modifier, onClick: () -> Uni
     }
 }
 
+@Composable
+private fun WatchlistBtn(vm: VodViewModel, item: VodItem) {
+    val on = vm.watchlist.collectAsState().value.any { it.id == item.id && it.kind == item.kind }
+    Btn(stringResource(if (on) R.string.watchlist_in else R.string.watchlist_add)) { vm.toggleWatchlist(item) }
+}
+
 /** Movie detail (mockup 02 screen 3) and series detail with season tabs and episode cards (screen 2). */
 @Composable
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -535,6 +542,7 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
     val favs by vm.favourites.collectAsState()
     val allRows by vm.progress.collectAsState()
     val d = details[item.detailKey]
+    LaunchedEffect(item.id, d) { vm.opened(item, d) }
     val versions = vm.versions.collectAsState().value[item.detailKey].orEmpty()
     // Watched in one quality counts for the others.
     val rows = if (versions.size < 2) allRows else remember(allRows, versions, details) { sharedProgress(item, d?.episodes.orEmpty(), versions, allRows) { details[it.detailKey] } }
@@ -595,6 +603,7 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                         onFromStart = if (at > 0) ({ item.streamUrl?.let { onPlay(it, item.name, "", 0) } }) else null) { item.streamUrl?.let { onPlay(it, item.name, "", at) } }
                     if (stremio) Btn(stringResource(R.string.vod_btn_choose_source)) { item.streamUrl?.let { chooseSource(it, item.name, "", at) } }
                     Btn(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
+                    WatchlistBtn(vm, item)
                     Btn(stringResource(if (row?.completed == true) R.string.vod_btn_watched else R.string.vod_btn_mark_watched)) { setWatched(row?.completed != true) }
                 }
             }
@@ -630,6 +639,7 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                         if (ne != null) onPlay(ne.streamUrl, ntitle!!, ne.remoteId, if (next.resume) next.startMs else 0)
                     }
                     Btn(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
+                    WatchlistBtn(vm, item)
                     if (ne != null) Btn(stringResource(R.string.vod_btn_mark_episode_watched, ne.number)) { setWatched(true, ne.remoteId) }
                 }
             }

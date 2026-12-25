@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.imdtv.iptvtv.IptvApp
 import org.imdtv.iptvtv.MainActivity
@@ -127,6 +129,79 @@ class ExtrasTest {
             touch(android.view.MotionEvent.ACTION_DOWN); touch(android.view.MotionEvent.ACTION_UP) }
         wait("the picture") { !vm.player.screenOff.value }; pass(50)
         s.onActivity { assertEquals(-1f, it.window.attributes.screenBrightness) }
+    }
+
+    private fun provider() = runBlocking { app.container.providerRepository.activeProviderId.first()!! }
+    private fun show() = runBlocking { app.container.db.seriesDao().run { byIds(searchable(provider()).map { it.id }) }.single().item() }
+
+    /** Put by on its page, then on Home and in its tab; a new episode shows in both until the page is opened. */
+    private fun watchlist() {
+        val series = show(); val dao = app.container.db.watchlistDao()
+        fun eps(n: Int) = (1..n).map { Episode("e$it", 1, it, "Part $it", null, null, null, "http://h/e$it") }
+        s.onActivity { vod.setKind(Kind.SERIES); vod.details.value = mapOf(series.detailKey to VodDetail(null, null, null, null, null, null, eps(3))); vm.open(series) }
+        click(str(R.string.watchlist_add)); see(str(R.string.watchlist_in))
+        wait("known up to the third") { runBlocking { dao.check(series.id)?.newest == episodeCode(1, 3) } }
+        back(); wait("its row in the tab") { vod.categories.value.firstOrNull()?.category?.id == VodViewModel.WATCHLIST_ID }
+        assertEquals(listOf(series.id), runBlocking { vod.inCategory(VodViewModel.WATCHLIST_ID) }.map { it.id })
+        see(str(R.string.watchlist_title)); see("The Show")
+        runBlocking { dao.setCheck(dao.check(series.id)!!.copy(newest = episodeCode(1, 4), newCount = 1, newFrom = episodeCode(1, 4), newAt = 5)) }
+        wait("the new row") { vod.newEpisodes.value.size == 1 }; see(str(R.string.newep_row))
+        s.onActivity { vm.open(series) }; pass(200); assertEquals("the page still has the old list", 1, vod.newEpisodes.value.size)
+        s.onActivity { vod.details.value = mapOf(series.detailKey to VodDetail(null, null, null, null, null, null, eps(4))) }
+        wait("seen") { vod.newEpisodes.value.isEmpty() }
+        click(str(R.string.watchlist_in)); see(str(R.string.watchlist_add)); wait("gone") { vod.watchlist.value.isEmpty() }
+    }
+    @Test fun watchlistOnATv() { launch(DeviceMode.TV); watchlist() }
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun watchlistOnAPhone() { launch(DeviceMode.PHONE); watchlist() }
+
+    @Test fun aNewEpisodeSaysSo() {
+        launch(DeviceMode.TV)
+        s.onActivity { app.container.newEpisodes.fresh.value = listOf(org.imdtv.iptvtv.data.series.NewEpisode(show().id, "The Show", 2, 5, 1)) }
+        see(str(R.string.newep_one, 2, 5)); pass(7_500); wait("gone again") { app.container.newEpisodes.fresh.value.isEmpty() }
+    }
+
+    private fun fail(e: Throwable = java.io.IOException("404")) { repeat(4) { s.onActivity { vm.player.streamError(androidx.media3.common.PlaybackException("no", e, androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS)) } }; pass(50) }
+
+    @Test fun aDeadChannelsCopyPlaysInItsPlace() {
+        launch(DeviceMode.TV)
+        val p = provider()
+        fun ch(n: String, url: String) = ChannelEntity(providerId = p, categoryId = runBlocking { app.container.db.categoryDao().byRemoteIds(p, Kind.LIVE).first().id }, remoteId = n, name = n, logo = null, number = null, tvgId = null, streamUrl = url)
+        runBlocking { app.container.db.channelDao().upsert(listOf(ch("UK: Ghost One HD", "http://h/a"), ch("Ghost One SD", "http://h/b"), ch("Ghost Two HD", "http://h/c"))) }
+        val main = runBlocking { app.container.db.channelDao().shownForGuide(p).single { it.name == "UK: Ghost One HD" } }
+        val errors = ArrayList<Any?>()
+        val scope = kotlinx.coroutines.MainScope(); with(kotlinx.coroutines.flow.FlowCollector<Any?> { errors += it }) { val to = this; scope.async { vm.player.errors.collect(to) } }
+        fun plays(url: String) = wait(url) { vm.player.playingUrl.value == url }
+        s.onActivity { live.startOn(main); vm.playFullScreen(main.name, live = true) }; plays("http://h/a")
+        fail(); plays("http://h/b"); assertEquals("still the channel picked", main.id, live.previewingId.value)
+        fail(); plays("http://h/a"); errors.clear() // the copy is no better: back to the channel
+        fail(); wait("its error") { errors.any { it != null } }; assertEquals("http://h/a", vm.player.playingUrl.value)
+        s.onActivity { live.preview(main) }; fail(); plays("http://h/b") // picked anew: tried again
+        runBlocking { app.container.settings.update { it.copy(backupChannel = false) } }; wait("off") { !live.settings.value.backupChannel }
+        s.onActivity { live.preview(main) }; plays("http://h/a"); errors.clear(); fail(); wait("the error at once") { errors.any { it != null } }
+        assertEquals("http://h/a", vm.player.playingUrl.value); scope.cancel()
+    }
+
+    /** The same match on channels 3 and 4, worded differently; nothing of the kind on 2. */
+    private fun games() = runBlocking {
+        val db = app.container.db; val now = System.currentTimeMillis()
+        val src = db.epgDao().linksFor(db.channelDao().shownForGuide(provider()).map { it.id }).first().sourceId
+        fun prog(n: Int, title: String) = ProgrammeEntity(sourceId = src, epgChannelKey = ProgrammeEntity.key(src, "c$n"), start = now - 20 * min, stop = now + 15 * min, title = title, desc = null, episodeNum = null, icon = null)
+        db.programmeDao().insertAll(listOf(prog(3, "Football: Leeds v Hull"), prog(4, "Championship - Hull City vs Leeds United")))
+    }
+    @Test fun thisGameOnATv() {
+        launch(DeviceMode.TV); games(); play(2); pass(500)
+        assertNull("no match on 2", live.thisGame.value)
+        s.onActivity { vm.back() }; play(3)
+        press(KeyEvent.KEYCODE_DPAD_CENTER); wait("the game is known") { live.thisGame.value != null }
+        var on: List<String>? = null
+        val scope = kotlinx.coroutines.MainScope(); scope.async { on = live.sameGame(live.previewing!!).map { it.ch.name } }
+        wait("the lookup") { on != null }; scope.cancel(); assertEquals(listOf("Channel 4"), on)
+    }
+
+    @Test @Config(qualifiers = "w891dp-h411dp-land-xhdpi") fun thisGameOnAPhone() {
+        launch(DeviceMode.PHONE); games(); play(3)
+        click(str(R.string.game_title)); see("Leeds v Hull"); see("Hull City vs Leeds"); rule.onNode(hasClickAction() and hasText("Channel 4")).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        wait("the other channel") { vm.player.playingUrl.value == "http://h/4" }
     }
 
     @Test fun asksWhetherAnyoneIsStillWatching() {

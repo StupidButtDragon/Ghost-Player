@@ -80,6 +80,25 @@ class ProfilesTest {
         assertEquals(1, db.profileDao().all().count { it.active })
     }
 
+    @Test fun eachHasItsOwnWatchlist() = runTest {
+        open()
+        suspend fun list() = db.watchlistDao().observe(provider).first().map { it.itemId }
+        suspend fun add(m: String, at: Long) = db.watchlistDao().add(listOf(org.imdtv.iptvtv.data.db.WatchlistEntity(provider, Kind.MOVIE, movie(m), at)))
+        profiles.ensureMain("Main"); profiles.add("Sam", 1)
+        add("m1", 1); add("m2", 2)
+        assertEquals("last added first", listOf(movie("m2"), movie("m1")), list())
+        profiles.switchTo(id("Sam")); assertEquals(emptyList<Long>(), list())
+        add("m1", 3)
+        profiles.switchTo(id("Main")); assertEquals(listOf(movie("m2"), movie("m1")), list())
+        assertEquals(listOf(movie("m1")), db.watchlistDao().of(id("Sam")).map { it.itemId })
+        db.watchlistDao().deleteForItems(provider, Kind.MOVIE, listOf(movie("m1"))) // gone from the playlist: from everyone's
+        assertEquals(listOf(movie("m2")), list()); assertEquals(0, db.watchlistDao().of(id("Sam")).size)
+        profiles.switchTo(id("Sam")); add("m2", 4); profiles.switchTo(id("Main"))
+        val sam = id("Sam"); assertTrue(profiles.delete(sam)); assertEquals(0, db.watchlistDao().of(sam).size)
+        assertEquals(listOf(movie("m2")), list())
+        db.openHelper.writableDatabase.execSQL("DELETE FROM provider"); assertEquals(0, db.watchlistDao().of(0).size)
+    }
+
     @Test fun aTitleThatWentMeanwhileStaysOutAndSoDoesARemovedPlaylist() = runTest {
         open()
         db.favouriteDao().addAll(listOf(FavouriteEntity(provider, Kind.MOVIE, movie("m1"), 1), FavouriteEntity(provider, Kind.MOVIE, movie("m2"), 2)))

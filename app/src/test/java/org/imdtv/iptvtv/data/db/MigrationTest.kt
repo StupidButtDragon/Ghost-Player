@@ -189,6 +189,14 @@ class MigrationTest {
         }
     }
 
+    @Test fun v36ToV37AddsTheWatchlist() {
+        helper.createDatabase(DB, 36).close()
+        helper.runMigrationsAndValidate(DB, 37, true).use { db ->
+            db.query("SELECT count(*) FROM watchlist").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+            db.query("SELECT count(*) FROM series_check").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        }
+    }
+
     @Test fun v35ToV36AddsProfilesAndKeepsWhatIsInUse() {
         helper.createDatabase(DB, 35).use { db ->
             db.execSQL("INSERT INTO favourite (providerId,kind,itemId,addedAt,sortOrder) VALUES (1,'MOVIE',7,9,3)")

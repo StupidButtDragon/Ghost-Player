@@ -254,6 +254,21 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
      */
     private val ENDED_EVENT = Regex("""^\W*(ended|end)\b""", RegexOption.IGNORE_CASE)
 
+    /** This Game: the game [p] on [ch] shows. SportsHub's saved games first, else the one the guide names; null = not a game. */
+    suspend fun gameOn(ch: ChannelEntity, p: GuideProgramme): Game? {
+        val now = System.currentTimeMillis()
+        val games = savedToday().filter { it.state != GameState.POST && it.start - 60 * 60_000L <= now && now - it.start < 5 * 3_600_000L }
+        val text = p.title + ". " + p.desc.orEmpty()
+        val live = org.imdtv.iptvtv.ui.home.isSportEvent(p, games)
+        return (if (live) games.mapNotNull { g -> gameMatch(text, g.home, g.away)?.let { g to it } }.minByOrNull { it.second }?.first else null) ?: org.imdtv.iptvtv.data.sports.gameFromGuide(p, ch.name)
+    }
+
+    /** The other channels showing [g] now, best first. */
+    suspend fun othersShowing(g: Game, ch: ChannelEntity, strip: List<String>): List<OnTv> {
+        val now = System.currentTimeMillis()
+        return whereToWatch(g, strip).filter { it.ch.id != ch.id && it.ch.mergedInto != ch.id && it.ch.streamUrl != ch.streamUrl && !isRadio(it.ch.name) && it.p.start <= now + 10 * 60_000L }
+    }
+
     suspend fun onTv(g: Game, strip: List<String>): OnTv? = whereToWatch(g, strip).firstOrNull()
 
     /** A failed search counts as no hits, but a cancelled one stops the lookup: caching it as "no channel" hid games for 5 min. */

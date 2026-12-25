@@ -247,6 +247,7 @@ class CatalogueSync(
             db.withTransaction {
                 dao.deleteIds(ids)
                 db.favouriteDao().deleteForItems(providerId, Kind.MOVIE, ids)
+                db.watchlistDao().deleteForItems(providerId, Kind.MOVIE, ids)
                 db.progressDao().deleteForItems(providerId, Kind.MOVIE, ids)
             }
         }
@@ -281,6 +282,7 @@ class CatalogueSync(
             db.withTransaction {
                 dao.deleteIds(ids)
                 db.favouriteDao().deleteForItems(providerId, Kind.SERIES, ids)
+                db.watchlistDao().deleteForItems(providerId, Kind.SERIES, ids)
                 db.progressDao().deleteForItems(providerId, Kind.SERIES, ids) // series progress rows are keyed by the series id
             }
         }

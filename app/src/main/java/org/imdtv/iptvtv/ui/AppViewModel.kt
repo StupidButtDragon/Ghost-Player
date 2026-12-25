@@ -162,6 +162,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** From a line about its new episode: any player closes first. */
+    fun openSeries(id: Long) { viewModelScope.launch {
+        val item = c.db.seriesDao().byIds(listOf(id)).firstOrNull()?.item() ?: return@launch
+        while (stack.value.last() is Screen.Player && back()) Unit
+        if ((stack.value.last() as? Screen.Detail)?.item?.id != id) open(item)
+    } }
+
     private suspend fun begin(link: String?) {
             val active = c.providerRepository.activeProviderId.first()
             hasProvider = active != null

@@ -111,6 +111,7 @@ class AppContainer(context: Context) {
                 // A Dispatcharr playlist's channels (or key) may have changed: its server recordings are matched again.
                 try { db.providerDao().get(id)?.takeIf { it.type == ProviderType.DISPATCHARR }?.let { recordings.server?.forgetChannels(id); recordings.server?.sync(it) } }
                 catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; failed("Dispatcharr recordings", e) }
+                try { newEpisodes.check(30 * 60_000L) } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; failed("new episodes", e) }
                 try { logos.pruneCustom() } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e; failed("logo clean-up", e) }
             }
         })
@@ -141,6 +142,7 @@ class AppContainer(context: Context) {
         }
     }
 
+    val newEpisodes by lazy { org.imdtv.iptvtv.data.series.NewEpisodes(db, settings.settings, ::sourceFor, notify = { org.imdtv.iptvtv.data.series.EpisodeNotice.post(appContext, it) }) }
     val profiles by lazy { org.imdtv.iptvtv.data.profile.Profiles(db.profileDao(), settings, alone = { sync.paused(it) }) }
     val introDb by lazy { org.imdtv.iptvtv.data.addons.IntroDb(http) }
 

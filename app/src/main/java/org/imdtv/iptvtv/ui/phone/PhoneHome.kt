@@ -56,6 +56,8 @@ internal fun PhoneHome(m: PhoneModels, onFull: (ChannelEntity) -> Unit, onSearch
     val s by live.settings.collectAsState()
     val movies by remember { vod.continueWatchingOf(Kind.MOVIE) }.collectAsState(null)
     val series by remember { vod.continueWatchingOf(Kind.SERIES) }.collectAsState(null)
+    val fresh by vod.newEpisodes.collectAsState()
+    val later by remember { vod.watchlistAll }.collectAsState(emptyList())
     val progress by vod.progress.collectAsState()
     val favourites by live.favouriteChannels.collectAsState()
     val recents by live.recents.collectAsState()
@@ -79,7 +81,7 @@ internal fun PhoneHome(m: PhoneModels, onFull: (ChannelEntity) -> Unit, onSearch
             IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch)
             IconTap(R.drawable.ic_tab_settings, stringResource(R.string.live_tab_settings), onClick = onSettings)
         }
-        val empty = movies?.isEmpty() == true && series?.isEmpty() == true && favourites.isEmpty() && recents.isEmpty() && sport.isEmpty()
+        val empty = movies?.isEmpty() == true && series?.isEmpty() == true && favourites.isEmpty() && recents.isEmpty() && sport.isEmpty() && later.isEmpty() && fresh.isEmpty()
         LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
             if (empty) item("empty") { Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 GhostScene(Modifier.height(190.dp))
@@ -88,8 +90,10 @@ internal fun PhoneHome(m: PhoneModels, onFull: (ChannelEntity) -> Unit, onSearch
             } }
             // Channels with something to say first: what's on now on the favourites, as wide cards.
             if (favourites.isNotEmpty() && "favourites" !in hidden) item("fav") { Channels(R.string.home_row_favourites, favourites.map { it to onNow(progs, it, now) }, live, now, onLong = { menu = it }) { ch, _ -> onFull(ch) } }
+            if (fresh.isNotEmpty() && "newep" !in hidden) item("newep") { Posters(R.string.newep_row, fresh, progress, m.app::open) }
             movies?.takeIf { it.isNotEmpty() && "movies" !in hidden }?.let { l -> item("movies") { Posters(R.string.home_row_movies, l, progress, m.app::open) } }
             series?.takeIf { it.isNotEmpty() && "series" !in hidden }?.let { l -> item("series") { Posters(R.string.home_row_series, l, progress, m.app::open) } }
+            if (later.isNotEmpty() && "watchlist" !in hidden) item("watchlist") { Posters(R.string.watchlist_title, later.take(30), progress, m.app::open) }
             if (sport.isNotEmpty() && "sport" !in hidden) item("sport") { Channels(R.string.home_row_sport, sport, live, now, onLong = { menu = it }) { ch, _ -> onFull(ch) } }
             if (soon.isNotEmpty() && "soon" !in hidden) item("soon") { Channels(R.string.home_row_soon, soon.map { it.ch to it.p }, live, now, onLong = { menu = it }) { ch, p -> if (p != null) open = ch to p else onFull(ch) } }
             if (recents.isNotEmpty() && "recent" !in hidden) item("recent") { Channels(R.string.home_row_recent, recents.map { it to onNow(progs, it, now) }, live, now, onLong = { menu = it }) { ch, _ -> onFull(ch) } }
@@ -102,7 +106,7 @@ internal fun PhoneHome(m: PhoneModels, onFull: (ChannelEntity) -> Unit, onSearch
 @Composable
 private fun Posters(title: Int, list: List<VodItem>, progress: List<org.imdtv.iptvtv.data.db.ProgressEntity>, onOpen: (VodItem) -> Unit) {
     Head(stringResource(title))
-    LazyRow(contentPadding = PaddingValues(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(list, key = { it.id }) { PosterCard(it, 112.dp, progressFraction(it, progress)) { onOpen(it) } } }
+    LazyRow(contentPadding = PaddingValues(horizontal = EDGE), horizontalArrangement = Arrangement.spacedBy(12.dp)) { items(list, key = { "${it.kind}${it.id}" }) { PosterCard(it, 112.dp, progressFraction(it, progress)) { onOpen(it) } } }
 }
 
 @Composable

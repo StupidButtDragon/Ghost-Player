@@ -28,4 +28,18 @@
     <string name="still_question">Po shikon ende?</string>
     <string name="still_yes">Vazhdo</string>
     <string name="still_no">Ndalo</string>
+    <string name="watchlist_title">Për më vonë</string>
+    <string name="watchlist_add">+ Për më vonë</string>
+    <string name="watchlist_in">✓ Te Për më vonë</string>
+    <string name="newep_row">Episode të reja</string>
+    <string name="newep_one">I ri: S%1$d E%2$d</string>
+    <string name="newep_many">%1$d episode të reja, nga S%2$d E%3$d</string>
+    <string name="newep_title">Njoftime për episode të reja</string>
+    <string name="newep_expl">Të njofton kur një serial te Për më vonë ose te Të preferuarat ka një episod të ri</string>
+    <string name="backup_title">Kanal rezervë automatik</string>
+    <string name="backup_expl">Kur një kanal nuk punon, provon një kopje tjetër të tij, nga kjo listë ose nga të tjerat</string>
+    <string name="backup_trying">Ky kanal nuk punon. Po provohet një kopje rezervë…</string>
+    <string name="game_title">Kjo ndeshje</string>
+    <string name="game_looking">Po kërkohen kanale…</string>
+    <string name="game_none">Asnjë kanal tjetër nuk e jep këtë ndeshje</string>
 </resources>

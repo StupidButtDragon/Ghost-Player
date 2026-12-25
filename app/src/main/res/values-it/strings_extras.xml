@@ -28,4 +28,18 @@
     <string name="still_question">Stai ancora guardando?</string>
     <string name="still_yes">Continua a guardare</string>
     <string name="still_no">Ferma</string>
+    <string name="watchlist_title">Da vedere</string>
+    <string name="watchlist_add">+ Da vedere</string>
+    <string name="watchlist_in">✓ In Da vedere</string>
+    <string name="newep_row">Nuovi episodi</string>
+    <string name="newep_one">Nuovo: S%1$d E%2$d</string>
+    <string name="newep_many">%1$d nuovi episodi, da S%2$d E%3$d</string>
+    <string name="newep_title">Avvisi nuovi episodi</string>
+    <string name="newep_expl">Ti avvisa quando una serie in Da vedere o nei Preferiti ha un nuovo episodio</string>
+    <string name="backup_title">Canale di riserva automatico</string>
+    <string name="backup_expl">Se un canale non funziona, prova un’altra copia, da questa playlist o dalle altre</string>
+    <string name="backup_trying">Questo canale non funziona. Provo una copia di riserva…</string>
+    <string name="game_title">Questa partita</string>
+    <string name="game_looking">Ricerca dei canali…</string>
+    <string name="game_none">Nessun altro canale trasmette questa partita</string>
 </resources>

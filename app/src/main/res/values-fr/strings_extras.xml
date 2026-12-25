@@ -28,4 +28,18 @@
     <string name="still_question">Vous regardez toujours ?</string>
     <string name="still_yes">Continuer</string>
     <string name="still_no">Arrêter</string>
+    <string name="watchlist_title">À voir</string>
+    <string name="watchlist_add">+ À voir</string>
+    <string name="watchlist_in">✓ Dans À voir</string>
+    <string name="newep_row">Nouveaux épisodes</string>
+    <string name="newep_one">Nouveau : S%1$d É%2$d</string>
+    <string name="newep_many">%1$d nouveaux épisodes, à partir de S%2$d É%3$d</string>
+    <string name="newep_title">Alertes nouveaux épisodes</string>
+    <string name="newep_expl">Vous prévient quand une série de À voir ou des Favoris a un nouvel épisode</string>
+    <string name="backup_title">Chaîne de secours automatique</string>
+    <string name="backup_expl">Si une chaîne ne marche pas, en essaie une autre copie, de cette playlist ou des autres</string>
+    <string name="backup_trying">Cette chaîne ne marche pas. Essai d’une copie de secours…</string>
+    <string name="game_title">Ce match</string>
+    <string name="game_looking">Recherche de chaînes…</string>
+    <string name="game_none">Aucune autre chaîne ne diffuse ce match</string>
 </resources>

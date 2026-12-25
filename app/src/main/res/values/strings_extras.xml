@@ -28,4 +28,18 @@
     <string name="still_question">Are you still watching?</string>
     <string name="still_yes">Keep Watching</string>
     <string name="still_no">Stop</string>
+    <string name="watchlist_title">Watchlist</string>
+    <string name="watchlist_add">+ Watchlist</string>
+    <string name="watchlist_in">✓ In Watchlist</string>
+    <string name="newep_row">New Episodes</string>
+    <string name="newep_one">New: S%1$d E%2$d</string>
+    <string name="newep_many">%1$d new episodes, from S%2$d E%3$d</string>
+    <string name="newep_title">New Episode Alerts</string>
+    <string name="newep_expl">Tells you when a series in your Watchlist or Favourites gets a new episode</string>
+    <string name="backup_title">Automatic Backup Channel</string>
+    <string name="backup_expl">When a channel won\'t play, tries another copy of it, from this playlist or your others</string>
+    <string name="backup_trying">This channel isn\'t playing. Trying a backup copy…</string>
+    <string name="game_title">This Game</string>
+    <string name="game_looking">Looking for channels…</string>
+    <string name="game_none">No other channel shows this game</string>
 </resources>

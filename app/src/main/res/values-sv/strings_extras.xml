@@ -28,4 +28,18 @@
     <string name="still_question">Tittar du fortfarande?</string>
     <string name="still_yes">Fortsätt titta</string>
     <string name="still_no">Stoppa</string>
+    <string name="watchlist_title">Se senare</string>
+    <string name="watchlist_add">+ Se senare</string>
+    <string name="watchlist_in">✓ I Se senare</string>
+    <string name="newep_row">Nya avsnitt</string>
+    <string name="newep_one">Nytt: S%1$d A%2$d</string>
+    <string name="newep_many">%1$d nya avsnitt, från S%2$d A%3$d</string>
+    <string name="newep_title">Aviseringar om nya avsnitt</string>
+    <string name="newep_expl">Säger till när en serie i Se senare eller Favoriter får ett nytt avsnitt</string>
+    <string name="backup_title">Automatisk reservkanal</string>
+    <string name="backup_expl">När en kanal inte går att spela provas en annan kopia, från den här eller dina andra spellistor</string>
+    <string name="backup_trying">Kanalen går inte att spela. Provar en reservkopia…</string>
+    <string name="game_title">Den här matchen</string>
+    <string name="game_looking">Söker kanaler…</string>
+    <string name="game_none">Ingen annan kanal visar matchen</string>
 </resources>

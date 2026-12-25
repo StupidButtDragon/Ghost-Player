@@ -28,4 +28,18 @@
     <string name="still_question">Kijk je nog?</string>
     <string name="still_yes">Verder kijken</string>
     <string name="still_no">Stoppen</string>
+    <string name="watchlist_title">Kijklijst</string>
+    <string name="watchlist_add">+ Kijklijst</string>
+    <string name="watchlist_in">✓ Op kijklijst</string>
+    <string name="newep_row">Nieuwe afleveringen</string>
+    <string name="newep_one">Nieuw: S%1$d A%2$d</string>
+    <string name="newep_many">%1$d nieuwe afleveringen, vanaf S%2$d A%3$d</string>
+    <string name="newep_title">Meldingen nieuwe afleveringen</string>
+    <string name="newep_expl">Laat het weten als een serie op je kijklijst of in je favorieten een nieuwe aflevering krijgt</string>
+    <string name="backup_title">Automatische reservezender</string>
+    <string name="backup_expl">Als een zender niet speelt, wordt een andere kopie geprobeerd, uit deze of je andere afspeellijsten</string>
+    <string name="backup_trying">Deze zender speelt niet. Een reservekopie wordt geprobeerd…</string>
+    <string name="game_title">Deze wedstrijd</string>
+    <string name="game_looking">Zenders zoeken…</string>
+    <string name="game_none">Geen andere zender toont deze wedstrijd</string>
 </resources>

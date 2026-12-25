@@ -341,7 +341,7 @@ class PlayerManager(private val context: Context) {
 
     @androidx.annotation.VisibleForTesting
     internal fun streamError(error: PlaybackException) {
-        markStale()
+        markStale(); lastError = error
         Log.w(TAG, "error ${error.errorCodeName} ${tail(url)} (retry ${minOf(retries + 1, MAX_RETRIES)}/$MAX_RETRIES)", error)
         fallback?.let { f -> fallback = null; Log.i(TAG, "trying the other link form"); return play(f, userAgent, login, vod, drm, guarded = false) }
         // A .ts address that sends text instead of video: a playlist plays as HLS, else the link's .m3u8 form is tried, once.
@@ -367,6 +367,15 @@ class PlayerManager(private val context: Context) {
 
     /** Asked when the retries are used up; true = handled (another source plays), so no error is shown. */
     var giveUp: (() -> Boolean)? = null
+    /** What [giveUp] is asked about. */
+    var lastError: PlaybackException? = null
+        private set
+    /** The stream didn't answer at all: no connection to its server, or no server. */
+    val noAnswer: Boolean get() = generateSequence<Throwable>(lastError) { it.cause }.any { it is java.net.UnknownHostException || it is java.net.ConnectException || it is java.net.NoRouteToHostException || it is java.net.SocketTimeoutException }
+    /** [giveUp] said it was handled, but nothing else was found to play: the error shows after all. */
+    fun nothingElse() { lastError?.let { if (!waitForConnection(it)) _errors.tryEmit(it) } }
+    /** A backup copy just started: one more try is enough before the next. */
+    fun fewerRetries() { retries = MAX_RETRIES - 1 }
 
     /** Queues the next retry (1s, 2s, 4s); false once they are used up. */
     private fun scheduleRetry(): Boolean {

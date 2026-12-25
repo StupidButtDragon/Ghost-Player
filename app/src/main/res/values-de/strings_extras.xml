@@ -28,4 +28,18 @@
     <string name="still_question">Schaust du noch?</string>
     <string name="still_yes">Weiterschauen</string>
     <string name="still_no">Stopp</string>
+    <string name="watchlist_title">Merkliste</string>
+    <string name="watchlist_add">+ Merkliste</string>
+    <string name="watchlist_in">✓ Auf der Merkliste</string>
+    <string name="newep_row">Neue Folgen</string>
+    <string name="newep_one">Neu: S%1$d F%2$d</string>
+    <string name="newep_many">%1$d neue Folgen, ab S%2$d F%3$d</string>
+    <string name="newep_title">Hinweis auf neue Folgen</string>
+    <string name="newep_expl">Meldet, wenn eine Serie auf deiner Merkliste oder in den Favoriten eine neue Folge bekommt</string>
+    <string name="backup_title">Automatischer Ersatzsender</string>
+    <string name="backup_expl">Läuft ein Sender nicht, wird eine andere Kopie davon versucht, aus dieser oder deinen anderen Playlists</string>
+    <string name="backup_trying">Dieser Sender läuft nicht. Eine Ersatzkopie wird versucht…</string>
+    <string name="game_title">Dieses Spiel</string>
+    <string name="game_looking">Sender werden gesucht…</string>
+    <string name="game_none">Kein anderer Sender zeigt dieses Spiel</string>
 </resources>

@@ -28,4 +28,18 @@
     <string name="still_question">Încă te uiți?</string>
     <string name="still_yes">Continuă</string>
     <string name="still_no">Oprește</string>
+    <string name="watchlist_title">De văzut</string>
+    <string name="watchlist_add">+ De văzut</string>
+    <string name="watchlist_in">✓ În De văzut</string>
+    <string name="newep_row">Episoade noi</string>
+    <string name="newep_one">Nou: S%1$d E%2$d</string>
+    <string name="newep_many">%1$d episoade noi, de la S%2$d E%3$d</string>
+    <string name="newep_title">Alerte pentru episoade noi</string>
+    <string name="newep_expl">Te anunță când un serial din De văzut sau Favorite are un episod nou</string>
+    <string name="backup_title">Canal de rezervă automat</string>
+    <string name="backup_expl">Când un canal nu merge, încearcă altă copie a lui, din această listă sau din celelalte</string>
+    <string name="backup_trying">Acest canal nu merge. Se încearcă o copie de rezervă…</string>
+    <string name="game_title">Acest meci</string>
+    <string name="game_looking">Se caută canale…</string>
+    <string name="game_none">Niciun alt canal nu transmite acest meci</string>
 </resources>

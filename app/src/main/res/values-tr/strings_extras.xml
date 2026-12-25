@@ -28,4 +28,18 @@
     <string name="still_question">Hâlâ izliyor musunuz?</string>
     <string name="still_yes">İzlemeye devam et</string>
     <string name="still_no">Durdur</string>
+    <string name="watchlist_title">İzleme listesi</string>
+    <string name="watchlist_add">+ İzleme listesi</string>
+    <string name="watchlist_in">✓ İzleme listesinde</string>
+    <string name="newep_row">Yeni bölümler</string>
+    <string name="newep_one">Yeni: S%1$d B%2$d</string>
+    <string name="newep_many">%1$d yeni bölüm, S%2$d B%3$d itibarıyla</string>
+    <string name="newep_title">Yeni bölüm bildirimleri</string>
+    <string name="newep_expl">İzleme listendeki veya Favorilerindeki bir diziye yeni bölüm geldiğinde haber verir</string>
+    <string name="backup_title">Otomatik yedek kanal</string>
+    <string name="backup_expl">Bir kanal oynatılamadığında bu listeden veya diğer listelerinden başka bir kopyasını dener</string>
+    <string name="backup_trying">Bu kanal oynatılamıyor. Yedek kopya deneniyor…</string>
+    <string name="game_title">Bu maç</string>
+    <string name="game_looking">Kanallar aranıyor…</string>
+    <string name="game_none">Bu maçı gösteren başka kanal yok</string>
 </resources>

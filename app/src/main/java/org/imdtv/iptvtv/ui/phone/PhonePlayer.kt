@@ -64,7 +64,7 @@ internal fun timeLabel(ms: Long): String = (ms.coerceAtLeast(0) / 1000).let { s 
 internal fun swipeTo(from: Long, dx: Float, width: Float, duration: Long, span: Long = 180_000L): Long =
     if (duration <= 0 || width <= 0) from else (from + (dx / width * minOf(span, duration)).toLong()).coerceIn(0, duration)
 
-private enum class Panel { AUDIO, SUBS, ASPECT, SLEEP, CHANNELS }
+private enum class Panel { AUDIO, SUBS, ASPECT, SLEEP, CHANNELS, GAME }
 
 /** Full screen by touch: a tap shows the buttons, a swipe up or down changes the light (left half) or the sound (right half), a swipe across skips. */
 @Composable
@@ -196,6 +196,16 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
         }
         Panel.ASPECT -> PickSheet(stringResource(R.string.phone_picture), VideoAspect.entries.map { stringResource(it.labelRes) }, s.videoAspect.ordinal, { panel = null }) { live.setVideoAspect(VideoAspect.entries[it]); panel = null }
         Panel.SLEEP -> listOf(null, 15, 30, 45, 60, 90, 120).let { l -> PickSheet(stringResource(R.string.live_sleep_title), l.map { if (it == null) stringResource(R.string.set_b_off) else stringResource(R.string.live_sleep_minutes, it) }, if (sleepAt == null) 0 else -1, { panel = null }) { live.setSleep(l[it]); panel = null } }
+        Panel.GAME -> {
+            val game = remember { live.thisGame.value }
+            val on by produceState<List<org.imdtv.iptvtv.ui.sports.OnTv>?>(null, ch?.id) { value = ch?.let { live.sameGame(it) }.orEmpty() }
+            Sheet(game?.let { g -> if (g.home.name == g.away.name) g.home.name else "${g.home.short} v ${g.away.short}" } ?: stringResource(R.string.game_title), { panel = null }) {
+                val l = on
+                if (l == null) Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Spinner() }
+                else if (l.isEmpty()) Text(stringResource(R.string.game_none), fontSize = 15.sp, color = c.muted, modifier = Modifier.padding(20.dp))
+                else androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false)) { items(l.size) { i -> l[i].let { t -> SheetRow(t.ch.displayName(strip), note = t.p.title) { panel = null; live.switchTo(t.ch) } } } }
+            }
+        }
         Panel.CHANNELS -> Sheet(live.entry.collectAsState().value?.let { title(it) } ?: stringResource(R.string.live_tv_guide), { panel = null }) {
             val list by live.channels.collectAsState()
             val progs by live.programmes.collectAsState()
@@ -264,6 +274,7 @@ private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEnt
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ch != null) Chip(stringResource(R.string.vod_search_channels)) { onPanel(Panel.CHANNELS) }
+            if (ch != null && live.thisGame.collectAsState().value != null) Chip(stringResource(R.string.game_title)) { onPanel(Panel.GAME) }
             Chip(stringResource(R.string.live_menu_audio_title)) { onPanel(Panel.AUDIO) }
             Chip(stringResource(R.string.live_menu_subtitle_title)) { onPanel(Panel.SUBS) }
             Chip(stringResource(R.string.phone_picture)) { onPanel(Panel.ASPECT) }

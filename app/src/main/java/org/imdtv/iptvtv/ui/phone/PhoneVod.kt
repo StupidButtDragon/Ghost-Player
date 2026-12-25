@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import coil.compose.AsyncImage
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.imdtv.iptvtv.R
@@ -82,7 +83,8 @@ internal fun PhoneVod(vod: VodViewModel, onOpen: (VodItem) -> Unit, onSearch: ()
                 if (favs.isNotEmpty()) item("favourites") { PosterRow(stringResource(R.string.vod_favourites_row), favs, vod, onOpen) }
                 items(cats, key = { it.category.id }) { rc ->
                     // Asked for as the row comes up; what's in it is small print (a name and a poster each).
-                    val list by produceState<List<VodItem>?>(null, rc.category.id, rc.count) { value = vod.inCategory(rc.category.id, 20) }
+                    val own = vod.ownList(rc.category.id)
+                    val list by if (own != null) own.collectAsState() else produceState<List<VodItem>?>(null, rc.category.id, rc.count) { value = vod.inCategory(rc.category.id, 20) }
                     PosterRow(rc.category.name.ifEmpty { stringResource(R.string.vod_uncategorised) }, list ?: emptyList(), vod, onOpen, waiting = list == null, onAll = { vod.gridCategory.value = rc.category })
                 }
             }
@@ -162,6 +164,18 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
     var more by rememberSaveable(item.id) { mutableStateOf(false) }
     val stremio = org.imdtv.iptvtv.data.source.STREMIO_PLAY.let { p -> item.streamUrl?.startsWith(p) == true || eps.firstOrNull()?.streamUrl?.startsWith(p) == true }
     val fav = favs.any { it.id == item.id }
+    val later = vm.watchlist.collectAsState().value.any { it.id == item.id && it.kind == item.kind }
+    LaunchedEffect(item.id, d) { vm.opened(item, d) }
+    // A series put by gives notice of its episodes: from Android 13 the phone asks first.
+    val asks = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+    val container = remember(context) { (context.applicationContext as org.imdtv.iptvtv.IptvApp).container }
+    fun putBy() {
+        vm.toggleWatchlist(item)
+        if (item.kind == Kind.SERIES && !later && android.os.Build.VERSION.SDK_INT >= 33) scope.launch {
+            val p = android.Manifest.permission.POST_NOTIFICATIONS
+            if (container.settings.settings.first().newEpisodeAlerts && context.checkSelfPermission(p) != android.content.pm.PackageManager.PERMISSION_GRANTED) runCatching { asks.launch(p) }
+        }
+    }
     val like by produceState(emptyList<VodItem>(), item.categoryId) { value = item.categoryId?.let { id -> vm.inCategory(id, 30).filter { it.id != item.id } }.orEmpty() }
     val side = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     Box(Modifier.fillMaxSize()) {
@@ -183,6 +197,7 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                         BigButton(if (at > 0) stringResource(R.string.vod_btn_resume_from, duration(at)) else stringResource(R.string.vod_btn_play), Modifier.fillMaxWidth().padding(top = 14.dp), icon = R.drawable.ic_ph_play) { play(item.streamUrl, item.name, "", at) }
                         Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Chip(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
+                            Chip(stringResource(if (later) R.string.watchlist_in else R.string.watchlist_add), selected = later, onClick = ::putBy)
                             if (at > 0) Chip(stringResource(R.string.vod_btn_from_start)) { play(item.streamUrl, item.name, "", 0) }
                             Chip(stringResource(if (seen) R.string.vod_btn_watched else R.string.vod_btn_mark_watched)) { watched(!seen) }
                             if (stremio) Chip(stringResource(R.string.vod_btn_choose_source)) { item.streamUrl?.let { source(it, item.name, "", at) } }
@@ -193,6 +208,7 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                             Modifier.fillMaxWidth().padding(top = 14.dp), enabled = ne != null, icon = R.drawable.ic_ph_play) { ne?.let { play(it.streamUrl, name(it), it.remoteId, if (next.resume) next.startMs else 0) } }
                         Row(Modifier.padding(top = 10.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Chip(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
+                            Chip(stringResource(if (later) R.string.watchlist_in else R.string.watchlist_add), selected = later, onClick = ::putBy)
                             if (ne != null) Chip(stringResource(R.string.vod_btn_mark_episode_watched, ne.number)) { watched(true, ne.remoteId) }
                         }
                     }

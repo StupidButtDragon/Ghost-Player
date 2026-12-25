@@ -64,6 +64,8 @@ internal sealed interface GuideMenu {
     data class Tracks(val ch: ChannelEntity, val type: Int) : GuideMenu
     /** #212 Player menu › Source: which of a merged channel's sources plays. */
     data class Source(val ch: ChannelEntity) : GuideMenu
+    /** Player menu › This Game: the other channels showing the game that's on. */
+    data class ThisGame(val ch: ChannelEntity) : GuideMenu
     /** #221 Player menu › Sleep timer. */
     data object Sleep : GuideMenu
     /** OK on a later programme highlighted in the guide. */
@@ -178,6 +180,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
                 if (m.ch.hasCatchUp) add(stringResource(R.string.live_menu_from_start) to { state.menu = null; vm.jumpBack(m.ch, fromStart = true) }) // #140
                 if (m.ch.hasCatchUp) add(stringResource(R.string.live_menu_catchup) to { state.menu = GuideMenu.CatchUp(m.ch) })
                 add(stringResource(R.string.multi_add) to { vm.multiWatch.tryEmit(m.ch); state.menu = null })
+                if (vm.thisGame.collectAsState().value != null) add(stringResource(R.string.game_title) to { state.menu = GuideMenu.ThisGame(m.ch) })
                 if (m.ch.mergeHead) add(stringResource(R.string.live_menu_source) to { state.menu = GuideMenu.Source(m.ch) })
                 val sleepAt = vm.sleepAt.collectAsState().value
                 add(stringResource(R.string.live_menu_sleep, sleepAt?.let { stringResource(R.string.live_sleep_left, ((it - System.currentTimeMillis() + 59_999) / 60_000).toInt()) } ?: stringResource(R.string.live_sleep_off)) to { state.menu = GuideMenu.Sleep })
@@ -267,6 +270,14 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
             ContextMenu(stringResource(R.string.live_menu_source), all.map { s ->
                 (if (s.id == vm.playingSourceId) "✓  " else "     ") + org.imdtv.iptvtv.data.catalogue.displayName(s.name, null, strip) to { vm.preview(m.ch, ask = false, source = s); state.menu = null }
             }, all.indexOfFirst { it.id == vm.playingSourceId }.coerceAtLeast(0)) { state.menu = GuideMenu.Player(m.ch) }
+        }
+        is GuideMenu.ThisGame -> {
+            val game = vm.thisGame.collectAsState().value
+            val on by androidx.compose.runtime.produceState<List<org.imdtv.iptvtv.ui.sports.OnTv>?>(null, m.ch.id) { value = vm.sameGame(m.ch) }
+            val title = game?.let { g -> if (g.home.name == g.away.name) g.home.name else "${g.home.short} v ${g.away.short}" } ?: stringResource(R.string.game_title)
+            val back = { state.menu = GuideMenu.Player(m.ch) }
+            on.let { l -> if (l.isNullOrEmpty()) ContextMenu(title, listOf(stringResource(if (l == null) R.string.game_looking else R.string.game_none) to back)) { back() }
+                else ContextMenu(title, l.map { t -> t.ch.displayName(strip) to { state.menu = null; vm.switchTo(t.ch) } }) { back() } }
         }
         is GuideMenu.Sleep -> ContextMenu(stringResource(R.string.live_sleep_title), listOf(stringResource(R.string.live_sleep_off) to { vm.setSleep(null); state.menu = null }) +
             SLEEP_MINUTES.map { n -> stringResource(R.string.live_sleep_minutes, n) to { vm.setSleep(n); state.menu = null } }) { state.menu = null }
