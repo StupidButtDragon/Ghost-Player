@@ -114,7 +114,6 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
     val c = LocalTheme.current.colors
     val details by vm.details.collectAsState()
     val allRows by vm.progress.collectAsState()
-    val favs by vm.favourites.collectAsState()
     val d = details[item.detailKey]
     val versions = vm.versions.collectAsState().value[item.detailKey].orEmpty()
     // Watched in one quality counts for the others.
@@ -163,8 +162,8 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
     var menu by remember { mutableStateOf<Episode?>(null) }
     var more by rememberSaveable(item.id) { mutableStateOf(false) }
     val stremio = org.imdtv.iptvtv.data.source.STREMIO_PLAY.let { p -> item.streamUrl?.startsWith(p) == true || eps.firstOrNull()?.streamUrl?.startsWith(p) == true }
-    val fav = favs.any { it.id == item.id }
-    val later = vm.watchlist.collectAsState().value.any { it.id == item.id && it.kind == item.kind }
+    val fav = item.kind to item.id in vm.favouriteKeys.collectAsState().value
+    val later = item.kind to item.id in vm.savedKeys.collectAsState().value
     LaunchedEffect(item.id, d) { vm.opened(item, d) }
     // A series put by gives notice of its episodes: from Android 13 the phone asks first.
     val asks = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }

@@ -8,6 +8,7 @@ The section for a version becomes its release notes, which the app shows after u
 - **New Episode Alerts:** when a series in your Watchlist or Favourites gets a new episode, the app tells you, with a line at the top or a notification on phones, and the series shows in a **New Episodes** row until you open it. Settings › Movies & Series turns it off
 - **Automatic Backup Channel:** when a channel won't play, the app tries other copies of it by itself, from the same playlist first and then your others. Settings › Channels turns it off
 - **This Game:** while a match is on, a button in the player lists the other channels showing it
+- Fixed: a film's or series' page opened from Home could show it as not a favourite when it was
 
 ## 1.11.1
 - Fixed: the pop-up that asks which quality to play stopped appearing for a movie or series once one of its copies had been watched

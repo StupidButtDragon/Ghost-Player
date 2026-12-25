@@ -530,7 +530,7 @@ internal fun Btn(text: String, modifier: Modifier = Modifier, onClick: () -> Uni
 
 @Composable
 private fun WatchlistBtn(vm: VodViewModel, item: VodItem) {
-    val on = vm.watchlist.collectAsState().value.any { it.id == item.id && it.kind == item.kind }
+    val on = item.kind to item.id in vm.savedKeys.collectAsState().value
     Btn(stringResource(if (on) R.string.watchlist_in else R.string.watchlist_add)) { vm.toggleWatchlist(item) }
 }
 
@@ -539,7 +539,6 @@ private fun WatchlistBtn(vm: VodViewModel, item: VodItem) {
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, url: String, title: String, episode: String, startMs: Long) -> Unit, onOpen: (VodItem) -> Unit) {
     val details by vm.details.collectAsState()
-    val favs by vm.favourites.collectAsState()
     val allRows by vm.progress.collectAsState()
     val d = details[item.detailKey]
     LaunchedEffect(item.id, d) { vm.opened(item, d) }
@@ -584,7 +583,7 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
         }
     }
     val stremio = item.streamUrl?.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) == true || item.kind == Kind.SERIES && d?.episodes?.firstOrNull()?.streamUrl?.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) == true
-    val fav = favs.any { it.id == item.id }
+    val fav = item.kind to item.id in vm.favouriteKeys.collectAsState().value
     vm.learnedHeights.collectAsState().value // recompose when a height is learned
     val resolution = (d?.height ?: vm.learnedHeight(item))?.let { org.imdtv.iptvtv.player.resolutionLabel(it) }
 

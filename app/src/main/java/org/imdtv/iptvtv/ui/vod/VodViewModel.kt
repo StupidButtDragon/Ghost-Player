@@ -221,6 +221,11 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         .mapLatest { favs -> items(kind.value, favs.map(FavouriteEntity::itemId)) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** What the title pages' buttons say: a page opened from Home or a notification needn't be of the kind of the tab last open. */
+    val savedKeys: StateFlow<Set<Pair<Kind, Long>>> = saved.map { l -> l.mapTo(HashSet()) { it.kind to it.itemId } as Set<Pair<Kind, Long>> }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    val favouriteKeys: StateFlow<Set<Pair<Kind, Long>>> = providerId.flatMapLatest { p -> combine(c.db.favouriteDao().observeShown(p, Kind.MOVIE), c.db.favouriteDao().observeShown(p, Kind.SERIES)) { m, s ->
+        (m + s).mapTo(HashSet()) { it.kind to it.itemId } as Set<Pair<Kind, Long>> } }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
     /** Category shown as a full poster grid (picked from the rail); null = home rows. */
     val gridCategory = MutableStateFlow<CategoryEntity?>(null)
 
@@ -425,7 +430,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     fun toggleFavourite(item: VodItem) {
         viewModelScope.launch {
-            if (favourites.value.any { it.id == item.id }) c.db.favouriteDao().remove(item.providerId, item.kind, item.id)
+            if (item.kind to item.id in favouriteKeys.value) c.db.favouriteDao().remove(item.providerId, item.kind, item.id)
             else { follow(item); c.db.favouriteDao().add(FavouriteEntity(item.providerId, item.kind, item.id, System.currentTimeMillis())) }
         }
     }

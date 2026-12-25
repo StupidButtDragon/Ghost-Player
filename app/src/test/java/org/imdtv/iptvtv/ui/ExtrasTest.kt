@@ -149,7 +149,10 @@ class ExtrasTest {
         s.onActivity { vm.open(series) }; pass(200); assertEquals("the page still has the old list", 1, vod.newEpisodes.value.size)
         s.onActivity { vod.details.value = mapOf(series.detailKey to VodDetail(null, null, null, null, null, null, eps(4))) }
         wait("seen") { vod.newEpisodes.value.isEmpty() }
-        click(str(R.string.watchlist_in)); see(str(R.string.watchlist_add)); wait("gone") { vod.watchlist.value.isEmpty() }
+        // From Home or a notification the Movies tab may have been the last one open: the page's buttons know the title all the same.
+        s.onActivity { vod.setKind(Kind.MOVIE); vod.toggleFavourite(series) }; wait("the other tab") { vod.watchlist.value.isEmpty() }
+        see(str(R.string.vod_btn_favourited)); s.onActivity { vod.toggleFavourite(series) }; see(str(R.string.vod_btn_favourite))
+        click(str(R.string.watchlist_in)); see(str(R.string.watchlist_add)); wait("gone") { vod.savedKeys.value.isEmpty() && runBlocking { dao.of(0) }.isEmpty() }
     }
     @Test fun watchlistOnATv() { launch(DeviceMode.TV); watchlist() }
     @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun watchlistOnAPhone() { launch(DeviceMode.PHONE); watchlist() }
