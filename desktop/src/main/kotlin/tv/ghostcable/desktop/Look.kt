@@ -29,7 +29,7 @@ import coil3.compose.AsyncImage
 object C {
     val backdrop = Brush.linearGradient(listOf(Color(0xFF040A0C), Color(0xFF0A2228), Color(0xFF12454C)))
     val solid = Color(0xFF071417); val panel = Color(0xB3050C0E); val cell = Color(0x591F5058); val hover = Color(0x8C1F5058); val chosen = Color(0xFF17525A)
-    val accent = Color(0xFF3FE6DF); val text = Color(0xFFF0FFFE); val muted = Color(0xFF9DB9BA); val onAccent = Color(0xFF040A0C); val line = Color(0x337FF5EF); val bad = Color(0xFFFF9C8F)
+    val accent = Color(0xFF3FE6DF); val text = Color(0xFFF0FFFE); val muted = Color(0xFF9DB9BA); val onAccent = Color(0xFF040A0C); val line = Color(0x337FF5EF); val bad = Color(0xFFFF9C8F); val record = Color(0xFFFF5A4E)
 }
 
 private val inter = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { w ->

@@ -36,7 +36,7 @@ import org.imdtv.iptvtv.data.model.Series
 val LocalNow = compositionLocalOf { 0L }
 
 @Composable
-fun Shell(app: App) {
+fun Shell(app: App, onClose: () -> Unit) {
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(15_000); now = System.currentTimeMillis() } }
     CompositionLocalProvider(LocalNow provides now) {
@@ -47,6 +47,8 @@ fun Shell(app: App) {
                 else -> Row(Modifier.fillMaxSize()) { Rail(app); Box(Modifier.weight(1f).fillMaxHeight()) { PageContent(app) } }
             }
             app.ask?.let { QualityWindow(it) { app.ask = null } }
+            app.notice?.let { Box(Modifier.align(Alignment.BottomCenter).padding(bottom = if (app.theatre) 130.dp else 26.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xF20E2A30)).border(1.dp, C.line, RoundedCornerShape(12.dp)).padding(20.dp, 13.dp)) { T(it, weight = FontWeight.Medium, lines = 3) } }
+            if (app.closing) CloseWindow(app, onClose)
         }
     }
 }
@@ -56,7 +58,7 @@ private fun Rail(app: App) = Column(Modifier.width(92.dp).fillMaxHeight().backgr
     Image(painterResource("mark.png"), "Ghost Cable TV", Modifier.size(62.dp)); Spacer(Modifier.height(16.dp))
     @Composable fun tab(p: Page, icon: ImageVector, name: String) {
         val on = app.page == p
-        Column(Modifier.padding(vertical = 3.dp).size(78.dp, 64.dp).pressable(on, 12.dp) {
+        Column(Modifier.padding(vertical = 2.dp).size(82.dp, 60.dp).pressable(on, 12.dp) {
             // A film goes on only in the big player; a channel keeps playing small, on Live TV.
             if (p != Page.LIVE && app.playing != null) app.stop()
             if (on) app.closeDetail(); app.page = p
@@ -65,7 +67,9 @@ private fun Rail(app: App) = Column(Modifier.width(92.dp).fillMaxHeight().backgr
         }
     }
     tab(Page.LIVE, Icons.Filled.LiveTv, "Live TV"); tab(Page.GUIDE, Icons.Filled.CalendarViewDay, "Guide")
+    tab(Page.SPORTS, Icons.Filled.EmojiEvents, "Sports")
     tab(Page.MOVIES, Icons.Filled.Movie, "Movies"); tab(Page.SERIES, Icons.Filled.VideoLibrary, "Series")
+    tab(Page.RECORDINGS, Icons.Filled.FiberSmartRecord, "Recordings")
     Spacer(Modifier.weight(1f)); tab(Page.SETTINGS, Icons.Filled.Settings, "Settings")
 }
 
@@ -73,24 +77,25 @@ private fun Rail(app: App) = Column(Modifier.width(92.dp).fillMaxHeight().backgr
 private fun PageContent(app: App) {
     val c = app.catalogue
     if (app.page == Page.SETTINGS) return SettingsPage(app)
+    if (app.page == Page.RECORDINGS) return RecordingsPage(app)
     if (c == null) return if (app.step != null) Hint(app.step!!, "Big playlists can take a minute.", busy = true)
         else Column(Modifier.fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
             T("The playlist didn't load", size = 18.sp, weight = FontWeight.SemiBold); Spacer(Modifier.height(8.dp)); T(app.problem.orEmpty(), Modifier.widthIn(max = 480.dp), color = C.muted, lines = 4); Spacer(Modifier.height(16.dp))
             Btn("Try again") { app.config.active?.let(app::choose) }; Spacer(Modifier.height(8.dp)); Btn("Playlists", main = false) { app.page = Page.SETTINGS }
         }
     when (app.page) {
-        Page.LIVE -> LivePage(app, c); Page.GUIDE -> GuidePage(app, c); Page.MOVIES -> if (app.movie != null) MoviePage(app) else MoviesPage(app, c)
-        Page.SERIES -> if (app.show != null) ShowPage(app) else SeriesPage(app, c); Page.SETTINGS -> {}
+        Page.LIVE -> LivePage(app, c); Page.GUIDE -> GuidePage(app, c); Page.SPORTS -> SportsPage(app); Page.MOVIES -> if (app.movie != null) MoviePage(app) else MoviesPage(app, c)
+        Page.SERIES -> if (app.show != null) ShowPage(app) else SeriesPage(app, c); else -> {}
     }
 }
 
 @Composable
-private fun Search(value: String, hint: String, modifier: Modifier = Modifier.fillMaxWidth(), onChange: (String) -> Unit) =
+internal fun Search(value: String, hint: String, modifier: Modifier = Modifier.fillMaxWidth(), onChange: (String) -> Unit) =
     OutlinedTextField(value, onChange, modifier.height(52.dp), singleLine = true, placeholder = { Text(hint, color = C.muted, fontSize = 14.sp) }, leadingIcon = { Icon(Icons.Filled.Search, null, tint = C.muted) },
         trailingIcon = if (value.isEmpty()) null else ({ IconBtn(Icons.Filled.Close, "Clear", size = 18.dp) { onChange("") } }), shape = RoundedCornerShape(12.dp))
 
 @Composable
-private fun Bar(state: LazyListState, modifier: Modifier) = VerticalScrollbar(rememberScrollbarAdapter(state), modifier, style = bar)
+internal fun Bar(state: LazyListState, modifier: Modifier) = VerticalScrollbar(rememberScrollbarAdapter(state), modifier, style = bar)
 private val bar = ScrollbarStyle(40.dp, 8.dp, RoundedCornerShape(4.dp), 200, C.line, C.accent)
 
 @Composable
@@ -156,7 +161,7 @@ private fun ChannelRow(app: App, c: Channel) {
 }
 
 @Composable
-private fun Progress(part: Float, modifier: Modifier = Modifier.fillMaxWidth()) = Box(modifier.height(3.dp).clip(RoundedCornerShape(2.dp)).background(C.line)) { Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(C.accent)) }
+internal fun Progress(part: Float, modifier: Modifier = Modifier.fillMaxWidth()) = Box(modifier.height(3.dp).clip(RoundedCornerShape(2.dp)).background(C.line)) { Box(Modifier.fillMaxWidth(part.coerceIn(0f, 1f)).fillMaxHeight().background(C.accent)) }
 
 @Composable
 private fun ColumnScope.Preview(app: App) {
@@ -169,6 +174,7 @@ private fun ColumnScope.Preview(app: App) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         T(c.name, Modifier.weight(1f), 17.sp, weight = FontWeight.SemiBold)
         IconBtn(if (app.player.muted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute", size = 20.dp) { app.player.mute() }
+        app.isRecording(c).let { rec -> IconBtn(if (rec) Icons.Filled.StopCircle else Icons.Filled.FiberManualRecord, if (rec) "Stop recording" else "Record", tint = if (rec) C.record else C.text, size = 20.dp) { app.recordNow(c) } }
         IconBtn(Icons.Filled.Stop, "Stop", size = 20.dp) { app.stop() }; IconBtn(Icons.Filled.OpenInFull, "Full window", size = 20.dp) { app.theatre = true }
     }
     val day = remember(app.guide, c, now) { app.guide?.day(c).orEmpty().filter { it.stop > now } }
@@ -184,6 +190,83 @@ private fun ColumnScope.Preview(app: App) {
     }
 }
 
+/** What can be done with [p] on [ch]: watch it, from the start or from the past, and record it. */
+@Composable
+internal fun ProgrammeButtons(app: App, ch: Channel, p: Programme) {
+    val now = LocalNow.current; val past = ch.archiveDays?.let { now - p.start < it * 86_400_000L } == true
+    if (p.stop <= now) {
+        if (past) { Btn("Watch", icon = Icons.Filled.PlayArrow) { app.watchPast(ch, p) }; Btn("Save to this PC", main = false, icon = Icons.Filled.Download) { app.record(ch, p.title, p.start, p.stop) } }
+        else T("Over", color = C.muted)
+        return
+    }
+    if (p.start <= now) { Btn("Watch channel", icon = Icons.Filled.PlayArrow) { app.watch(ch, full = true) }; if (past) Btn("From the start", main = false, icon = Icons.Filled.Replay) { app.watchPast(ch, p) } }
+    val rec = app.recording(ch, p.start, p.stop)
+    if (rec == null) Btn("Record", main = false, icon = Icons.Filled.FiberManualRecord) { app.record(ch, p.title, p.start, p.stop) } else Btn(if (rec.state == RecState.RUNNING) "Stop recording" else "Don't record", main = false, icon = Icons.Filled.StopCircle) { app.recorder.stop(rec.id) }
+}
+
+@Composable
+internal fun Chip(name: String, on: Boolean, onClick: () -> Unit) = Box(Modifier.pressable(on, 18.dp, C.cell, onClick).padding(14.dp, 7.dp)) { T(name, size = 13.sp, weight = if (on) FontWeight.SemiBold else FontWeight.Medium) }
+internal fun dayOf(ms: Long): java.time.LocalDate = java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+internal fun dayName(d: java.time.LocalDate): String = when (d.toEpochDay() - java.time.LocalDate.now().toEpochDay()) { 0L -> "Today"; 1L -> "Tomorrow"; -1L -> "Yesterday"; else -> java.time.format.DateTimeFormatter.ofPattern("EEE d MMM", java.util.Locale.ENGLISH).format(d) }
+
+/** A small window in the middle; clicking beside it is [onAway]. */
+@Composable
+internal fun Popup(wide: androidx.compose.ui.unit.Dp, onAway: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxSize().background(Color(0xB3000000)).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null, onClick = onAway), Alignment.Center) {
+    Column(Modifier.width(wide).clip(RoundedCornerShape(20.dp)).background(Color(0xFF0C262B)).border(1.dp, C.line, RoundedCornerShape(20.dp)).clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) {}.padding(26.dp), content = content)
+}
+
+@Composable
+private fun CloseWindow(app: App, onClose: () -> Unit) = Popup(500.dp, { app.closing = false }) {
+    val n = app.recorder.running.size
+    T(if (n > 0) "A recording is running" else "A recording is coming up", size = 20.sp, weight = FontWeight.Bold)
+    T(if (n > 0) "Closing the app ends it. What's saved so far is kept." else "The app records only while it's open. You can minimise it instead.", Modifier.padding(top = 8.dp, bottom = 20.dp), color = C.muted, lines = 3)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("Keep it open") { app.closing = false }; Btn("Close anyway", main = false, onClick = onClose) }
+}
+
+@Composable
+private fun RecordingsPage(app: App) = Column(Modifier.fillMaxSize().padding(24.dp)) {
+    val now = LocalNow.current; var deleting by remember { mutableStateOf<String?>(null) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) { T("Recordings", size = 26.sp, weight = FontWeight.Bold); T("Saved in ${app.recordFolder().path}", Modifier.padding(top = 2.dp), 12.5.sp, C.muted) }
+        Btn("Open folder", main = false, icon = Icons.Filled.FolderOpen) { runCatching { java.awt.Desktop.getDesktop().open(app.recordFolder().apply { mkdirs() }) }.onFailure { app.say("The folder couldn't be opened.") } }
+        Spacer(Modifier.width(8.dp)); Btn("Change folder", main = false) { chooseFolder(app.recordFolder())?.let { f -> app.set { it.copy(recordTo = f.path) } } }
+    }
+    Spacer(Modifier.height(16.dp)); val all = app.config.recordings
+    if (all.isEmpty()) return@Column Hint("No recordings yet", "Click a programme in the Guide and choose Record, or press the round button while watching a channel. The app must stay open while it records.")
+    val state = rememberLazyListState()
+    val waiting = all.filter { it.state == RecState.RUNNING || it.state == RecState.PLANNED }.sortedBy { it.start }; val saved = all.filter { it !in waiting }.sortedByDescending { it.start }
+    Box { LazyColumn(Modifier.fillMaxSize().padding(end = 14.dp), state, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for ((name, l) in listOf("Now and coming up" to waiting, "Saved" to saved)) if (l.isNotEmpty()) {
+            item(name) { T(name, Modifier.padding(top = 8.dp, bottom = 4.dp), 16.sp, weight = FontWeight.SemiBold) }
+            items(l, key = { it.id }) { r ->
+                val ready = r.file != null && r.state != RecState.RUNNING
+                Row(Modifier.fillMaxWidth().pressable(idle = C.cell) { if (ready) app.play(r) }.padding(14.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Picture(r.logo, r.channel, Modifier.size(54.dp, 40.dp), fit = true, small = true); Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        T(r.title, size = 15.sp, weight = FontWeight.SemiBold); T("${r.channel} · ${dayName(dayOf(r.start))}, ${clock(r.start)} – ${clock(r.stop)}", Modifier.padding(top = 2.dp), 12.5.sp, C.muted)
+                        val bytes = app.recorder.sizes[r.id] ?: r.size
+                        val line = when (r.state) { RecState.RUNNING -> if (r.past) "Saving, ${megabytes(bytes)}" else "Recording, ${megabytes(bytes)}"; RecState.PLANNED -> if (r.start <= now) "Starting…" else "Will record"
+                            RecState.DONE -> megabytes(bytes); RecState.CUT -> "Not whole, ${megabytes(bytes)}. ${r.note.orEmpty()}"; RecState.FAILED -> "Failed. ${r.note.orEmpty()}"; RecState.MISSED -> "Missed. ${r.note.orEmpty()}" }
+                        T(line, Modifier.padding(top = 2.dp), 12.5.sp, when (r.state) { RecState.RUNNING -> C.record; RecState.FAILED, RecState.MISSED -> C.bad; else -> C.muted }, lines = 2)
+                    }
+                    when {
+                        r.state == RecState.RUNNING -> Btn("Stop", main = false, icon = Icons.Filled.StopCircle) { app.recorder.stop(r.id) }
+                        r.state == RecState.PLANNED -> Btn("Don't record", main = false) { app.recorder.stop(r.id) }
+                        deleting == r.id -> { Btn("Delete") { deleting = null; app.recorder.delete(r.id) }; Spacer(Modifier.width(8.dp)); Btn("Keep", main = false) { deleting = null } }
+                        else -> { if (ready) IconBtn(Icons.Filled.PlayArrow, "Play") { app.play(r) }; IconBtn(Icons.Filled.Delete, "Delete", size = 20.dp) { if (r.file == null) app.recorder.delete(r.id) else deleting = r.id } }
+                    }
+                }
+            }
+        }
+    }; Bar(state, Modifier.align(Alignment.CenterEnd).fillMaxHeight()) }
+}
+private fun megabytes(b: Long) = if (b >= 1L shl 30) "%.1f GB".format(b / (1L shl 30).toDouble()) else "${b shr 20} MB"
+private fun chooseFolder(now: java.io.File): java.io.File? {
+    runCatching { javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName()) }
+    val c = javax.swing.JFileChooser(now.takeIf { it.isDirectory } ?: java.io.File(System.getProperty("user.home"))).apply { fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY; dialogTitle = "Folder for recordings" }
+    return if (c.showDialog(null, "Choose") == javax.swing.JFileChooser.APPROVE_OPTION) c.selectedFile else null
+}
+
 private const val HALF = 1_800_000L
 
 @Composable
@@ -197,16 +280,23 @@ private fun GuidePage(app: App, c: Catalogue) {
     Row(Modifier.fillMaxSize().padding(14.dp), Arrangement.spacedBy(12.dp)) {
         Categories(c.liveCategories, app.liveCategory, counts, c.channels.size, favourites) { app.liveCategory = it }
         BoxWithConstraints(Modifier.weight(1f)) {
+            // As far back as the furthest catch-up of the channels listed.
+            val back = remember(list) { maxOf(2 * HALF, (list.maxOfOrNull { it.archiveDays ?: 0 } ?: 0).coerceAtMost(7) * 48 * HALF) }
             val names = 210.dp; val span = 6 * HALF; val wide = maxWidth - names - 12.dp
             fun x(t: Long) = wide * ((t - from).toFloat() / span)
             Column {
                 Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                     Row(Modifier.width(names)) {
-                        IconBtn(Icons.Filled.ChevronLeft, "Earlier", size = 22.dp) { from = maxOf(from - 3 * HALF, now / HALF * HALF - 2 * HALF) }
+                        IconBtn(Icons.Filled.ChevronLeft, "Earlier", size = 22.dp) { from = maxOf(from - 3 * HALF, now / HALF * HALF - back) }
                         TextButton({ from = now / HALF * HALF }) { Text("Now") }
                         IconBtn(Icons.Filled.ChevronRight, "Later", size = 22.dp) { from = minOf(from + 3 * HALF, now + 46 * 2 * HALF) }
                     }
                     for (i in 0 until 6) T(clock(from + i * HALF), Modifier.width(wide / 6), 13.sp, C.muted)
+                }
+                val today = java.time.LocalDate.now(); val shown = dayOf(from)
+                Row(Modifier.padding(bottom = 8.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(6.dp)) {
+                    for (d in dayOf(now - back).toEpochDay()..today.toEpochDay() + 2) { val day = java.time.LocalDate.ofEpochDay(d)
+                        Chip(dayName(day), day == shown) { from = if (day == today) now / HALF * HALF else (from + (d - shown.toEpochDay()) * 48 * HALF).coerceIn(now / HALF * HALF - back, now + 46 * 2 * HALF) } }
                 }
                 if (app.guide == null || app.guide!!.channels == 0) T(if (app.guideLoading) "Loading the guide…" else "This playlist has no guide. You can add an XMLTV guide link to it in Settings.", Modifier.padding(8.dp), color = C.muted, lines = 2)
                 Box(Modifier.weight(1f)) {
@@ -222,7 +312,7 @@ private fun GuidePage(app: App, c: Catalogue) {
                                     for (p in app.guide?.day(ch).orEmpty()) if (p.stop > from && p.start < from + span) {
                                         val a = maxOf(p.start, from); val b = minOf(p.stop, from + span)
                                         Box(Modifier.offset(x = x(a)).width((x(b) - x(a) - 3.dp).coerceAtLeast(2.dp)).fillMaxHeight()
-                                            .pressable(chosen?.second === p, 6.dp, if (now in p.start until p.stop) C.hover else C.cell) { if (chosen?.second === p && now in p.start until p.stop) app.watch(ch, full = true) else chosen = ch to p }.padding(horizontal = 8.dp), Alignment.CenterStart) { T(p.title, size = 12.5.sp, lines = 2) }
+                                            .pressable(chosen?.second === p, 6.dp, if (now in p.start until p.stop) C.hover else C.cell) { if (chosen?.second === p && now in p.start until p.stop) app.watch(ch, full = true) else chosen = ch to p }.padding(horizontal = 8.dp), Alignment.CenterStart) { Row(verticalAlignment = Alignment.CenterVertically) { if (app.recording(ch, p.start, p.stop) != null) Icon(Icons.Filled.FiberManualRecord, "Will record", Modifier.padding(end = 4.dp).size(12.dp), C.record); T(p.title, size = 12.5.sp, lines = 2, color = if (p.stop <= now && ch.archiveDays == null) C.muted else C.text) } }
                                     }
                                 }
                             }
@@ -237,7 +327,7 @@ private fun GuidePage(app: App, c: Catalogue) {
                             T(p.title, size = 16.sp, weight = FontWeight.SemiBold); T("${ch.name} · ${clock(p.start)} – ${clock(p.stop)}", size = 12.5.sp, color = C.accent)
                             p.about?.let { T(it, Modifier.padding(top = 4.dp), 12.5.sp, C.muted, lines = 3) }
                         }
-                        Spacer(Modifier.width(12.dp)); Btn("Watch channel", icon = Icons.Filled.PlayArrow) { app.watch(ch, full = true) }
+                        Spacer(Modifier.width(12.dp)); Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { ProgrammeButtons(app, ch, p) }
                     }
                 }
             }
@@ -429,9 +519,13 @@ private fun SettingsPage(app: App) = Column(Modifier.fillMaxSize().verticalScrol
     switch("Use HLS for live TV", "Try this if Xtream channels stop or won't start. The playlist loads again.", app.config.hls) { on -> app.set { it.copy(hls = on) }; app.refresh() }
     switch("Use the graphics card", "Turn off if the picture is broken or green. Takes effect when the app is next opened.", app.config.hardware) { on -> app.set { it.copy(hardware = on) } }
     heading("Keys while watching")
-    T("Space: pause · F or F11: full screen · M: mute · Up and Down: volume · Left and Right: 10 seconds back or forward · Page Up and Page Down: change channel · Esc: back", color = C.muted, lines = 4)
+    T("Space: pause · F or F11: full screen · M: mute · Up and Down: volume · Left and Right: 10 seconds back or forward · Page Up and Page Down: change channel · R: record · Esc: back", color = C.muted, lines = 4)
+    heading("SportsHub")
+    var key by remember { mutableStateOf(Vault.open(app.config.sportsDbKey)) }
+    Row(verticalAlignment = Alignment.CenterVertically) { Field("Your own TheSportsDB key (optional)", key, Modifier.weight(1f), secret = true) { key = it }; Spacer(Modifier.width(10.dp)); Btn("Save", enabled = key.trim() != Vault.open(app.config.sportsDbKey)) { app.set { it.copy(sportsDbKey = Vault.lock(key.trim())) }; app.say("Saved") } }
+    T("SportsHub works without one. With one, the smaller sports load faster and more fully.", Modifier.padding(top = 4.dp), 12.5.sp, C.muted, lines = 2)
     heading("About")
-    T("Ghost Cable TV for Windows $VERSION (first test version)"); Spacer(Modifier.height(4.dp))
-    T("A player only: it comes with no channels. Based on IMD TV by Jonathan Whittall (github.com/majorleeevil/imd-tv). Free software under the GNU GPL 3; its code is at github.com/StupidButtDragon/Ghost-Player. Plays video with VLC's engine by VideoLAN.", color = C.muted, lines = 5)
+    T("Ghost Cable TV for Windows $VERSION (test version)"); Spacer(Modifier.height(4.dp))
+    T("A player only: it comes with no channels. Based on IMD TV by Jonathan Whittall (github.com/majorleeevil/imd-tv). Free software under the GNU GPL 3; its code is at github.com/StupidButtDragon/Ghost-Player. Plays video with VLC's engine by VideoLAN. Scores by ESPN and TheSportsDB.", color = C.muted, lines = 5)
     Spacer(Modifier.height(10.dp)); Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Btn("Source code", main = false) { browse("https://github.com/StupidButtDragon/Ghost-Player") }; Btn("Open the log folder", main = false) { runCatching { java.awt.Desktop.getDesktop().open(dataDir) } } }
 }

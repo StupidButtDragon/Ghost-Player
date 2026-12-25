@@ -11,6 +11,7 @@ import okhttp3.ResponseBody.Companion.asResponseBody
 import okio.buffer
 import okio.sink
 import okio.source
+import org.imdtv.iptvtv.data.model.Channel
 import org.imdtv.iptvtv.data.model.StreamFormat
 import org.imdtv.iptvtv.data.net.LenientTls
 import org.imdtv.iptvtv.data.security.Login
@@ -18,6 +19,10 @@ import org.imdtv.iptvtv.data.security.withLogin
 import org.imdtv.iptvtv.data.source.M3uSource
 import org.imdtv.iptvtv.data.source.PlaylistSource
 import org.imdtv.iptvtv.data.source.XtreamSource
+import org.imdtv.iptvtv.data.source.catchUpUrls
+import org.imdtv.iptvtv.data.source.m3uCatchUpUrl
+import org.imdtv.iptvtv.data.source.splitStreamHeaders
+import org.imdtv.iptvtv.data.source.withStreamHeaders
 import org.imdtv.iptvtv.data.source.xtreamJson
 import java.io.File
 import java.io.IOException
@@ -38,7 +43,7 @@ private val fromDisk = Interceptor { chain ->
 
 val http: OkHttpClient by lazy { OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build() }
 /** Playlists and guides: takes a provider's self-signed certificate, as the Android app does. */
-private val providerHttp by lazy { http.newBuilder().sslSocketFactory(LenientTls.socketFactory, LenientTls.trustManager).hostnameVerifier(LenientTls.hostnames).addInterceptor(fromDisk).build() }
+internal val providerHttp by lazy { http.newBuilder().sslSocketFactory(LenientTls.socketFactory, LenientTls.trustManager).hostnameVerifier(LenientTls.hostnames).addInterceptor(fromDisk).build() }
 
 /** One playlist: its lists, guide and files on disk. */
 class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
@@ -91,6 +96,23 @@ class Library(val playlist: Playlist, hls: Boolean, private val dir: File) {
     suspend fun series(id: String) = withContext(Dispatchers.IO) { source.seriesDetail(id) }
     /** [url] ready to play: the login filled in, and the headers the playlist asks for. */
     fun stream(url: String) = org.imdtv.iptvtv.data.source.streamRequest(url, null, login)
+    /** The clock catch-up times are asked for in; asked once, as each question costs a second. */
+    @Volatile private var zone: java.util.TimeZone? = null
+    /** Links to [start]–[stop] of [c]'s past, best first; login still as placeholders for Xtream. Empty = the channel has no catch-up. */
+    suspend fun past(c: Channel, start: Long, stop: Long): List<String> = withContext(Dispatchers.IO) {
+        if (c.archiveDays == null) return@withContext emptyList()
+        if (playlist.type == PlaylistType.M3U) {
+            val (url, headers) = splitStreamHeaders(c.streamUrl)
+            m3uCatchUpUrl(url, c.catchupSource, start, stop, System.currentTimeMillis())?.let { return@withContext listOf(withStreamHeaders(it, headers)) }
+            // Type "xc": an Xtream server's link with the login in it.
+            val seg = url.substringBefore('?').split('/'); if (seg.size < 4) return@withContext emptyList()
+            return@withContext catchUpUrls(if ("/live/" in url) url else (seg.dropLast(3) + "live" + seg.takeLast(3)).joinToString("/"), start, stop, java.util.TimeZone.getDefault())
+                .map { withStreamHeaders(withLogin(it, Login(seg[seg.size - 3], seg[seg.size - 2])), headers) }
+        }
+        val z = zone ?: ((source as? XtreamSource)?.serverTimeZone() ?: java.util.TimeZone.getDefault()).also { zone = it }
+        catchUpUrls(c.streamUrl, start, stop, z)
+    }
+    suspend fun maxStreams(): Int? = (source as? XtreamSource)?.let { s -> withContext(Dispatchers.IO) { runCatching { s.maxConnections() }.getOrNull() } }
     fun forget() { dir.listFiles()?.filter { it.name.startsWith(playlist.id + ".") }?.forEach { it.delete() } }
 }
 

@@ -52,7 +52,7 @@ jobs:
             data/log.txt
       - name: Draft release
         run: |
-          printf 'The first test version of Ghost Cable TV for Windows 10 and 11 (64-bit).\n\nWindows may say "Windows protected your PC", as the app is not signed with a paid certificate: choose More info, then Run anyway.\n' > notes.md
+          printf 'A test version of Ghost Cable TV for Windows 10 and 11 (64-bit).\n\nNew: SportsHub, catch-up (watch or save programmes that are over), and recording while the app is open.\n\nWindows may say "Windows protected your PC", as the app is not signed with a paid certificate: choose More info, then Run anyway.\n' > notes.md
           gh release view "windows-v$VERSION" --json isDraft --jq .isDraft > draft.txt 2>/dev/null || true
           if grep -q false draft.txt; then echo "::notice::windows-v$VERSION is published. Raise appVersion to release again."; exit 0; fi
           if grep -q true draft.txt; then gh release upload "windows-v$VERSION" out/*.exe --clobber

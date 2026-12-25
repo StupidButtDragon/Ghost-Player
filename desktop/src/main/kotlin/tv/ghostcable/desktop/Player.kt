@@ -51,6 +51,9 @@ class Player(volume: Int, hardware: Boolean) {
     private var player: uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer? = null
     private var onEnd: () -> Unit = {}
     private var request: StreamRequest? = null
+    /** Other links to the same thing, tried when the first gives no picture. */
+    private var others = emptyList<StreamRequest>()
+    private var before = 0L
     private var live = false
     private var tries = 0
     /** Grows with each play and stop: late news about an earlier stream is dropped. */
@@ -88,12 +91,12 @@ class Player(volume: Int, hardware: Boolean) {
     }
 
     /** Plays [r] from [from] ms; a live stream that stops is opened again. [ended] is called when a film or episode is over. */
-    fun play(r: StreamRequest, live: Boolean, from: Long = 0, ended: () -> Unit = {}) {
+    fun play(r: StreamRequest, live: Boolean, from: Long = 0, others: List<StreamRequest> = emptyList(), ended: () -> Unit = {}) {
         val t = ++turn
         state = PlayState.LOADING; position = from; length = 0; audio = emptyList(); subtitles = emptyList(); picture = ""
         onEnd = ended
         clear()
-        work.execute { if (t == turn) { request = r; this.live = live; tries = 0; opened = t; open(r, from) } }
+        work.execute { if (t == turn) { request = r; this.others = others; before = frames; this.live = live; tries = 0; opened = t; open(r, from) } }
     }
 
     private fun open(r: StreamRequest, from: Long) {
@@ -145,6 +148,7 @@ class Player(volume: Int, hardware: Boolean) {
 
     /** A stream stopped: live ones are opened again, 5 times over about half a minute, as providers drop them now and then. */
     private fun over(failed: Boolean) {
+        others.firstOrNull()?.takeIf { frames == before }?.let { n -> others = others.drop(1); request = n; open(n, 0); return }
         val r = request ?: return; val t = turn
         if (!live && !failed) { ui(t) { state = PlayState.ENDED; onEnd() }; return }
         if (tries >= if (live) 5 else 1) { log("Stream gave up: ${safeUrl(r.url)}"); ui(t) { state = PlayState.FAILED }; return }

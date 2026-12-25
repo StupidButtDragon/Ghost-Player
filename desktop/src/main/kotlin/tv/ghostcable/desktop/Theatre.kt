@@ -73,21 +73,25 @@ fun Theatre(app: App) {
                         val now = LocalNow.current; val g = app.guide?.at(c, now); val next = app.guide?.next(c, now)
                         if (g != null) { T(g.title, size = 20.sp, weight = FontWeight.SemiBold); T("${clock(g.start)} – ${clock(g.stop)}" + (next?.let { "   ·   Next: ${it.title}" } ?: ""), Modifier.padding(top = 2.dp), 13.sp, C.muted) }
                     }
-                    if (on.channel == null && p.length > 0) {
+                    if (on.channel == null && app.length > 0) {
                         var drag by remember { mutableStateOf<Float?>(null) }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            T(span(drag?.let { (it * p.length).toLong() } ?: p.position), size = 13.sp)
-                            Slider(drag ?: (p.position.toFloat() / p.length).coerceIn(0f, 1f), { drag = it }, Modifier.weight(1f).padding(horizontal = 12.dp), onValueChangeFinished = { drag?.let { p.seek((it * p.length).toLong()) }; drag = null })
-                            T(span(p.length), size = 13.sp)
+                            T(span(drag?.let { (it * app.length).toLong() } ?: app.position), size = 13.sp)
+                            Slider(drag ?: (app.position.toFloat() / app.length).coerceIn(0f, 1f), { drag = it }, Modifier.weight(1f).padding(horizontal = 12.dp), onValueChangeFinished = { drag?.let { app.seek((it * app.length).toLong()) }; drag = null })
+                            T(span(app.length), size = 13.sp)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (on.channel != null) IconBtn(Icons.Filled.SkipPrevious, "Previous channel") { app.zap(-1) } else IconBtn(Icons.Filled.Replay10, "10 seconds back") { p.seek(p.position - 10_000) }
+                        if (on.channel != null) IconBtn(Icons.Filled.SkipPrevious, "Previous channel") { app.zap(-1) } else IconBtn(if (on.past != null) Icons.Filled.FastRewind else Icons.Filled.Replay10, if (on.past != null) "A minute back" else "10 seconds back") { app.seek(app.position - app.jump) }
                         IconBtn(if (p.state == PlayState.PLAYING) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Play or pause", size = 34.dp) { p.toggle() }
-                        if (on.channel != null) IconBtn(Icons.Filled.SkipNext, "Next channel") { app.zap(1) } else IconBtn(Icons.Filled.Forward10, "10 seconds forward") { p.seek(p.position + 10_000) }
+                        if (on.channel != null) IconBtn(Icons.Filled.SkipNext, "Next channel") { app.zap(1) } else IconBtn(if (on.past != null) Icons.Filled.FastForward else Icons.Filled.Forward10, if (on.past != null) "A minute forward" else "10 seconds forward") { app.seek(app.position + app.jump) }
                         on.next?.let { n -> IconBtn(Icons.Filled.SkipNext, "Next episode") { app.keepPlace(); n() } }
                         Spacer(Modifier.width(12.dp)); IconBtn(if (p.muted || p.volume == 0) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp, "Mute") { p.mute() }
                         Slider(if (p.muted) 0f else p.volume / 100f, { app.volume((it * 100).toInt()) }, Modifier.width(130.dp)); Spacer(Modifier.weight(1f))
+                        on.channel?.let { c ->
+                            app.guide?.at(c, LocalNow.current)?.takeIf { c.archiveDays != null }?.let { g -> IconBtn(Icons.Filled.Replay, "Watch from the start") { app.watchPast(c, g) } }
+                            val rec = app.isRecording(c); IconBtn(if (rec) Icons.Filled.StopCircle else Icons.Filled.FiberManualRecord, if (rec) "Stop recording" else "Record", tint = if (rec) C.record else C.text) { app.recordNow(c) }
+                        }
                         on.channel?.let { c -> val f = app.isFavourite(c); IconBtn(if (f) Icons.Filled.Star else Icons.Filled.StarBorder, "Favourite", tint = if (f) C.accent else C.text) { app.favourite(c) } }
                         Box {
                             IconBtn(Icons.Filled.Subtitles, "Sound and subtitles") { menu = "tracks" }
@@ -118,7 +122,8 @@ fun playerKey(app: App, e: KeyEvent): Boolean {
         Key.Backspace -> app.leaveTheatre()
         Key.M -> p.mute()
         Key.DirectionUp -> app.volume(p.volume + 5); Key.DirectionDown -> app.volume(p.volume - 5)
-        Key.DirectionLeft -> if (!live) p.seek(p.position - 10_000); Key.DirectionRight -> if (!live) p.seek(p.position + 10_000)
+        Key.DirectionLeft -> if (!live) app.seek(app.position - app.jump); Key.DirectionRight -> if (!live) app.seek(app.position + app.jump)
+        Key.R -> app.playing?.channel?.let(app::recordNow)
         Key.PageUp -> if (live) app.zap(-1); Key.PageDown -> if (live) app.zap(1)
         else -> return false
     }

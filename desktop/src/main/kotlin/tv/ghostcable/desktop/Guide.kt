@@ -33,15 +33,16 @@ private val names = NameNormaliser(BuiltinRule.entries.mapIndexed { i, r -> Name
 
 /**
  * Reads XMLTV guides for [channels]: a channel is found by its guide id, else by its name when the guide has one channel of that name.
- * Earlier [guides] come first. Only what's on from 3 hours ago to 2 days ahead is kept.
+ * Earlier [guides] come first. Only what's on from 3 hours ago to 2 days ahead is kept, and the days a channel's catch-up goes back, at most a week.
  */
 fun readGuides(guides: List<() -> InputStream>, channels: List<Channel>, now: Long = System.currentTimeMillis()): Guide {
-    val from = now - 3 * HOUR; val to = now + 48 * HOUR
+    val to = now + 48 * HOUR
+    fun back(l: List<Channel>) = now - maxOf(3L, (l.maxOf { it.archiveDays ?: 0 }).coerceAtMost(7) * 24L) * HOUR
     val byId = channels.filter { !it.tvgId.isNullOrBlank() }.groupBy { it.tvgId!!.trim().lowercase() }
     val byName = channels.groupBy { names.normalise(it.name) }
     val found = HashMap<String, List<Programme>>()
     for (open in guides) {
-        val wanted = HashSet(byId.keys)
+        val wanted = HashMap<String, Long>().apply { byId.forEach { (id, l) -> put(id, back(l)) } } // from when
         val named = HashMap<String, MutableSet<String>>() // a name -> the guide's ids for it
         val lists = HashMap<String, ArrayList<Programme>>()
         val texts = HashMap<String, String>() // repeats share one copy
@@ -49,10 +50,10 @@ fun readGuides(guides: List<() -> InputStream>, channels: List<Channel>, now: Lo
             maybeUnzip(open()).use { input ->
                 XmltvParser().parse(input, onChannel = { c ->
                     val id = c.id.lowercase()
-                    for (n in c.displayNames) names.normalise(n).let { if (it in byName) { named.getOrPut(it) { HashSet() } += id; wanted += id } }
+                    for (n in c.displayNames) names.normalise(n).let { if (it in byName) { named.getOrPut(it) { HashSet() } += id; wanted.merge(id, back(byName.getValue(it)), ::minOf) } }
                 }, onProgramme = { p ->
                     val id = p.channelId.lowercase()
-                    if (p.stop > from && p.start < to && p.stop > p.start && id in wanted) lists.getOrPut(id) { ArrayList() } +=
+                    if (p.start < to && p.stop > p.start && p.stop > (wanted[id] ?: Long.MAX_VALUE)) lists.getOrPut(id) { ArrayList() } +=
                         Programme(p.start, p.stop, texts.getOrPut(p.title) { p.title }, p.desc?.take(600)?.let { d -> texts.getOrPut(d) { d } })
                 })
             }

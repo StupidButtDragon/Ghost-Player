@@ -60,6 +60,9 @@ data class Playlist(val id: String, val name: String, val type: PlaylistType, va
     val favourites: Set<String> = emptySet(), val places: Map<String, Place> = emptyMap(),
     val volume: Int = 100, val hls: Boolean = false, val askQuality: Boolean = true, val hardware: Boolean = true,
     val lastChannel: Map<String, String> = emptyMap(),
+    val recordings: List<Recording> = emptyList(), /** Null = "Ghost Cable TV" in the user's Videos. */ val recordTo: String? = null,
+    /** SportsHub, in the Android app's own keys: the sport shown, followed competitions and favourite teams. [sportsDbKey] through [Vault]. */
+    val sport: String = "soccer", val leagues: Set<String> = emptySet(), val teams: Set<String> = emptySet(), val sportsDbKey: String = "",
 )
 
 /** Writes beside the file and swaps, so a crash half-way keeps the old one. */
@@ -82,7 +85,7 @@ class Catalogue(val liveCategories: List<Category>, val channels: List<Channel>,
 
 /** The catalogue on disk, so the app opens at once. Holds no Xtream login (its links have placeholders), but an M3U's links are what they are. */
 object CatalogueFile {
-    private const val VERSION = 1
+    private const val VERSION = 2
     private fun DataOutputStream.s(v: String?) { if (v == null) writeInt(-1) else v.toByteArray().let { writeInt(it.size); write(it) } }
     private fun DataInputStream.s(): String? { val n = readInt(); return if (n < 0) null else String(ByteArray(n).also { readFully(it) }) }
     private fun DataInputStream.n() = s().orEmpty()
@@ -95,7 +98,7 @@ object CatalogueFile {
         DataOutputStream(GZIPOutputStream(f.outputStream(), 1 shl 16).buffered(1 shl 16)).use { o ->
             o.writeInt(VERSION); o.writeLong(c.loadedAt); o.list(c.epgUrls) { s(it) }
             o.cats(c.liveCategories); o.cats(c.movieCategories); o.cats(c.seriesCategories)
-            o.list(c.channels) { s(it.remoteId); s(it.categoryRemoteId); s(it.name); s(it.logo); s(it.number?.toString()); s(it.tvgId); s(it.streamUrl); s(it.drm?.type); s(it.drm?.key) }
+            o.list(c.channels) { s(it.remoteId); s(it.categoryRemoteId); s(it.name); s(it.logo); s(it.number?.toString()); s(it.tvgId); s(it.streamUrl); s(it.drm?.type); s(it.drm?.key); s(it.archiveDays?.toString()); s(it.catchupSource) }
             o.list(c.movies) { s(it.remoteId); s(it.categoryRemoteId); s(it.name); s(it.poster); s(it.year?.toString()); s(it.rating?.toString()); s(it.streamUrl); s(it.added?.toString()) }
             o.list(c.series) { s(it.remoteId); s(it.categoryRemoteId); s(it.name); s(it.poster); s(it.year?.toString()); s(it.rating?.toString()); s(it.added?.toString()) }
         }
@@ -106,7 +109,7 @@ object CatalogueFile {
             if (i.readInt() != VERSION) return null
             val at = i.readLong(); val epg = i.list { n() }
             val lc = i.cats(Kind.LIVE); val mc = i.cats(Kind.MOVIE); val sc = i.cats(Kind.SERIES)
-            val ch = i.list { Channel(n(), s(), n(), s(), s()?.toInt(), s(), n(), s().let { t -> val k = s(); t?.let { Drm(it, k) } }) }
+            val ch = i.list { Channel(n(), s(), n(), s(), s()?.toInt(), s(), n(), s().let { t -> val k = s(); t?.let { Drm(it, k) } }, s()?.toInt(), s()) }
             val mv = i.list { Movie(n(), s(), n(), s(), s()?.toInt(), s()?.toDouble(), s(), s()?.toLong()) }
             val se = i.list { Series(n(), s(), n(), s(), s()?.toInt(), s()?.toDouble(), s()?.toLong()) }
             Catalogue(lc, ch, mc, mv, sc, se, epg, at)

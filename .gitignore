@@ -14,3 +14,4 @@ private/
 
 # Claude Code personal settings
 .claude/settings.local.json
+desktop/ci/past.log

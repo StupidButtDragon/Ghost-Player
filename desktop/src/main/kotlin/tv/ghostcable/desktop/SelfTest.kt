@@ -31,6 +31,21 @@ suspend fun selfTest(app: App, window: java.awt.Window, out: File) {
         app.theatre = true; shot("4-theatre"); app.zap(1); val g = app.player.frames; note({ "the next channel plays" }) { wait(20) { app.player.state == PlayState.PLAYING && app.player.frames > g + 30 } }
         app.fullscreen = true; shot("5-fullscreen"); app.fullscreen = false; delay(500); app.leaveTheatre(); app.stop()
         app.page = Page.GUIDE; shot("6-guide")
+        val now = System.currentTimeMillis(); val back = c.channels.first { it.archiveDays != null && app.guide!!.day(it).any { p -> p.stop < now - 3 * 3_600_000L } }
+        val old = app.guide!!.day(back).last { it.stop < now - 3 * 3_600_000L }
+        app.watchPast(back, old); note({ "catch-up plays ${old.title}, ${span(app.length)} long" }) { wait(30) { app.player.state == PlayState.PLAYING && app.player.frames > 60 && app.length == old.stop - old.start } }; shot("6b-catch-up")
+        app.seek(10 * 60_000); note({ "catch-up jumps, now at ${span(app.position)}" }) { wait(30) { app.player.state == PlayState.PLAYING && app.position in 600_000..660_000 } }; app.stop()
+        app.set { it.copy(recordTo = File(dataDir, "recordings").path) }
+        app.record(back, old.title, old.start, old.stop); note({ "a past programme is saved: ${app.config.recordings.map { it.state }} ${app.config.recordings.map { it.note }}" }) { wait(40) { app.config.recordings.firstOrNull()?.state == RecState.DONE } }
+        val live = c.channels.first { it.name == "Goal Zone HD" }; app.recordNow(live); note({ "a channel records" }) { wait(20) { (app.recorder.running.firstOrNull()?.let { app.recorder.sizes[it.id] } ?: 0) > 300_000 } }
+        note({ "closing asks first while it records" }) { !app.mayClose() }; shot("6c-close"); app.closing = false; app.page = Page.RECORDINGS; shot("6d-recordings")
+        app.recordNow(live); note({ "the recording stops and is kept" }) { wait(10) { app.config.recordings.last().let { it.state == RecState.DONE && it.size > 300_000 } } }
+        app.play(app.config.recordings.last()); val h = app.player.frames; note({ "the recording plays" }) { wait(20) { app.player.state == PlayState.PLAYING && app.player.frames > h + 30 } }; shot("6e-recording"); app.stop()
+        app.page = Page.SPORTS; note({ "SportsHub has ${app.sports.games?.size} games" }) { wait(40) { (app.sports.games?.size ?: 0) >= 2 } }
+        app.sports.games?.firstOrNull { it.state == org.imdtv.iptvtv.data.sports.GameState.IN }?.let { app.sports.open(it) }
+        note({ "the game is on ${app.sports.onTv?.map { it.channel.name }}" }) { wait(15) { app.sports.onTv?.firstOrNull()?.channel?.name == "Goal Zone HD" } }; shot("6f-sports")
+        val picked = app.sports.sport; app.sports.choose(null); app.sports.tab = SportsHub.Tab.ON_NOW; note({ "the guide's sport is found" }) { app.sports.onNow(System.currentTimeMillis()).any { (_, on) -> on.any { it.name == "Goal Zone HD" } } }; shot("6g-sport-on-now")
+        app.sports.choose(picked); app.sports.tab = SportsHub.Tab.FOLLOW; shot("6h-follow"); app.sports.tab = SportsHub.Tab.GAMES
         app.page = Page.MOVIES; shot("7-movies"); app.open(c.movies.first()); note({ "a movie's page loads" }) { wait(15) { app.movieDetail != null } }; shot("8-movie")
         app.start(c.movies.first(), false); note({ "the quality question: ${app.ask?.choices?.map { it.label }}" }) { wait(10) { (app.ask?.choices?.size ?: 0) > 1 } }; shot("9-quality")
         app.ask!!.choices.first().start(); note({ "the movie plays, ${span(app.player.length)}" }) { wait(30) { app.player.state == PlayState.PLAYING && app.player.length > 60_000 } }

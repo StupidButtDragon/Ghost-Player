@@ -23,10 +23,12 @@ import org.imdtv.iptvtv.ui.vod.searchRun
 import org.imdtv.iptvtv.ui.vod.versionsOf
 import java.io.File
 
-enum class Page { LIVE, GUIDE, MOVIES, SERIES, SETTINGS }
+enum class Page { LIVE, GUIDE, SPORTS, MOVIES, SERIES, RECORDINGS, SETTINGS }
 
-/** What's on the player: a channel, a film or an episode. */
-data class Playing(val title: String, val channel: Channel? = null, val place: String? = null, val next: (() -> Unit)? = null)
+/** What's on the player: a channel, a film, an episode, a recording or a programme from a channel's [past]. */
+data class Playing(val title: String, val channel: Channel? = null, val place: String? = null, val next: (() -> Unit)? = null, val past: Past? = null)
+/** Catch-up: [programme] of [channel], asked for from [from] ms into it. */
+data class Past(val channel: Channel, val programme: Programme, val from: Long)
 
 /** One line of the quality pop-up. */
 data class Choice(val label: String, val start: () -> Unit)
@@ -54,6 +56,12 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     var editing by mutableStateOf<Playlist?>(null)
     var adding by mutableStateOf(false)
     var newVersion by mutableStateOf<NewVersion?>(null); private set
+    /** A short message at the bottom of the window; it goes by itself. */
+    var notice by mutableStateOf<String?>(null); private set
+    /** The window was closed while something records or is about to: asked first. */
+    var closing by mutableStateOf(false)
+    /** How many streams the playlist's login allows at once; null = unknown. */
+    private var limit: Int? = null
 
     var playing by mutableStateOf<Playing?>(null); private set
     /** The player fills the window (else it's the small one on Live TV). */
@@ -74,7 +82,12 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     private var guiding: Job? = null
     private var detailing: Job? = null
 
+    val recorder = Recorder(scope, providerHttp, { config.recordings }, { f -> set { it.copy(recordings = f(it.recordings)) } }, ::recordFolder, ::recordRequest)
+    val sports = SportsHub(this, scope, File(dir, "sports"))
+
     init {
+        recorder.recover()
+        scope.launch { while (true) { recorder.tick(); Awake.keep(recorder.running.isNotEmpty(), player.state == PlayState.PLAYING); delay(5_000) } }
         config.active?.let { id -> config.playlists.find { it.id == id } }?.let { open(it.opened()) }
         scope.launch { while (true) { delay(10_000); keepPlace() } }
         scope.launch { runCatching { newVersion = newerVersion() }.onFailure { log("Version check: $it") } }
@@ -113,7 +126,8 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
 
     private fun show(lib: Library, c: Catalogue, freshGuide: Boolean) {
         if (library?.playlist?.id != lib.playlist.id) { stop(); guide = null; liveCategory = ALL; movieCategory = ALL; seriesCategory = ALL; closeDetail() }
-        library = lib; catalogue = c
+        library = lib; catalogue = c; limit = null
+        scope.launch { val n = lib.maxStreams(); if (library === lib) limit = n }
         guiding?.cancel(); guiding = scope.launch {
             guideLoading = true
             try { guide = lib.guide(c, freshGuide) } catch (e: CancellationException) { throw e } catch (e: Exception) { log("Guide failed: $e") } finally { guideLoading = false }
@@ -123,6 +137,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     fun remove(id: String) {
         config.playlists.find { it.id == id }?.let { Library(it.opened(), false, playlistsDir).forget() }
         set { c -> c.copy(playlists = c.playlists.filter { it.id != id }, active = c.active.takeIf { it != id }, favourites = c.favourites.filterNot { it.startsWith("$id/") }.toSet(),
+            recordings = c.recordings.filterNot { it.playlist == id && it.state == RecState.PLANNED },
             places = c.places.filterKeys { !it.startsWith("$id/") }, lastChannel = c.lastChannel - id) }
         if (library?.playlist?.id == id) { loading?.cancel(); guiding?.cancel(); stop(); library = null; catalogue = null; guide = null; config.playlists.firstOrNull()?.let { choose(it.id) } }
     }
@@ -143,6 +158,76 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
         set { it.copy(lastChannel = it.lastChannel + (lib.playlist.id to c.remoteId)) }
         player.play(lib.stream(c.streamUrl), live = true)
     }
+    /** [p] from [c]'s past, or one still on from its start. */
+    fun watchPast(c: Channel, p: Programme, from: Long = 0) {
+        val lib = library ?: return
+        keepPlace(); val now = Playing("${p.title} · ${c.name}", past = Past(c, p, from)); playing = now; theatre = true; player.stop()
+        scope.launch {
+            // Servers cut the past to the minute.
+            val start = p.start + from / 60_000 * 60_000
+            val links = try { lib.past(c, start, p.stop) } catch (e: CancellationException) { throw e } catch (e: Exception) { log("Catch-up: $e"); emptyList() }
+            if (playing !== now) return@launch
+            if (links.isEmpty()) { stop(); say("${c.name} has no catch-up for this programme."); return@launch }
+            player.play(lib.stream(links.first()), live = false, others = links.drop(1).map(lib::stream))
+        }
+    }
+    /** The place and length to show: a past programme's own, as its stream doesn't know them. */
+    val position: Long get() = playing?.past?.let { it.from / 60_000 * 60_000 + player.position } ?: player.position
+    val length: Long get() = playing?.past?.let { it.programme.stop - it.programme.start } ?: player.length
+    fun seek(ms: Long) {
+        val past = playing?.past ?: return player.seek(ms)
+        val to = ms.coerceIn(0, (minOf(past.programme.stop, System.currentTimeMillis()) - past.programme.start - 60_000).coerceAtLeast(0))
+        // Asked for by the minute: ten seconds on or back would land on the same one.
+        val by = to - position; watchPast(past.channel, past.programme, if (by in 0..59_999) position + 60_000 else if (by in -59_999..0) (position - 60_000).coerceAtLeast(0) else to)
+    }
+    /** What the arrows and buttons jump: the least a past programme can. */
+    val jump: Long get() = if (playing?.past != null) 60_000 else 10_000
+
+    // Recordings
+
+    fun say(s: String) { notice = s; scope.launch { delay(6_000); if (notice == s) notice = null } }
+    fun recordFolder(): File = config.recordTo?.let(::File) ?: File(System.getProperty("user.home"), "Videos" + File.separator + "Ghost Cable TV")
+    private fun recordRequest(r: Recording, link: String): org.imdtv.iptvtv.data.source.StreamRequest {
+        val p = config.playlists.find { it.id == r.playlist }?.opened()
+        return org.imdtv.iptvtv.data.source.streamRequest(link, null, p?.takeIf { it.type == PlaylistType.XTREAM }?.let { org.imdtv.iptvtv.data.security.Login(it.user, it.password) })
+    }
+    /** The planned or running recording of [c] over [start]–[stop]. */
+    fun recording(c: Channel, start: Long, stop: Long): Recording? = config.recordings.find { r ->
+        r.channelId == c.remoteId && r.playlist == library?.playlist?.id && (r.state == RecState.PLANNED || r.state == RecState.RUNNING) && !r.past && r.start < stop && r.stop > start + 5 * 60_000 }
+    /** Records [title] on [c]: a minute early and 3 late, as channels run over. One that's over comes from catch-up. */
+    fun record(c: Channel, title: String, start: Long, stop: Long, picture: String? = c.logo) {
+        val lib = library ?: return; val now = System.currentTimeMillis()
+        if (c.drm != null) return say("${c.name} is copy-protected and can't be recorded.")
+        val r = Recording(Recorder.newId(), lib.playlist.id, c.remoteId, c.name, picture, title, start, stop, emptyList())
+        if (stop <= now) { scope.launch {
+            val links = try { lib.past(c, start, stop) } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+            if (links.isEmpty()) return@launch say("${c.name} has no catch-up for this programme.")
+            set { it.copy(recordings = it.recordings + r.copy(links = links.map(Vault::lock), past = true)) }; recorder.tick(); say("Saving $title. It's under Recordings.")
+        }; return }
+        recording(c, start, stop)?.let { return say("Already set to record.") }
+        set { it.copy(recordings = it.recordings + r.copy(start = maxOf(start - 60_000, now), stop = stop + 3 * 60_000, links = listOf(Vault.lock(c.streamUrl)))) }; recorder.tick()
+        say(if (limit == 1) "$title will record. Your playlist allows one stream at a time, so don't watch another channel then." else if (start <= now) "Recording $title" else "$title will record. Keep the app open and the PC on.")
+    }
+    /** The record button on a channel: starts what's on now (2 hours without a guide), or stops it. */
+    fun recordNow(c: Channel) {
+        val now = System.currentTimeMillis()
+        config.recordings.find { it.channelId == c.remoteId && it.playlist == library?.playlist?.id && it.state == RecState.RUNNING && !it.past }?.let { recorder.stop(it.id); return say("Recording saved") }
+        val p = guide?.at(c, now); record(c, p?.title ?: c.name, now, p?.stop ?: (now + 2 * 3_600_000L))
+    }
+    fun isRecording(c: Channel) = config.recordings.any { it.channelId == c.remoteId && it.playlist == library?.playlist?.id && it.state == RecState.RUNNING && !it.past }
+    fun play(r: Recording) {
+        val f = r.file?.let(::File)?.takeIf { it.exists() } ?: return say("The file isn't there any more.")
+        val k = "rec/${r.id}"; val at = config.places[k]?.takeIf { !seen(it) }?.at ?: 0
+        keepPlace(); playing = Playing(r.title, place = k); theatre = true
+        player.play(org.imdtv.iptvtv.data.source.StreamRequest(f.toPath().toUri().toString(), emptyMap()), live = false, from = at) { keepPlace(ended = true) }
+    }
+    /** True: nothing would be lost, so close. Else the question is up. */
+    fun mayClose(): Boolean {
+        val soon = System.currentTimeMillis() + 12 * 3_600_000L
+        closing = config.recordings.any { it.state == RecState.RUNNING || it.state == RecState.PLANNED && it.start < soon }
+        return !closing
+    }
+
     /** The channel [by] places away in the list on screen. */
     fun zap(by: Int) {
         val now = playing?.channel ?: return
@@ -213,7 +298,7 @@ class App(private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + D
     fun leaveTheatre() { fullscreen = false; if (playing?.channel != null && page == Page.LIVE) theatre = false else stop() }
     fun volume(v: Int) { player.changeVolume(v); set { it.copy(volume = player.volume) } }
 
-    fun close() { keepPlace(); runCatching { file.write(config) }; player.close() }
+    fun close() { keepPlace(); recorder.close(); Awake.keep(false, false); runCatching { file.write(config) }; player.close() }
 }
 
 /** Rows such as "#### SPORTS ####" that playlists use as headings. */
