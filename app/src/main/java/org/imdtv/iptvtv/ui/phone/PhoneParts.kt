@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -199,7 +200,7 @@ internal fun SearchBox(value: String, hint: String, modifier: Modifier = Modifie
 @Composable
 internal fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
     val c = LocalTheme.current.colors
-    BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
+    BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClick = onDismiss).imePadding(), contentAlignment = Alignment.BottomCenter) {
         val shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
         Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(max = maxHeight * .82f).clip(shape).background(Color(0xFF101A1D)).border(1.dp, c.accent.copy(alpha = .5f), shape)
             .clickable(remember { MutableInteractionSource() }, null) { }.windowInsetsPadding(WindowInsets.navigationBars).padding(top = 10.dp, bottom = 12.dp)) {

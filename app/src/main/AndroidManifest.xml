@@ -40,6 +40,9 @@
         <!-- Voice search: can this device turn speech into text? -->
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- Trailers: is there YouTube, or a browser? -->
+        <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="vnd.youtube" /></intent>
+        <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent>
     </queries>
 
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />

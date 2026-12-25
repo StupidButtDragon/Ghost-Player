@@ -127,11 +127,11 @@ enum class TopMenuStyle(@StringRes val labelRes: Int) { ICON_NAME(R.string.set_a
 /** Home's rows, in their order on the page: key and title. */
 val HOME_ROWS = listOf("movies" to R.string.home_row_movies, "series" to R.string.home_row_series, "favourites" to R.string.home_row_favourites,
     "soon" to R.string.home_row_soon, "tonight" to R.string.home_row_tonight,
-    "newep" to R.string.newep_row, "watchlist" to R.string.watchlist_title, "sport" to R.string.home_row_sport, "recent" to R.string.home_row_recent, "multiview" to R.string.home_row_multiview)
+    "newep" to R.string.newep_row, "watchlist" to R.string.watchlist_title, "lists" to R.string.lists_title, "downloads" to R.string.dl_title, "sport" to R.string.home_row_sport, "recent" to R.string.home_row_recent, "multiview" to R.string.home_row_multiview)
 
 /** Home's content rows top to bottom: the saved order ([AppSettings.homeOrder]), unknown keys dropped and any missing row added at the end. */
 fun homeRowOrder(saved: List<String>): List<String> {
-    val all = listOf("sport", "favourites", "soon", "tonight", "recent", "newep", "movies", "series", "watchlist") // the default: sport first, then favourites and recently watched
+    val all = listOf("sport", "favourites", "soon", "tonight", "recent", "newep", "movies", "series", "watchlist", "lists", "downloads") // the default: sport first, then favourites and recently watched
     return saved.filter { it in all }.distinct() + all.filter { it !in saved }
 }
 
@@ -484,6 +484,8 @@ data class AppSettings(
     val stillWatching: Int = 3,
     /** A line, or a notification, when a series in Watchlist or Favourites gets an episode. */
     val newEpisodeAlerts: Boolean = true,
+    /** Downloads wait for Wi-Fi (or a cable): never on mobile data. */
+    val downloadWifiOnly: Boolean = true,
     /** A live channel that won't play is swapped for another copy of it, merged or not. */
     val backupChannel: Boolean = true,
 ) {

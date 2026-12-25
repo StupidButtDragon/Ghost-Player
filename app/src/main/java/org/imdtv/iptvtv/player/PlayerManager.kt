@@ -555,7 +555,7 @@ class PlayerManager(private val context: Context) {
     private fun play(url: String, userAgent: String?, login: Login?, vod: Boolean, drm: Drm?, guarded: Boolean, startMs: Long = 0) {
         if (url == this.url && player.playbackState != Player.STATE_IDLE && !shiftChanged) { player.playWhenReady = true; return }
         shiftChanged = false
-        if (guarded && guard?.invoke { play(url, userAgent, login, vod, drm, guarded = false, startMs) } == true) return
+        if (guarded && !org.imdtv.iptvtv.recording.isRecordingLocation(url) && guard?.invoke { play(url, userAgent, login, vod, drm, guarded = false, startMs) } == true) return
         startAt = startMs
         swapped = false; pinned = url in learned
         serverRecording = null

@@ -20,6 +20,7 @@ import org.imdtv.iptvtv.data.db.ProfileEntity
 import org.imdtv.iptvtv.data.parental.Pin
 import org.imdtv.iptvtv.data.profile.MAX_PROFILES
 import org.imdtv.iptvtv.data.profile.deleteAllowed
+import org.imdtv.iptvtv.data.profile.kidsAllowed
 import org.imdtv.iptvtv.data.profile.pinAllowed
 import org.imdtv.iptvtv.data.settings.AppSettings
 import org.imdtv.iptvtv.ui.ContextMenu
@@ -33,6 +34,7 @@ private enum class Ask { MENU, NAME, DELETE, NEW_PIN, SAME_PIN }
 @Composable
 fun ProfileRows(first: FocusRequester, onUse: (ProfileEntity) -> Unit) {
     val c = (LocalContext.current.applicationContext as IptvApp).container
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val main = stringResource(R.string.prof_main)
     LaunchedEffect(Unit) { c.profiles.ensureMain(main) }
@@ -50,7 +52,7 @@ fun ProfileRows(first: FocusRequester, onUse: (ProfileEntity) -> Unit) {
     if (list.size > 1) SwitchRow(stringResource(R.string.prof_ask), stringResource(R.string.prof_ask_expl), s.askProfile) { on -> scope.launch { c.settings.update { it.copy(askProfile = on) } } }
     SettingsHeading(R.string.prof_title)
     list.forEach { p ->
-        SettingRow((if (p.pin != null) "🔒 " else "") + p.name, stringResource(if (p.active) R.string.prof_row_active else R.string.prof_row), if (p.active) stringResource(R.string.prof_in_use) else null) { ask = p.id to Ask.MENU }
+        SettingRow((if (p.pin != null) "🔒 " else "") + p.name, stringResource(if (p.kids) R.string.prof_kids_row else if (p.active) R.string.prof_row_active else R.string.prof_row), if (p.active) stringResource(R.string.prof_in_use) else null) { ask = p.id to Ask.MENU }
     }
 
     if (adding) TextPrompt(stringResource(R.string.prof_add), "", stringResource(R.string.prof_name), onSave = { name ->
@@ -73,6 +75,8 @@ fun ProfileRows(first: FocusRequester, onUse: (ProfileEntity) -> Unit) {
             add(stringResource(R.string.prof_rename) to { guarded { ask = pid to Ask.NAME } })
             add(stringResource(R.string.prof_colour) to { guarded { scope.launch { c.profiles.setColour(pid, (p.colour + 1) % PROFILE_COLOURS.size) }; ask = null } })
             if (pinAllowed(list, p)) add(stringResource(if (p.pin == null) R.string.prof_pin_set else R.string.prof_pin_change) to { guarded { ask = pid to Ask.NEW_PIN } })
+            if (kidsAllowed(list, p)) add(stringResource(if (p.kids) R.string.prof_kids_off else R.string.prof_kids_on) to { guarded { ask = null; scope.launch {
+                if (!c.profiles.setKids(pid, !p.kids)) android.widget.Toast.makeText(context, R.string.prof_kids_need, android.widget.Toast.LENGTH_LONG).show() } } })
             if (p.pin != null) add(stringResource(R.string.prof_pin_remove) to { guarded { scope.launch { c.profiles.setPin(pid, null) }; ask = null } })
             if (deleteAllowed(list, p)) add(stringResource(R.string.prof_delete) to { next(Ask.DELETE) })
         }) { ask = null }

@@ -1,5 +1,7 @@
 package org.imdtv.iptvtv
 
+import kotlinx.coroutines.flow.retryWhen
+import org.imdtv.iptvtv.data.db.login
 import android.content.Context
 import kotlinx.coroutines.launch
 import androidx.datastore.core.DataStore
@@ -59,7 +61,7 @@ class AppContainer(context: Context) {
             prefs = appContext.getSharedPreferences("auto_library", Context.MODE_PRIVATE))
     }
     val prefs: DataStore<Preferences> by lazy {
-        PreferenceDataStoreFactory.create { appContext.preferencesDataStoreFile("settings") }
+        Patient(PreferenceDataStoreFactory.create { appContext.preferencesDataStoreFile("settings") })
     }
 
     /** A fresh source per call: M3U caches its parse per instance, i.e. per sync. */
@@ -125,7 +127,7 @@ class AppContainer(context: Context) {
     val settings: SettingsRepository by lazy { SettingsRepository(prefs) }
     // After [settings]: started any earlier, it could run before that field is set (a crash at app start).
     init { background.launch { settings.settings.collect { org.imdtv.iptvtv.data.epg.guideWorkHigh = it.updateSpeed == org.imdtv.iptvtv.data.settings.UpdateSpeed.HIGH } } }
-    val parental by lazy { org.imdtv.iptvtv.data.parental.ParentalGate(settings) }
+    val parental by lazy { org.imdtv.iptvtv.data.parental.ParentalGate(settings, kids = { profiles.kidsInUse() }) }
     val epgImporter: EpgImporter by lazy { EpgImporter(db, iptvHttp, XmltvParser(), wanted = { epgMatcher.wanted(it) }) }
     val epgMatcher: EpgMatcher by lazy { EpgMatcher(db, settings = { settings.settings.first() }, ownUrls = { providerRepository.playlistGuideUrls(it) }) }
     val epgShare: EpgShareSources by lazy {
@@ -171,7 +173,7 @@ class AppContainer(context: Context) {
         PlayerManager(appContext).also { p ->
             // Live pause files a killed app left behind.
             java.io.File(appContext.cacheDir, "timeshift").listFiles()?.let { old -> Thread { old.forEach { it.deleteRecursively() } }.start() }
-            p.guard = { retry -> recordings.blocksWatching { main.post(retry) } }
+            p.guard = { retry -> downloads.makeWay(); recordings.blocksWatching { main.post(retry) } }
             p.resolveLink = stalkerLinks::resolve
             p.newMpv = { if (org.imdtv.iptvtv.player.LibMpv.available) org.imdtv.iptvtv.player.MpvPlayer(appContext) else null }
             p.smbSettings = { smbSettings(kotlinx.coroutines.runBlocking { settings.settings.first() }) } // on the player's loader thread
@@ -230,6 +232,34 @@ class AppContainer(context: Context) {
         )
     }
 
+    /** Films and episodes saved to watch without the internet. */
+    val downloads: org.imdtv.iptvtv.data.downloads.Downloads by lazy {
+        org.imdtv.iptvtv.data.downloads.Downloads(db, iptvHttp, start = { org.imdtv.iptvtv.work.DownloadWorker.start(appContext, settings.settings.first().downloadWifiOnly) },
+            folder = { settings.settings.first().let { s ->
+                val usb = if (s.recordTo == org.imdtv.iptvtv.recording.RecStorage.USB) org.imdtv.iptvtv.recording.usbDirs(appContext).let { d -> d.firstOrNull { it.path == s.recordUsbPath } ?: d.firstOrNull() } else null
+                usb?.let { org.imdtv.iptvtv.recording.FileStore(org.imdtv.iptvtv.recording.RecStorage.USB, java.io.File(it.parentFile, "Downloads")) }
+                    ?: org.imdtv.iptvtv.recording.FileStore(org.imdtv.iptvtv.recording.RecStorage.INTERNAL, java.io.File(appContext.filesDir, "downloads"))
+            } },
+            link = { p, url ->
+                val real = when {
+                    url.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) -> (sourceFor(p) as? org.imdtv.iptvtv.data.source.StremioSource)?.stream(url)
+                    org.imdtv.iptvtv.data.source.isStalkerLink(url) -> stalkerLinks.resolve(url)
+                    else -> url
+                }
+                real?.let { org.imdtv.iptvtv.data.source.streamRequest(it, p.userAgent, p.login()) }
+            },
+            limit = { refreshLimit(it.id) ?: limits[it.id] },
+            inUse = { p, starting -> recordings.running.value.values.count { it.providerId == p.id } + if (starting || isWatching() || tilesPlaying > 0) maxOf(1, tilesPlaying) else 0 })
+    }
+    /** Downloads' Only on Wi-Fi; what is waiting or running goes by it from now. */
+    fun setDownloadWifiOnly(on: Boolean) { background.launch {
+        settings.update { it.copy(downloadWifiOnly = on) }
+        if (downloads.list.first().any { it.status == org.imdtv.iptvtv.data.downloads.DownloadStatus.WAITING || it.status == org.imdtv.iptvtv.data.downloads.DownloadStatus.RUNNING })
+            org.imdtv.iptvtv.work.DownloadWorker.start(appContext, on, again = true)
+    } }
+    /** Multi-Watch's streams, each on its own player. */
+    @Volatile var tilesPlaying = 0
+
     /** Series and keyword recordings (#219). */
     val recordRules: org.imdtv.iptvtv.recording.RecordRules by lazy {
         val guide = org.imdtv.iptvtv.data.repo.GuideRepository(db)
@@ -273,4 +303,9 @@ class AppContainer(context: Context) {
 
     fun smbSettings(s: org.imdtv.iptvtv.data.settings.AppSettings) =
         org.imdtv.iptvtv.recording.SmbSettings(s.smbServer.trim(), s.smbShare.trim(), s.smbFolder.trim(), s.smbUser.trim(), s.smbPassword)
+}
+
+/** At the very start the file can be there one moment and not the next, while it is made: read again rather than close the app. */
+private class Patient(private val store: DataStore<Preferences>) : DataStore<Preferences> by store {
+    override val data = store.data.retryWhen { e, n -> (e is java.io.IOException && n < 5).also { if (it) kotlinx.coroutines.delay(50 * (n + 1)) } }
 }

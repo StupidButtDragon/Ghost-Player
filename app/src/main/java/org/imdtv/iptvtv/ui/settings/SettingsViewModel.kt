@@ -77,6 +77,7 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** The guide addresses that came with [p] (its own, or typed when it was added): EPG sources' "From your provider". */
     fun ownGuideUrls(p: org.imdtv.iptvtv.data.db.ProviderEntity): Set<String> = p.epgOverrideUrls.toSet() + runCatching { c.providerRepository.ownEpgUrls(p) }.getOrDefault(emptyList())
     val sync get() = c.sync
+    fun setDownloadWifiOnly(on: Boolean) = c.setDownloadWifiOnly(on)
     private val categoryRepo = CategoryRepository(c.db)
 
     val settings: StateFlow<AppSettings> = c.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())

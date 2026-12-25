@@ -25,10 +25,13 @@ fun ParentalRows(vm: SettingsViewModel, first: FocusRequester) {
     /** 0 = new PIN, 1 = confirm it, 2 = backup word; null = no prompt. */
     var step by remember { mutableStateOf<Int?>(null) }
     var pin by remember { mutableStateOf("") }
+    val profiles = (androidx.compose.ui.platform.LocalContext.current.applicationContext as org.imdtv.iptvtv.IptvApp).container.profiles
+    val kids = remember { profiles.list }.collectAsState(emptyList()).value.any { it.kids }
+    val keeps = stringResource(R.string.prof_kids_parental)
     val badPin = stringResource(R.string.set_b_parental_bad_pin)
     val mismatch = stringResource(R.string.set_b_parental_mismatch)
     SwitchRow(stringResource(R.string.set_b_parental), stringResource(R.string.set_b_parental_switch_expl), s.parentalOn, Modifier.focusRequester(first)) { on ->
-        if (on) step = 0 else vm.update { it.copy(parentalOn = false, parentalPin = null, parentalWord = null) }
+        if (on) step = 0 else if (kids) vm.notice.value = keeps else vm.update { it.copy(parentalOn = false, parentalPin = null, parentalWord = null) }
     }
     if (s.parentalOn) {
         SettingsHeading(R.string.set_h_whats_locked)

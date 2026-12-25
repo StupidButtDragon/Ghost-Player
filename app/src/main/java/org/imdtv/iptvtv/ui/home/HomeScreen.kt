@@ -114,7 +114,7 @@ internal fun evening(now: Long, zone: java.time.ZoneId = java.time.ZoneId.system
 internal fun progressOf(p: GuideProgramme, now: Long): Float = if (p.stop <= p.start) 0f else ((now - p.start).toFloat() / (p.stop - p.start)).coerceIn(0f, 1f)
 
 /** A Home row: its settings key, title and cards (channels, games on a channel, or posters). [later]: the programmes haven't started. */
-private class HomeRow(val key: String, val title: Int, val channels: List<Pair<ChannelEntity, GuideProgramme?>> = emptyList(), val posters: List<VodItem> = emptyList(), val later: Boolean = false)
+private class HomeRow(val key: String, val title: Int, /** One of the user's lists: its own name. */ val name: String? = null, val sort: String = key, val channels: List<Pair<ChannelEntity, GuideProgramme?>> = emptyList(), val posters: List<VodItem> = emptyList(), val later: Boolean = false)
 
 /**
  * 1.3 Home (Celestial Glass, Liquid Glass, TV Friend): the guide's own preview top right with the highlighted channel's programme beside it,
@@ -129,6 +129,8 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val series by remember { vod.continueWatchingOf(Kind.SERIES) }.collectAsState(null)
     val fresh by vod.newEpisodes.collectAsState()
     val later by remember { vod.watchlistAll }.collectAsState(emptyList())
+    val named by vod.lists.collectAsState()
+    val saved by vod.downloadedAll.collectAsState()
     val progress by vod.progress.collectAsState()
     val favourites by live.favouriteChannels.collectAsState()
     val recents by live.recents.collectAsState()
@@ -147,19 +149,20 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val games by produceState(emptyList<org.imdtv.iptvtv.data.sports.Game>(), sportOn, settings.sportsTab) { if (sportOn && settings.sportsTab) value = sports.savedToday() }
     val sport = remember(sportOn, sportChannels, sportNow, games, now) { if (sportOn) sportOnNow(sportChannels, sportNow, games, now) else emptyList() }
 
-    val rows = remember(movies, series, fresh, later, favourites, recents, sport, progs, now, hidden, settings.homeOrder) { listOfNotNull(
+    val rows = remember(movies, series, fresh, later, named, saved, favourites, recents, sport, progs, now, hidden, settings.homeOrder) { listOfNotNull(
         movies?.takeIf { it.isNotEmpty() && "movies" !in hidden }?.let { HomeRow("movies", R.string.home_row_movies, posters = it) },
         series?.takeIf { it.isNotEmpty() && "series" !in hidden }?.let { HomeRow("series", R.string.home_row_series, posters = it) },
         fresh.takeIf { it.isNotEmpty() && "newep" !in hidden }?.let { HomeRow("newep", R.string.newep_row, posters = it) },
         later.takeIf { it.isNotEmpty() && "watchlist" !in hidden }?.let { HomeRow("watchlist", R.string.watchlist_title, posters = it.take(30)) },
-        favourites.takeIf { it.isNotEmpty() && "favourites" !in hidden }?.let { l -> HomeRow("favourites", R.string.home_row_favourites, l.map { it to onNow(progs, it, now) }) },
-        sport.takeIf { it.isNotEmpty() }?.let { l -> HomeRow("sport", R.string.home_row_sport, l) },
+        saved.takeIf { it.isNotEmpty() && "downloads" !in hidden }?.let { HomeRow("downloads", R.string.dl_title, posters = it.take(30)) },
+        favourites.takeIf { it.isNotEmpty() && "favourites" !in hidden }?.let { l -> HomeRow("favourites", R.string.home_row_favourites, channels = l.map { it to onNow(progs, it, now) }) },
+        sport.takeIf { it.isNotEmpty() }?.let { l -> HomeRow("sport", R.string.home_row_sport, channels = l) },
         // From the guide already loaded for these two rows' channels.
-        startingIn(progs, favourites + recents, now + 1, now + HOUR).takeIf { it.isNotEmpty() && "soon" !in hidden }?.let { l -> HomeRow("soon", R.string.home_row_soon, l.map { it.ch to it.p }, later = true) },
+        startingIn(progs, favourites + recents, now + 1, now + HOUR).takeIf { it.isNotEmpty() && "soon" !in hidden }?.let { l -> HomeRow("soon", R.string.home_row_soon, channels = l.map { it.ch to it.p }, later = true) },
         evening(now).let { (from, until) -> startingIn(progs, favourites + recents, maxOf(from, now + HOUR), until) }.takeIf { it.isNotEmpty() && "tonight" !in hidden }
-            ?.let { l -> HomeRow("tonight", R.string.home_row_tonight, l.map { it.ch to it.p }, later = true) },
-        recents.takeIf { it.isNotEmpty() && "recent" !in hidden }?.let { l -> HomeRow("recent", R.string.home_row_recent, l.map { it to onNow(progs, it, now) }) },
-    ).let { built -> val order = org.imdtv.iptvtv.data.settings.homeRowOrder(settings.homeOrder); built.sortedBy { order.indexOf(it.key) } } }
+            ?.let { l -> HomeRow("tonight", R.string.home_row_tonight, channels = l.map { it.ch to it.p }, later = true) },
+        recents.takeIf { it.isNotEmpty() && "recent" !in hidden }?.let { l -> HomeRow("recent", R.string.home_row_recent, channels = l.map { it to onNow(progs, it, now) }) },
+    ).let { it + if ("lists" in hidden) emptyList() else named.filter { l -> l.items.isNotEmpty() }.map { l -> HomeRow("list${l.id}", R.string.lists_title, l.name, "lists", posters = l.items.take(30)) } }.let { built -> val order = org.imdtv.iptvtv.data.settings.homeRowOrder(settings.homeOrder); built.sortedBy { order.indexOf(it.sort) } } }
     val multi = "multiview" !in hidden
     // OK on a programme still to come offers Record and Remind me, as in the guide.
     val menus = remember(live) { org.imdtv.iptvtv.ui.live.GuideState(live, 0, androidx.compose.foundation.lazy.LazyListState(), false, previews = false) }
@@ -215,7 +218,7 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
             }
             if (settled) rows.forEach { r ->
                 item(r.key) {
-                    RowTitle(stringResource(r.title), start)
+                    RowTitle(r.name ?: stringResource(r.title), start)
                     val size = maxOf(r.channels.size, r.posters.size)
                     val firstCard = (0 until size).firstOrNull { keyOf(r, it) == target } ?: 0
                     LazyRow(state = rememberLazyListState(firstCard), horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -353,6 +353,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         SwitchRow(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), s.autoplayNext) { on -> vm.update { it.copy(autoplayNext = on) } }
                         if (s.autoplayNext) StillWatchingRow(vm, s)
                         NewEpisodesRow(vm, s)
+                        DownloadsRow(vm, s)
                         ChoiceRow(stringResource(R.string.skip_title), stringResource(if (noKey) R.string.skip_expl_no_key else R.string.skip_expl), org.imdtv.iptvtv.data.addons.SkipMode.entries, s.skipIntro,
                             { stringResource(when (it) { org.imdtv.iptvtv.data.addons.SkipMode.OFF -> R.string.set_b_off; org.imdtv.iptvtv.data.addons.SkipMode.BUTTON -> R.string.skip_button; org.imdtv.iptvtv.data.addons.SkipMode.AUTO -> R.string.skip_auto }) },
                             default = AppSettings().skipIntro) { v -> vm.update { it.copy(skipIntro = v) } }
@@ -611,6 +612,10 @@ fun WatchingRows(vm: SettingsViewModel, first: FocusRequester) {
 
 /** Still Watching?: episodes in a row before it asks; 0 = off. */
 internal val STILL_CHOICES = listOf(0, 2, 3, 4, 5, 6)
+
+@Composable
+private fun DownloadsRow(vm: SettingsViewModel, s: AppSettings) =
+    SwitchRow(stringResource(R.string.dl_title) + ": " + stringResource(R.string.dl_wifi), stringResource(R.string.dl_wifi_expl), s.downloadWifiOnly) { on -> vm.setDownloadWifiOnly(on) }
 
 @Composable
 private fun NewEpisodesRow(vm: SettingsViewModel, s: AppSettings) =

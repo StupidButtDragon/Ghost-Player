@@ -158,4 +158,28 @@ class ProfilesTest {
         assertFalse("just chosen", profiles.asks(settings.settings.first().copy(askProfile = true)))
         assertTrue(profiles.asks(settings.settings.first().copy(askProfile = true)))
     }
+
+    @Test fun eachHasItsOwnLists() = runTest {
+        open(); val dao = db.titleListDao()
+        profiles.ensureMain("Main"); profiles.add("Sam", 1)
+        val weekend = dao.named("For the weekend"); assertEquals("one of each name", weekend, dao.named("for the WEEKEND"))
+        dao.add(listOf(org.imdtv.iptvtv.data.db.TitleListItemEntity(weekend, provider, Kind.MOVIE, movie("m1"), 1), org.imdtv.iptvtv.data.db.TitleListItemEntity(weekend, provider, Kind.MOVIE, movie("m2"), 2)))
+        assertEquals(listOf(movie("m2"), movie("m1")), dao.observeItems(provider).first().map { it.itemId })
+        profiles.switchTo(id("Sam")); assertEquals(0, dao.observe().first().size); assertEquals(0, dao.observeItems(provider).first().size)
+        profiles.switchTo(id("Main")); assertEquals("For the weekend", dao.observe().first().single().name); assertEquals(2, dao.observeItems(provider).first().size)
+        dao.deleteForItems(provider, Kind.MOVIE, listOf(movie("m1"))); assertEquals(1, dao.titles(0).size)
+        dao.delete(weekend); assertEquals(0, dao.titles(0).size)
+    }
+
+    @Test fun aChildStaysAChildUntilTheParentalPin() = runTest {
+        open(); profiles.ensureMain("Main"); profiles.add("Kim", 1); profiles.add("Sam", 2)
+        assertFalse("no PIN to lock it with", profiles.setKids(id("Kim"), true))
+        settings.update { it.copy(parentalOn = true, parentalPin = Pin.hash("1234")) }
+        assertTrue(profiles.setKids(id("Kim"), true)); assertFalse(profiles.kidsInUse())
+        profiles.switchTo(id("Kim")); assertTrue(profiles.kidsInUse())
+        val all = db.profileDao().all(); fun p(n: String) = all.first { it.name == n }
+        assertTrue(leavingNeedsPin(all, p("Main"))); assertFalse("its own page again", leavingNeedsPin(all, p("Kim")))
+        assertFalse("its own PIN is asked for instead", leavingNeedsPin(all, p("Main").copy(pin = "x")))
+        assertTrue(profiles.setKids(id("Sam"), true)); assertFalse("a grown-up is left", profiles.setKids(id("Main"), true)); assertFalse(profiles.delete(id("Main")))
+    }
 }

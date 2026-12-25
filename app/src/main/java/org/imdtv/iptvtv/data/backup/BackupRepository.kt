@@ -50,13 +50,14 @@ class BackupRepository(
     private suspend fun profiles(playlists: List<Long>): List<BProfile> {
         val all = db.profileDao().all().takeIf { it.size > 1 } ?: return emptyList()
         return all.map { p ->
-            if (p.active) return@map BProfile(p.name, p.colour, p.pin, inUse = true)
+            if (p.active) return@map BProfile(p.name, p.colour, p.pin, inUse = true, kids = p.kids)
             val favourites = db.profileDao().favourites(p.id).map { it.row }.groupBy { it.providerId }
             val progress = db.profileDao().progress(p.id).map { it.row }.groupBy { it.providerId }
             val watchlist = db.watchlistDao().of(p.id).groupBy { it.providerId }
+            val lists = db.titleListDao().titles(p.id)
             BProfile(p.name, p.colour, p.pin, own = p.own, items = playlists.mapIndexed { i, id ->
-                BOwnItems(i, Kind.entries.flatMap { k -> favourites(k, favourites[id].orEmpty().filter { it.kind == k }) }, exportProgress(progress[id].orEmpty()), watchlist(watchlist[id].orEmpty()))
-            }.filter { it.favourites.isNotEmpty() || it.progress.isNotEmpty() || it.watchlist.isNotEmpty() })
+                BOwnItems(i, Kind.entries.flatMap { k -> favourites(k, favourites[id].orEmpty().filter { it.kind == k }) }, exportProgress(progress[id].orEmpty()), watchlist(watchlist[id].orEmpty()), lists(lists, id))
+            }.filter { it.favourites.isNotEmpty() || it.progress.isNotEmpty() || it.watchlist.isNotEmpty() || it.lists.isNotEmpty() }, kids = p.kids)
         }
     }
 
@@ -70,15 +71,16 @@ class BackupRepository(
         if (list.none { it.inUse }) return
         // One profile here (or none yet) becomes the backup's one in use; several keep their names and PINs.
         val alone = dao.all().size <= 1
+        val locked = settings.settings.first().parentalPin != null // without the PIN there is nothing to keep a child in with
         if (alone) dao.clear()
         for (b in list) {
             val rows = dao.all()
             if (b.inUse) {
-                if (alone) dao.insert(org.imdtv.iptvtv.data.db.ProfileEntity(name = b.name, colour = b.colour, pin = b.pin, active = true))
+                if (alone) dao.insert(org.imdtv.iptvtv.data.db.ProfileEntity(name = b.name, colour = b.colour, pin = b.pin, active = true, kids = b.kids && locked && list.any { !it.kids }))
                 continue
             }
             val id = rows.find { !it.active && it.name == b.name }?.id ?: if (rows.size >= org.imdtv.iptvtv.data.profile.MAX_PROFILES) continue
-                else dao.insert(org.imdtv.iptvtv.data.db.ProfileEntity(name = b.name, colour = b.colour, pin = b.pin, own = b.own ?: org.imdtv.iptvtv.data.profile.OwnSettings().json()))
+                else dao.insert(org.imdtv.iptvtv.data.db.ProfileEntity(name = b.name, colour = b.colour, pin = b.pin, own = b.own ?: org.imdtv.iptvtv.data.profile.OwnSettings().json(), kids = b.kids && locked && rows.any { !it.kids }))
             b.items.forEach { items ->
                 val p = playlists[items.playlist] ?: return@forEach
                 val ids = Kind.entries.associateWith { k ->
@@ -89,6 +91,8 @@ class BackupRepository(
                 dao.parkFavourites(items.favourites.mapIndexedNotNull { n, f -> item(f.kind, f.remoteId)?.let { (k, i) ->
                     org.imdtv.iptvtv.data.db.ParkedFavourite(id, FavouriteEntity(p, k, i, now - n)) } })
                 db.watchlistDao().add(items.watchlist.mapIndexedNotNull { n, f -> item(f.kind, f.remoteId)?.let { (k, i) -> org.imdtv.iptvtv.data.db.WatchlistEntity(p, k, i, now - n, id) } })
+                items.lists.forEach { l -> val listId = db.titleListDao().named(l.name, id)
+                    db.titleListDao().add(l.items.mapIndexedNotNull { n, f -> item(f.kind, f.remoteId)?.let { (k, i) -> org.imdtv.iptvtv.data.db.TitleListItemEntity(listId, p, k, i, now - n) } }) }
                 dao.parkProgress(items.progress.mapNotNull { r -> item(r.kind, r.remoteId)?.takeIf { it.first != Kind.LIVE }?.let { (k, i) ->
                     org.imdtv.iptvtv.data.db.ParkedProgress(id, org.imdtv.iptvtv.data.db.ProgressEntity(p, k, i, r.positionMs, r.durationMs, r.updatedAt, r.completed, r.episode)) } })
             }
@@ -115,7 +119,7 @@ class BackupRepository(
             nameStrip = p.nameStrip, epgSources = sources,
             categories = db.categoryDao().allKinds(p.id).map { BCategory(it.kind.name, it.remoteId, it.hidden, it.sortOrder, it.pinned, it.sortBy.name, it.parentalLock, it.customName) },
             groups = db.customGroupDao().observe(p.id).first().map { BGroup(it.name, it.sortOrder, db.customGroupDao().memberRemoteIds(it.id), it.placement.name, it.sortBy.name) },
-            favourites = favourites, watchlist = watchlist(db.watchlistDao().of(0).filter { it.providerId == p.id }), categoryStrip = p.categoryStrip, channelOrder = channelOrder, contentOff = p.contentOff, enabled = p.enabled, channelNumbers = channelNumbers, lockedChannels = chans.filter { it.parentalLock }.map { it.remoteId },
+            favourites = favourites, watchlist = watchlist(db.watchlistDao().of(0).filter { it.providerId == p.id }), lists = lists(db.titleListDao().titles(0), p.id), categoryStrip = p.categoryStrip, channelOrder = channelOrder, contentOff = p.contentOff, enabled = p.enabled, channelNumbers = channelNumbers, lockedChannels = chans.filter { it.parentalLock }.map { it.remoteId },
             hiddenChannels = chans.filter { it.hidden }.map { it.remoteId },
             channelEdits = chans.filter { it.customName != null || it.epgOffsetMinutes != null || webLogo(it.customLogo) != null }
                 .map { BChannelEdit(it.remoteId, it.customName, it.epgOffsetMinutes, webLogo(it.customLogo)) },
@@ -129,6 +133,11 @@ class BackupRepository(
 
     private suspend fun watchlist(rows: List<org.imdtv.iptvtv.data.db.WatchlistEntity>): List<BFavourite> =
         rows.groupBy { it.kind }.flatMap { (k, l) -> favourites(k, l.map { FavouriteEntity(it.providerId, k, it.itemId, it.addedAt) }) }
+
+    /** The named lists' titles of one playlist, list by list. */
+    private suspend fun lists(rows: List<org.imdtv.iptvtv.data.db.ListedTitle>, providerId: Long): List<BTitleList> =
+        rows.filter { it.item.providerId == providerId }.groupBy { it.name }.map { (name, l) ->
+            BTitleList(name, watchlist(l.map { org.imdtv.iptvtv.data.db.WatchlistEntity(it.item.providerId, it.item.kind, it.item.itemId, it.item.addedAt) })) }
 
     /** [rows] are of one [kind], newest first. */
     private suspend fun favourites(kind: Kind, rows: List<FavouriteEntity>): List<BFavourite> {
@@ -328,6 +337,7 @@ class BackupRepository(
             if (mirror) {
                 db.favouriteDao().deleteForProvider(id)
                 if (b.watchlist != null) db.watchlistDao().clear(id)
+                if (b.lists != null) db.titleListDao().clear(id)
                 db.customGroupDao().deleteForProvider(id)
                 db.channelDao().clearSortOrders(id)
                 db.channelDao().clearUserEdits(id) // hidden, renamed, numbers, offsets, locks, hand merges: the master's replace them
@@ -435,6 +445,15 @@ class BackupRepository(
             if (kind != null && item != null) { db.watchlistDao().add(listOf(org.imdtv.iptvtv.data.db.WatchlistEntity(id, kind, item, now - n++))); applied++ } else skipped++
         }
 
+        b.lists?.forEach { l ->
+            val listId = db.titleListDao().named(l.name)
+            l.items.forEach { f ->
+                val kind = Kind.entries.find { it.name == f.kind }?.takeIf { it != Kind.LIVE }
+                val item = kind?.let { (if (it == Kind.MOVIE) movies() else series())[f.remoteId] }
+                if (kind != null && item != null) { db.titleListDao().add(listOf(org.imdtv.iptvtv.data.db.TitleListItemEntity(listId, id, kind, item, now - n++))); applied++ } else skipped++
+            }
+        }
+
         if (b.progress.isNotEmpty()) {
             val found = putProgress(id, b.progress, newerOnly = mirror) { kind, remote -> (if (kind == Kind.MOVIE) movies() else series())[remote] }
             applied += found; skipped += b.progress.size - found
@@ -443,7 +462,10 @@ class BackupRepository(
     }
 
     suspend fun restoreSettings(s: BSettings) {
-        settings.update { s.toAppSettings(it.lastLiveChannelId).copy(backupFolder = it.backupFolder, recordUsbPath = it.recordUsbPath, smbPassword = it.smbPassword) }
+        val kids = db.profileDao().all().any { it.kids }
+        settings.update { s.toAppSettings(it.lastLiveChannelId).copy(backupFolder = it.backupFolder, recordUsbPath = it.recordUsbPath, smbPassword = it.smbPassword)
+            // A kids profile here is locked with the PIN here: settings without one mustn't open it.
+            .let { new -> if (new.parentalPin == null && kids) new.copy(parentalOn = it.parentalOn, parentalPin = it.parentalPin, parentalWord = it.parentalWord) else new } }
         // Merging follows the restored settings; a mirror skips the playlist sync that would have run it (#22).
         val m = settings.settings.first()
         val opts = org.imdtv.iptvtv.data.repo.MergeOptions(m.mergeChannels, m.mergeAcross, m.mergeBy == org.imdtv.iptvtv.data.settings.MergeBy.RESOLUTION)

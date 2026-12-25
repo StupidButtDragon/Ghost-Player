@@ -28,6 +28,8 @@ data class ProfileEntity(
     val active: Boolean = false,
     /** The profile's own settings (OwnSettings as JSON) while it isn't in use; still there on the active one = not put back yet. */
     val own: String? = null,
+    /** A child's: the parental lock can't be passed, or the profile left, without the parental PIN. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val kids: Boolean = false,
 )
 
 @Entity(
@@ -69,13 +71,15 @@ abstract class ProfileDao {
     @Update abstract suspend fun update(p: ProfileEntity)
     @Query("DELETE FROM profile WHERE id = :id AND active = 0") protected abstract suspend fun deleteRow(id: Long)
     /** The active one stays (its watchlist rows are the ones in use, not under its id). */
-    @Transaction open suspend fun delete(id: Long) { deleteRow(id); dropWatchlist() }
+    @Transaction open suspend fun delete(id: Long) { deleteRow(id); dropWatchlist(); dropLists() }
     /** For a restore onto a box with one profile: its rows in use stay where they are. */
     @Query("DELETE FROM profile") protected abstract suspend fun clearRows()
-    @Transaction open suspend fun clear() { clearRows(); dropWatchlist() }
+    @Transaction open suspend fun clear() { clearRows(); dropWatchlist(); dropLists() }
     /** The lists of profiles that are gone. */
     @Query("DELETE FROM watchlist WHERE profileId != 0 AND profileId NOT IN (SELECT id FROM profile)") protected abstract suspend fun dropWatchlist()
     @Query("UPDATE OR REPLACE watchlist SET profileId = :to WHERE profileId = :from") protected abstract suspend fun moveWatchlist(from: Long, to: Long)
+    @Query("DELETE FROM title_list WHERE profileId != 0 AND profileId NOT IN (SELECT id FROM profile)") protected abstract suspend fun dropLists()
+    @Query("UPDATE title_list SET profileId = :to WHERE profileId = :from") protected abstract suspend fun moveLists(from: Long, to: Long)
     @Query("UPDATE profile SET active = (id = :id)") protected abstract suspend fun setActive(id: Long)
     @Query("UPDATE profile SET own = :own WHERE id = :id") abstract suspend fun setOwn(id: Long, own: String?)
 
@@ -122,6 +126,7 @@ abstract class ProfileDao {
         favouritesOut(from.id); progressOut(from.id); recentOut(from.id)
         clearFavourites(); clearProgress(); clearRecent()
         moveWatchlist(0, from.id); moveWatchlist(to, 0)
+        moveLists(0, from.id); moveLists(to, 0)
         favouritesIn(to); progressIn(to); recentIn(to)
         unparkFavourites(to); unparkProgress(to); unparkRecent(to)
         setOwn(from.id, own)

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.transformLatest
 import org.imdtv.iptvtv.data.addons.SkipKind
 import org.imdtv.iptvtv.data.addons.SkipPart
+import org.imdtv.iptvtv.data.addons.TitleExtras
+import org.imdtv.iptvtv.data.downloads.DownloadEntity
 import org.imdtv.iptvtv.data.parental.parentalLocked
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.takeWhile
@@ -73,10 +75,18 @@ internal fun oncePerTitle(items: List<VodItem>): List<VodItem> {
 /** Movies and series have their own tables, so ids repeat across the two kinds: key per-item caches by both. */
 val VodItem.detailKey get() = kind to id
 
+/** One of the user's own lists and what's in it. */
+data class TitleList(val id: Long, val name: String, val items: List<VodItem>)
+/** The rows that are the user's own: what they were watching, new episodes, Watchlist, named lists, downloads. */
+private data class Own(val cont: List<VodItem>, val new: List<VodItem>, val later: List<VodItem>, val lists: List<TitleList>, val saved: List<VodItem>)
+data class ActorPage(val person: org.imdtv.iptvtv.data.addons.Person, val films: List<VodItem>, val series: List<VodItem>)
+
 /** Fetched on demand from the provider (Xtream get_vod_info / get_series_info). */
 data class VodDetail(
     val backdrop: String?, val plot: String?, val genre: String?, val director: String?, val cast: String?,
     val durationSecs: Int?, val episodes: List<Episode> = emptyList(), val height: Int? = null, val tmdbId: Long? = null,
+    /** The trailer's YouTube number, from the provider. */ val trailer: String? = null,
+    /** Put together from the downloads, with the provider out of reach: asked for again next time. */ val offline: Boolean = false,
 )
 
 fun MovieEntity.item() = VodItem(id, Kind.MOVIE, remoteId, VodTitles.shown(name), poster, year, rating, categoryId, streamUrl, providerId)
@@ -169,7 +179,107 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     private val newChecks = providerId.flatMapLatest { c.db.watchlistDao().observeNew(it) }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val newEpisodes: StateFlow<List<VodItem>> = newChecks.mapLatest { l -> items(Kind.SERIES, l.map { it.seriesId }) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     /** The rows whose titles change while they show; null = an ordinary category. */
-    fun ownList(categoryId: Long): StateFlow<List<VodItem>>? = when (categoryId) { CONTINUE_ID -> continueWatching; WATCHLIST_ID -> watchlist; NEW_EPISODES_ID -> newEpisodes; else -> null }
+    fun ownList(categoryId: Long): StateFlow<List<VodItem>>? = when (categoryId) { CONTINUE_ID -> continueWatching; WATCHLIST_ID -> watchlist; NEW_EPISODES_ID -> newEpisodes; DOWNLOADS_ID -> downloaded
+        else -> if (categoryId <= LIST_BASE) listShown.getOrPut(LIST_BASE - categoryId) { combine(lists, kind) { l, k -> l.find { it.id == LIST_BASE - categoryId }?.items.orEmpty().filter { it.kind == k } }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, lists.value.find { it.id == LIST_BASE - categoryId }?.items.orEmpty().filter { it.kind == kind.value }) } else null }
+    private val listShown = HashMap<Long, StateFlow<List<VodItem>>>()
+
+    /** The user's own named lists, oldest first, each with its films and series, last added first. */
+    val lists: StateFlow<List<TitleList>> = combine(c.db.titleListDao().observe(), providerId.flatMapLatest { c.db.titleListDao().observeItems(it) }) { l, i -> l to i }.mapLatest { (l, rows) ->
+        val by = Kind.entries.filter { it != Kind.LIVE }.flatMap { k -> items(k, rows.filter { it.kind == k }.map { it.itemId }.distinct()) }.associateBy { it.detailKey }
+        val of = rows.groupBy { it.listId }
+        l.map { e -> TitleList(e.id, e.name, of[e.id].orEmpty().mapNotNull { by[it.kind to it.itemId] }) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun setListed(list: Long, item: VodItem, on: Boolean) { viewModelScope.launch {
+        if (on) c.db.titleListDao().add(listOf(org.imdtv.iptvtv.data.db.TitleListItemEntity(list, item.providerId, item.kind, item.id, System.currentTimeMillis())))
+        else c.db.titleListDao().remove(list, item.providerId, item.kind, item.id)
+    } }
+    /** A new list with [item] in it; a name already used adds it to that list. */
+    fun newList(name: String, item: VodItem) { viewModelScope.launch {
+        val n = name.trim().take(org.imdtv.iptvtv.data.db.LIST_NAME_MAX).ifEmpty { return@launch }
+        c.db.titleListDao().add(listOf(org.imdtv.iptvtv.data.db.TitleListItemEntity(c.db.titleListDao().named(n), item.providerId, item.kind, item.id, System.currentTimeMillis())))
+    } }
+    fun renameList(id: Long, name: String) { viewModelScope.launch {
+        val n = name.trim().take(org.imdtv.iptvtv.data.db.LIST_NAME_MAX)
+        if (n.isNotEmpty() && lists.value.none { it.id != id && it.name.equals(n, ignoreCase = true) }) c.db.titleListDao().rename(id, n)
+    } }
+    fun deleteList(id: Long) { viewModelScope.launch { c.db.titleListDao().delete(id) } }
+
+    // --- Downloads ---
+    val downloads: StateFlow<List<DownloadEntity>> = c.downloads.list.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val downloadsHolding: StateFlow<Boolean> get() = c.downloads.holding
+    private val downloadedKeys = downloads.map { l -> l.map { it.kind to it.itemId }.distinct() }.distinctUntilChanged() // not at every percent
+    /** The titles with something saved, films and series together. */
+    val downloadedAll: StateFlow<List<VodItem>> = downloadedKeys.mapLatest { l ->
+        val by = Kind.entries.filter { it != Kind.LIVE }.flatMap { k -> items(k, l.filter { it.first == k }.map { it.second }) }.associateBy { it.detailKey }
+        l.mapNotNull { by[it] }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val downloaded: StateFlow<List<VodItem>> = combine(downloadedAll, kind) { l, k -> l.filter { it.kind == k } }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Saves [item], or [episodes] of it. */
+    fun download(item: VodItem, episodes: List<Episode> = emptyList()) { viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        c.downloads.add(if (item.kind == Kind.MOVIE) listOf(DownloadEntity(providerId = item.providerId, kind = item.kind, itemId = item.id, episode = "", name = item.name, poster = item.poster, url = item.streamUrl.orEmpty(), addedAt = now))
+        else episodes.mapIndexed { n, e -> DownloadEntity(providerId = item.providerId, kind = item.kind, itemId = item.id, episode = e.remoteId, name = item.name, season = e.season, number = e.number,
+            episodeTitle = e.title, poster = item.poster, url = e.streamUrl, addedAt = now - n) }) // the first episode shows first
+    } }
+    fun pauseDownload(id: Long) { c.background.launch { c.downloads.pause(id) } }
+    fun resumeDownload(id: Long) { c.background.launch { c.downloads.resume(id) } }
+    fun deleteDownload(id: Long) { c.background.launch { c.downloads.delete(id) } }
+    fun setDownloadWifiOnly(on: Boolean) = c.setDownloadWifiOnly(on)
+    val downloadWifiOnly: StateFlow<Boolean> = c.settings.settings.map { it.downloadWifiOnly }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Plays a finished download from where it was left; [started] gets the title for the player. */
+    fun playDownload(d: DownloadEntity, started: (String) -> Unit) { viewModelScope.launch {
+        val title = if (d.season != null) app.getString(R.string.vod_episode_title, d.name, d.season, d.number) else d.name
+        val item = items(d.kind, listOf(d.itemId)).firstOrNull()
+        if (item != null) {
+            val row = progress.value.find { it.kind == d.kind && it.itemId == d.itemId && it.episode == d.episode }
+            if (d.kind == Kind.SERIES) loadDetail(item) // the episode after it
+            play(d.url, item, d.episode, org.imdtv.iptvtv.player.resumeAt(row)); started(title)
+            return@launch
+        }
+        // Its playlist or title is gone, and with it what says whether it was locked.
+        val s = c.settings.settings.first()
+        if (!c.parental.allow(s.parentalOn && s.parentalPin != null, "d${d.id}", Long.MAX_VALUE, ask = true)) return@launch
+        val file = d.location?.takeIf { withContext(Dispatchers.IO) { java.io.File(it).exists() } } ?: return@launch android.widget.Toast.makeText(app, R.string.dl_missing, android.widget.Toast.LENGTH_LONG).show()
+        playing = null; learn?.cancel(); introJob?.cancel(); skipParts.value = null
+        player.play(file, null, null, vod = true)
+        started(title)
+    } }
+
+    // --- Trailer, cast and actors ---
+    /** A child's profile is in use: no way out to YouTube. */
+    val kidsInUse: StateFlow<Boolean> = c.profiles.list.map { l -> l.any { it.active && it.kids } }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val extras = MutableStateFlow<Map<Pair<Kind, Long>, TitleExtras>>(emptyMap())
+    private val language get() = org.imdtv.iptvtv.ui.namesLocale.language
+
+    fun loadExtras(item: VodItem) {
+        if (extras.value.containsKey(item.detailKey)) return
+        viewModelScope.launch {
+            val key = c.settings.settings.first().tmdbInUse
+            if (key.isBlank()) return@launch
+            fetchDetail(item) // it may bring the TMDB number
+            c.tmdb.extras(key, item.kind == Kind.SERIES, item.name, item.year, details.value[item.detailKey]?.tmdbId, language)?.let { extras.value += item.detailKey to it }
+        }
+    }
+
+    val actorPages = HashMap<Long, ActorPage>()
+    /** The title opened from an actor's page, and the download last highlighted: Back lands on them. */
+    val actorFocus = HashMap<Long, Pair<Kind, Long>>()
+    var downloadFocus: Long? = null
+
+    /** Who [id] is and their films and series in the playlists in use; null = TMDB can't say. */
+    suspend fun actor(id: Long): ActorPage? {
+        val p = c.tmdb.person(c.settings.settings.first().tmdbInUse, id, language) ?: return null
+        suspend fun here(k: Kind, keys: List<String>): List<VodItem> {
+            if (keys.isEmpty()) return emptyList()
+            val ids = withContext(Dispatchers.Default) { inUse(k).let { l -> trendingIds(if (k == Kind.MOVIE) c.db.movieDao().titles(l) else c.db.seriesDao().titles(l), keys, k == Kind.SERIES) } }
+            return items(k, ids)
+        }
+        return ActorPage(p, here(Kind.MOVIE, p.films), here(Kind.SERIES, p.series))
+    }
 
     /** Automatic library and Trending: genre id → item ids, and the trending ids, for this tab's kind (worked out off the main thread). */
     private data class Auto(val kind: Kind? = null, val genres: Map<Int, List<Long>> = emptyMap(), val trending: List<Long> = emptyList())
@@ -198,13 +308,15 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     val categories: StateFlow<List<RailCategory>> = combine(providerId, kind) { p, k -> p to k }
         .flatMapLatest { (p, k) ->
             val counts = if (k == Kind.MOVIE) c.db.movieDao().observeCounts(p) else c.db.seriesDao().observeCounts(p)
-            combine(c.db.categoryDao().observeVisible(p, k), counts, categoryStrip, combine(continueWatching, newEpisodes, watchlist) { a, b, w -> Triple(a, b, w) }, c.settings.settings.map { it.vodRecentlyAdded }.distinctUntilChanged()) { cats, n, strip, (cont, new, later), recent ->
+            combine(c.db.categoryDao().observeVisible(p, k), counts, categoryStrip, combine(continueWatching, newEpisodes, watchlist, lists, downloaded) { a, b, w, l, d -> Own(a, b, w, l, d) }, c.settings.settings.map { it.vodRecentlyAdded }.distinctUntilChanged()) { cats, n, strip, (cont, new, later, named, saved), recent ->
                 val byId = n.associate { it.categoryId to it.n }
                 val shown = cats.map { RailCategory(it.cleaned(strip), byId[it.id] ?: 0) }.filter { it.count > 0 }
                 // Continue watching is a category too, so every theme's rows, rails and lists show it first.
                 listOfNotNull(cont.takeIf { it.isNotEmpty() }?.let { RailCategory(CategoryEntity(CONTINUE_ID, p, k, "", app.getString(R.string.vod_continue_watching)), it.size) },
                     new.takeIf { it.isNotEmpty() && k == Kind.SERIES }?.let { RailCategory(CategoryEntity(NEW_EPISODES_ID, p, k, "", app.getString(R.string.newep_row)), it.size) },
                     later.takeIf { it.isNotEmpty() }?.let { RailCategory(CategoryEntity(WATCHLIST_ID, p, k, "", app.getString(R.string.watchlist_title)), it.size) },
+                    ) + named.mapNotNull { l -> l.items.count { it.kind == k }.takeIf { it > 0 }?.let { RailCategory(CategoryEntity(LIST_BASE - l.id, p, k, "", l.name), it) } } + listOfNotNull(
+                    saved.takeIf { it.isNotEmpty() }?.let { RailCategory(CategoryEntity(DOWNLOADS_ID, p, k, "", app.getString(R.string.dl_title)), it.size) },
                     // #201: the newest titles of every shown category.
                     shown.takeIf { recent && it.isNotEmpty() }?.let { l -> RailCategory(CategoryEntity(RECENT_ID, p, k, "", app.getString(R.string.vod_recently_added)), minOf(l.sumOf { it.count }, GRID_LIMIT)) }) + shown
             }.let { base -> combine(base, auto, c.autoLibrary.genreNames) { l, a0, names -> val a = a0.takeIf { it.kind == k } ?: Auto()
@@ -316,7 +428,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     suspend fun inCategory(categoryId: Long, limit: Int = ROW_LIMIT): List<VodItem> {
         ownList(categoryId)?.let { return it.value.take(limit) }
         if (categoryId == TRENDING_ID) return items(kind.value, autoFor(kind.value).trending.take(limit))
-        if (categoryId <= GENRE_BASE) return items(kind.value, autoFor(kind.value).genres[(GENRE_BASE - categoryId).toInt()].orEmpty().take(limit))
+        if (categoryId in (LIST_BASE + 1)..GENRE_BASE) return items(kind.value, autoFor(kind.value).genres[(GENRE_BASE - categoryId).toInt()].orEmpty().take(limit))
         if (categoryId == RECENT_ID) return inCategories(categories.value.map { it.category.id }.filter { it >= 0 }, minOf(limit, GRID_LIMIT), "ADDED")
         val sort = c.settings.settings.first().vodSort.name // Settings › Movies & Series › Sort by
         val k = kind.value
@@ -348,18 +460,24 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     fun loadDetail(item: VodItem) { viewModelScope.launch { fetchDetail(item) } }
 
     private suspend fun fetchDetail(item: VodItem) {
-        if (details.value[item.detailKey]?.let { !isOld(item, it) } == true) return
+        if (details.value[item.detailKey]?.let { !it.offline && !isOld(item, it) } == true) return
         val p = providerOf(item) ?: return
         // M3U has no movie details, and asking would download and hold the whole playlist; Stalker has no detail call.
         if (item.kind == Kind.MOVIE && p.type != ProviderType.XTREAM && !p.type.mediaServer) return
         runCatching {
             if (item.kind == Kind.MOVIE) source(p).movieDetail(item.remoteId).let {
-                VodDetail(it.backdrop, it.plot, it.genre, it.director, it.cast, it.durationSecs, height = it.height, tmdbId = it.tmdbId)
+                VodDetail(it.backdrop, it.plot, it.genre, it.director, it.cast, it.durationSecs, height = it.height, tmdbId = it.tmdbId, trailer = it.trailer)
             } else source(p).seriesDetail(item.remoteId).let {
-                VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes, tmdbId = it.tmdbId)
+                VodDetail(it.backdrop, it.plot, it.genre, null, null, null, it.episodes, tmdbId = it.tmdbId, trailer = it.trailer)
             }
         }.onSuccess { d -> details.value = details.value + (item.detailKey to d) }
-            .onFailure { Log.w("IptvVod", "Detail failed for ${item.name}", it) }
+            .onFailure { e ->
+                Log.w("IptvVod", "Detail failed for ${item.name}", e)
+                // Without the internet: the episodes that were saved can still be watched from the page.
+                val saved = if (item.kind == Kind.SERIES && !details.value.containsKey(item.detailKey)) c.downloads.ofTitle(item.providerId, item.kind, item.id) else emptyList()
+                if (saved.isNotEmpty()) details.value += item.detailKey to VodDetail(null, null, null, null, null, null, saved.map {
+                    Episode(it.episode, it.season ?: 1, it.number ?: 0, it.episodeTitle.orEmpty(), null, null, null, it.url) }, offline = true)
+            }
     }
 
     /** The same title in the playlist's other qualities, by [detailKey]; the item itself is one of them. */
@@ -393,9 +511,27 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         kept.mapNotNull { (r, n) -> items[r.id]?.let { VodVersion(it, n.quality, n.language) } }
     }
 
+    private class Saved(val item: VodItem, val episode: String, val file: String)
+    /** [item] or [episode] of it, and the same in its other qualities, as each playlist row has it. */
+    private fun everyVersion(item: VodItem, season: Int?, number: Int?, episode: String): List<Pair<VodItem, String>> =
+        (listOf(item) + versions.value[item.detailKey].orEmpty().map { it.item }).distinctBy { it.id }.mapNotNull { v -> when {
+            item.kind == Kind.MOVIE -> v to ""
+            v.id == item.id -> v to episode
+            else -> details.value[v.detailKey]?.episodes?.find { it.season == season && it.number == number }?.let { v to it.remoteId }
+        } }
+    /** The download of [item] or [episode], whichever quality it was saved in. */
+    fun savedVersion(item: VodItem, episode: Episode?): DownloadEntity? = everyVersion(item, episode?.season, episode?.number, episode?.remoteId.orEmpty()).firstNotNullOfOrNull { (v, e) ->
+        downloads.value.find { it.kind == v.kind && it.itemId == v.id && it.episode == e } }
+    private suspend fun savedCopy(item: VodItem, episode: String): Saved? {
+        val ep = details.value[item.detailKey]?.episodes?.find { it.remoteId == episode }
+        return everyVersion(item, ep?.season, ep?.number, episode).firstNotNullOfOrNull { (v, e) -> c.downloads.fileOf(v.providerId, v.kind, v.id, e)?.let { Saved(v, e, it) } }
+    }
+    /** Saves the quality picked. */
+    fun downloadChoice(choice: VersionChoice) = download(choice.item, details.value[choice.item.detailKey]?.episodes.orEmpty().filter { choice.item.kind == Kind.SERIES && it.remoteId == choice.episode })
+
     /** What to ask before playing [item] (or its [episode]); waits a moment for versions still loading. Under two = just play. */
-    suspend fun choicesFor(item: VodItem, episode: org.imdtv.iptvtv.data.model.Episode?): List<VersionChoice> {
-        if (!c.settings.settings.first().askQuality) return emptyList()
+    suspend fun choicesFor(item: VodItem, episode: org.imdtv.iptvtv.data.model.Episode?, forDownload: Boolean = false): List<VersionChoice> = withContext(Dispatchers.Main.immediate) { // its caller goes on to the player
+        if (!c.settings.settings.first().askQuality || !forDownload && savedCopy(item, episode?.remoteId.orEmpty()) != null) return@withContext emptyList()
         kotlinx.coroutines.withTimeoutOrNull(8_000) {
             versionsJob?.takeIf { it.first.id == item.id && it.first.kind == item.kind }?.second?.join()
             // A series' other versions need their episodes: ask once more for a list that failed to load.
@@ -403,7 +539,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                 versions.value[item.detailKey].orEmpty().filter { !details.value.containsKey(it.item.detailKey) }.forEach { v -> launch { fetchDetail(v.item) } }
             }
         }
-        return versionChoices(item, episode, versions.value[item.detailKey].orEmpty(), { details.value[it.detailKey] }, { details.value[it.detailKey]?.height ?: learnedHeight(it) })
+        versionChoices(item, episode, versions.value[item.detailKey].orEmpty(), { details.value[it.detailKey] }, { details.value[it.detailKey]?.height ?: learnedHeight(it) })
     }
 
     /** The item's own playlist (another one's, from Continue watching or Favourites). */
@@ -415,7 +551,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         ?.let { n -> d.episodes.none { org.imdtv.iptvtv.data.db.episodeCode(it.season, it.number) >= n.newest } } == true
     /** A series' page is open and shows [d]: what's on it is no longer new. */
     fun opened(item: VodItem, d: VodDetail?) {
-        if (item.kind == Kind.SERIES && d != null && !isOld(item, d)) viewModelScope.launch { c.newEpisodes.seen(item.id, d.episodes) }
+        if (item.kind == Kind.SERIES && d != null && !d.offline && !isOld(item, d)) viewModelScope.launch { c.newEpisodes.seen(item.id, d.episodes) }
     }
     /** Before a series goes in Watchlist or Favourites: only what comes from now on is new. */
     private suspend fun follow(item: VodItem) {
@@ -476,6 +612,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         if (!pressed && asksNext()) { c.watchProgress.save(); stillWatching.value = url; return null }
         alone.value = if (pressed) 0 else alone.value + 1
         stayedOn = null
+        drawn = if (shuffling != null) next.season to next.number else null
         c.watchProgress.save() // the one that ended counts as watched before the player moves on
         play(next.streamUrl, item, next.remoteId)
         return item to next
@@ -483,7 +620,22 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     /** The episode after the one playing from [url]; null = the last one, or not an episode. */
     fun nextAfter(url: String?): org.imdtv.iptvtv.data.model.Episode? = playing?.takeIf { it.first == url }
-        ?.let { (_, item, id) -> org.imdtv.iptvtv.player.episodeAfter(details.value[item.detailKey]?.episodes.orEmpty(), id) }
+        ?.let { if (shuffling != null) return shuffling else it }?.let { (_, item, id) -> org.imdtv.iptvtv.player.episodeAfter(details.value[item.detailKey]?.episodes.orEmpty(), id) }
+
+    /** Shuffle: the episode that comes after the one playing; null = episodes play in their order. */
+    private var shuffling: Episode? = null
+    /** The episode Shuffle asked for (season and number: another quality has its own ids), until it starts. */
+    private var drawn: Pair<Int, Int>? = null
+    /** What Shuffle has played of the series, so it goes through all of them before one comes again. */
+    private val shuffled = HashSet<Pair<Int, Int>>()
+
+    /** A random episode of [item]; whatever plays next is random too. Null = there are none. */
+    fun shuffle(item: VodItem): Episode? {
+        shuffled.clear()
+        val eps = details.value[item.detailKey]?.episodes.orEmpty()
+        val last = progress.value.firstOrNull { it.kind == item.kind && it.itemId == item.id }?.episode // not the one just seen
+        return randomEpisode(eps, eps.filter { it.remoteId == last }.mapTo(HashSet()) { it.season to it.number })?.also { drawn = it.season to it.number }
+    }
 
     /** Still Watching?: the link of the episode that ended and waits for an answer. */
     val stillWatching = MutableStateFlow<String?>(null)
@@ -515,6 +667,9 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
                 val locked = c.settings.settings.first().let { s -> s.parentalOn && s.parentalLocked(c.db.categoryDao().get(cat)?.parentalLock == true, null) }
                 if (!c.parental.allow(locked, "v${item.kind}${item.id}", Long.MAX_VALUE, ask = true)) return@launch
             }
+            // Saved here: no internet needed. Another app can't open this one's files.
+            val saved = if (item == null || external != null) null else savedCopy(item, episode)
+            if (saved != null) return@launch startPlay(p, saved.file, saved.item, saved.episode, startMs, kotlinx.coroutines.withTimeoutOrNull(3_000) { onlineSubs(item, episode) }.orEmpty())
             val real = if (url.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) && p != null) {
                 runCatching { (source(p) as? org.imdtv.iptvtv.data.source.StremioSource)?.stream(url) }.getOrNull()
                     ?: return@launch run { android.widget.Toast.makeText(app, R.string.vod_stremio_no_stream, android.widget.Toast.LENGTH_LONG).show() }
@@ -569,6 +724,13 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         skipParts.value = null
         if (p != null && item != null) introJob = viewModelScope.launch { findSkips(p, item, episode, url) }
         stayedOn = null
+        val eps = if (item?.kind == Kind.SERIES) details.value[item.detailKey]?.episodes.orEmpty() else emptyList()
+        val at = eps.firstOrNull { it.remoteId == episode }?.let { it.season to it.number }
+        shuffling = if (at == null || at != drawn) null else {
+            shuffled += at
+            randomEpisode(eps, shuffled) ?: run { shuffled.clear(); shuffled += at; randomEpisode(eps, shuffled) }
+        }
+        drawn = null
         playing = item?.takeIf { it.kind == Kind.SERIES }?.let { Triple(url, it, episode) }
         if (item == null) return
         p?.let { c.watchProgress.start(it.id, item.kind, item.id, episode, url) }
@@ -611,6 +773,9 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         const val TRENDING_ID = -4L
         const val WATCHLIST_ID = -5L
         const val NEW_EPISODES_ID = -6L
+        const val DOWNLOADS_ID = -7L
+        /** The user's own list n is the pseudo-category LIST_BASE - n: far below any genre's. */
+        const val LIST_BASE = -1_000_000_000L
         /** Automatic library: genre g is the pseudo-category GENRE_BASE - g. */
         const val GENRE_BASE = -100L
     }
@@ -618,3 +783,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
 /** [alone] episodes started by themselves after the one somebody chose: with [after] watched in a row it is time to ask (0 = never). */
 internal fun asksStill(alone: Int, after: Int): Boolean = after > 0 && alone + 1 >= after
+
+/** One of [eps] at random, none of [not] while there is another. */
+internal fun randomEpisode(eps: List<Episode>, not: Set<Pair<Int, Int>>, random: kotlin.random.Random = kotlin.random.Random): Episode? =
+    eps.filter { (it.season to it.number) !in not }.randomOrNull(random)

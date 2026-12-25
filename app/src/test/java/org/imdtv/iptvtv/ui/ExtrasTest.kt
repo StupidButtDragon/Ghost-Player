@@ -246,4 +246,93 @@ class ExtrasTest {
     }
     @Test fun voiceSearchOnATv() = voice(DeviceMode.TV)
     @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun voiceSearchOnAPhone() = voice(DeviceMode.PHONE)
+
+    private fun touch(text: String) { see(text); rule.onAllNodes(hasClickAction() and (hasText(text, substring = true) or hasAnyDescendant(hasText(text, substring = true)))).onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); pass(100) }
+    private fun film() = runBlocking { val c = app.container; val p = provider()
+        c.db.movieDao().upsert(listOf(MovieEntity(providerId = p, categoryId = null, remoteId = "m", name = "The Film", poster = null, year = 2001, rating = null, streamUrl = "http://h/m.mp4")))
+        c.db.movieDao().byIds(listOf(c.db.movieDao().remoteIds(p).single().id)).single().item() }
+    private fun episodes(n: Int) = (1..n).map { Episode("e$it", 1, it, "Part $it", null, null, null, "http://h/e$it") }
+    private fun openShow(n: Int = 5) = show().also { series -> s.onActivity { vod.setKind(Kind.SERIES); vod.details.value = mapOf(series.detailKey to VodDetail(null, null, null, null, null, null, episodes(n))); vm.open(series) }; pass(100) }
+
+    /** A new list from a film's page, seen on Home's data and in the tab, renamed and deleted. */
+    private fun lists() {
+        val m = film(); val dao = app.container.db.titleListDao()
+        s.onActivity { vod.setKind(Kind.MOVIE); vm.open(m) }
+        touch(str(R.string.lists_add)); rule.mainClock.autoAdvance = false; touch(str(R.string.lists_new)); wait("the box") { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+        rule.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("For the weekend"); pass(50); touch(str(R.string.live_save)); rule.mainClock.autoAdvance = true // the box's blinking cursor is never idle
+        wait("made") { vod.lists.value.singleOrNull()?.let { it.name == "For the weekend" && it.items.map { i -> i.id } == listOf(m.id) } == true }
+        val l = vod.lists.value.single()
+        wait("its own row") { vod.categories.value.any { it.category.id == VodViewModel.LIST_BASE - l.id && it.category.name == "For the weekend" } }
+        assertEquals(listOf(m.id), runBlocking { vod.inCategory(VodViewModel.LIST_BASE - l.id) }.map { it.id })
+        touch(str(R.string.lists_add)); see("✓  For the weekend"); touch("✓  For the weekend"); wait("out of it") { vod.lists.value.single().items.isEmpty() }
+        touch("For the weekend"); wait("in again") { vod.lists.value.single().items.size == 1 }
+        touch(str(R.string.lists_manage)); touch("For the weekend"); touch(str(R.string.lists_delete)); see(str(R.string.lists_delete_q, "For the weekend")); assertEquals(1, vod.lists.value.size)
+        touch(str(R.string.lists_delete)); wait("gone") { vod.lists.value.isEmpty() && runBlocking { dao.of(0) }.isEmpty() }
+    }
+    @Test fun listsOnATv() { launch(DeviceMode.TV); lists() }
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun listsOnAPhone() { launch(DeviceMode.PHONE); lists() }
+
+    /** Every episode once in a random order, then round again; Play afterwards goes in order. */
+    private fun shuffleAll() {
+        val series = openShow(); val seen = ArrayList<String>()
+        touch(str(R.string.shuffle_btn)); wait("one of them") { vm.player.playingUrl.value?.startsWith("http://h/e") == true }
+        seen += vm.player.playingUrl.value!!
+        repeat(4) { s.onActivity { vod.playNext(vm.player.playingUrl.value!!, pressed = true) }; wait("another") { vm.player.playingUrl.value != seen.last() }; seen += vm.player.playingUrl.value!! }
+        assertEquals("all five before one comes again: $seen", 5, seen.toSet().size)
+        s.onActivity { vod.playNext(vm.player.playingUrl.value!!, pressed = true) }; wait("round again") { vm.player.playingUrl.value != seen.last() }
+        s.onActivity { vod.play("http://h/e2", series, "e2") }; wait("chosen") { vm.player.playingUrl.value == "http://h/e2" }
+        wait("in order") { vod.nextAfter("http://h/e2")?.remoteId == "e3" }
+    }
+    @Test fun shuffleOnATv() { launch(DeviceMode.TV); shuffleAll() }
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun shuffleOnAPhone() { launch(DeviceMode.PHONE); shuffleAll() }
+
+    /** An episode asked for, then finished: it plays from the file, the page knows it, and its list deletes it. */
+    private fun downloads() {
+        val series = openShow(); val dao = app.container.db.downloadDao()
+        touch(str(R.string.dl_add)); touch(str(R.string.dl_season, 1)); wait("asked for") { vod.downloads.value.size == 5 }
+        val row = vod.downloads.value.first { it.episode == "e2" }; val file = java.io.File(app.filesDir, "e2.mp4").apply { writeText("film") }
+        vod.downloads.value.filter { it.episode != "e2" }.forEach { runBlocking { dao.delete(it.id) } }
+        runBlocking { dao.setLocation(row.id, file.path); dao.setBytes(row.id, 4, 4); dao.setStatus(row.id, org.imdtv.iptvtv.data.downloads.DownloadStatus.DONE) }
+        wait("done") { vod.downloads.value.singleOrNull()?.status == org.imdtv.iptvtv.data.downloads.DownloadStatus.DONE }
+        s.onActivity { vod.play("http://h/e2", series, "e2") }; wait("the file") { vm.player.playingUrl.value == file.path }
+        assertEquals("e3", vod.nextAfter(file.path)?.remoteId); s.onActivity { vm.player.stop() }
+        wait("its row") { vod.categories.value.any { it.category.id == VodViewModel.DOWNLOADS_ID } }
+        s.onActivity { vm.openDownloads() }; see(str(R.string.dl_wifi)); see(str(R.string.vod_episode_title, "The Show", 1, 2))
+        // The internet is gone, and with it the list of episodes: the saved one is still there.
+        s.onActivity { vod.details.value = emptyMap(); vod.loadDetail(series) }; wait("offline") { vod.details.value[series.detailKey]?.offline == true }
+        assertEquals(listOf("e2"), vod.details.value[series.detailKey]!!.episodes!!.map { it.remoteId })
+        touch(str(R.string.vod_episode_title, "The Show", 1, 2)); wait("playing") { vm.player.playingUrl.value == file.path && vm.stack.value.last() is Screen.Player }
+        s.onActivity { vod.deleteDownload(row.id) }; wait("gone") { !file.exists() && vod.downloads.value.isEmpty() }
+    }
+    @Test fun downloadsOnATv() { launch(DeviceMode.TV); downloads() }
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun downloadsOnAPhone() { launch(DeviceMode.PHONE); downloads() }
+
+    /** The trailer goes to YouTube; a name in the cast opens their page, with what else is in the playlist. */
+    private fun cast(phone: Boolean) {
+        val m = film(); val al = org.imdtv.iptvtv.data.addons.CastMember(7, "Al Pacino", "Vincent", null)
+        s.onActivity { vod.extras.value = mapOf(m.detailKey to org.imdtv.iptvtv.data.addons.TitleExtras("dQw4w9WgXcQ", listOf(al)))
+            vod.actorPages[7] = org.imdtv.iptvtv.ui.vod.ActorPage(org.imdtv.iptvtv.data.addons.Person(7, "Al Pacino", null, "An actor.", "1940-04-25", null, null, emptyList(), emptyList()), listOf(m), emptyList())
+            vod.setKind(Kind.MOVIE); vm.open(m) }
+        touch(str(R.string.trailer_btn)); assertEquals("vnd.youtube:dQw4w9WgXcQ", org.robolectric.Shadows.shadowOf(app).nextStartedActivity.dataString)
+        if (!phone) touch(str(R.string.cast_btn))
+        touch("Al Pacino"); wait("their page") { vm.stack.value.last() == Screen.Actor(7, "Al Pacino") }; see("An actor."); see(str(R.string.actor_films)); see("The Film")
+        touch("The Film"); wait("a title of theirs") { vm.stack.value.last() is Screen.Detail && vm.stack.value.size >= 3 }
+        back(); wait("back") { vm.stack.value.last() is Screen.Actor }
+    }
+    @Test fun trailerAndCastOnATv() { launch(DeviceMode.TV); cast(false) }
+    @Test @Config(qualifiers = "w411dp-h891dp-port-xhdpi") fun trailerAndCastOnAPhone() { launch(DeviceMode.PHONE); cast(true) }
+
+    /** In a child's profile: no trailer, and the settings and the way out ask for the parental PIN. */
+    @Test fun aKidsProfileIsLocked() {
+        launch(DeviceMode.TV); val c = app.container
+        runBlocking { c.settings.update { it.copy(parentalOn = true, parentalPin = org.imdtv.iptvtv.data.parental.Pin.hash("1234")) }; c.profiles.ensureMain("Main"); c.profiles.add("Kim", 1)
+            val kim = c.db.profileDao().all().last().id; assertTrue(c.profiles.setKids(kim, true)); c.profiles.switchTo(kim) }
+        wait("a child is here") { vod.kidsInUse.value && vm.profiles.value.any { it.active && it.kids } }
+        val m = film(); s.onActivity { vod.setKind(Kind.MOVIE); vm.open(m) }; see(str(R.string.lists_add)); assertFalse(shown(str(R.string.trailer_btn)))
+        s.onActivity { vm.openSettings(org.imdtv.iptvtv.ui.settings.SettingsGroup.entries.first()) }; wait("the PIN") { c.parental.request.value != null }; assertFalse(vm.stack.value.any { it is Screen.Settings })
+        s.onActivity { c.parental.request.value?.complete(false) }; pass(100); assertFalse(vm.stack.value.any { it is Screen.Settings })
+        val main = vm.profiles.value.first { it.name == "Main" }
+        s.onActivity { vm.chooseProfile(main) }; wait("the PIN again") { c.parental.request.value != null }; assertTrue(runBlocking { c.profiles.kidsInUse() })
+        s.onActivity { c.parental.request.value?.complete(true) }; wait("out") { runBlocking { !c.profiles.kidsInUse() } }
+    }
 }

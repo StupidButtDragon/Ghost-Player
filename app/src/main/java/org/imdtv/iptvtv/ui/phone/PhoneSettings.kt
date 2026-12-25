@@ -80,7 +80,7 @@ internal fun SupportCard(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Line(title: String, note: String? = null, icon: Int? = null, value: String? = null, on: Boolean? = null, onClick: () -> Unit) {
+internal fun Line(title: String, note: String? = null, icon: Int? = null, value: String? = null, on: Boolean? = null, onClick: () -> Unit) {
     val c = LocalTheme.current.colors
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).semantics { if (on != null) selected = on }.heightIn(min = 58.dp).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         if (icon != null) Glyph(icon, Modifier.padding(end = 14.dp), tint = c.accent)
@@ -145,6 +145,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
                 if (s.autoplayNext) Line(stringResource(R.string.still_title), stringResource(R.string.still_expl), value = if (s.stillWatching == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, s.stillWatching)) { sheet = "still" }
                 Line(stringResource(R.string.newep_title), stringResource(R.string.newep_expl), on = s.newEpisodeAlerts) { vm.update { it.copy(newEpisodeAlerts = !it.newEpisodeAlerts) } }
                 Line(stringResource(R.string.backup_title), stringResource(R.string.backup_expl), on = s.backupChannel) { vm.update { it.copy(backupChannel = !it.backupChannel) } }
+                Line(stringResource(R.string.dl_title), stringResource(R.string.dl_row_expl), R.drawable.ic_download, onClick = app::openDownloads)
                 if (s.recordingOn) Line(stringResource(R.string.live_tab_recordings), icon = R.drawable.ic_tab_recordings, onClick = onRecordings)
             }
             Block(stringResource(R.string.set_b_group_appearance)) {
@@ -202,7 +203,7 @@ internal fun PhoneProfiles(app: AppViewModel) {
         Text(stringResource(R.string.prof_who), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.White, modifier = Modifier.padding(vertical = 28.dp))
         LazyVerticalGrid(GridCells.Adaptive(130.dp), Modifier.widthIn(max = 640.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
             items(list, key = { it.id }) { p ->
-                Column(Modifier.clip(CARD).clickable(enabled = !busy) { if (p.pin == null) app.useProfile(p) else locked = p }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.clip(CARD).clickable(enabled = !busy) { if (p.pin == null) app.chooseProfile(p) else locked = p }.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     ProfileGhost(p.colour, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(22.dp)))
                     Text((if (p.pin != null) "🔒 " else "") + p.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
                 }
@@ -210,5 +211,5 @@ internal fun PhoneProfiles(app: AppViewModel) {
         }
         if (busy) Spinner(size = 28.dp)
     }
-    locked?.let { p -> PinPad(p.name, stringResource(R.string.prof_pin_enter), { Pin.matches(it, p.pin) }, onDismiss = { locked = null }) { locked = null; app.useProfile(p) } }
+    locked?.let { p -> PinPad(p.name, stringResource(R.string.prof_pin_enter), { Pin.matches(it, p.pin) }, onDismiss = { locked = null }) { locked = null; app.chooseProfile(p) } }
 }

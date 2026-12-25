@@ -162,8 +162,10 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
                         if (guide) PhoneGuide(live, onFull = full, onSearch = app::openSearch, onSoon = app::openSoon)
                         else PhoneLive(live, onFull = full, onPreviewFull = previewFull, onSearch = app::openSearch, onAdd = app::addPlaylist, playing = top !is Screen.Player)
                     }
-                    Screen.Vod -> Box(sides) { PhoneVod(vod, onOpen = app::open, onSearch = app::openSearch) }
-                    is Screen.Detail -> Box(Modifier.fillMaxSize()) { PhoneDetail(vod, shown.item, onBack = { app.back(); hush() }, onOpen = app::open) { version, url, title, episode, startMs ->
+                    Screen.Vod -> Box(sides) { PhoneVod(vod, onOpen = app::open, onSearch = app::openSearch, onDownloads = app::openDownloads) }
+                    is Screen.Actor -> Box(sides) { PhoneActor(vod, shown.id, shown.name, onBack = { app.back() }, onOpen = app::open) }
+                    Screen.Downloads -> Box(sides) { PhoneDownloads(vod, onBack = { app.back(); hush() }) { app.playFullScreen(it, live = false) } }
+                    is Screen.Detail -> Box(Modifier.fillMaxSize()) { PhoneDetail(vod, shown.item, onBack = { app.back(); hush() }, onOpen = app::open, onActor = { app.openActor(it.id, it.name) }, onDownloads = app::openDownloads) { version, url, title, episode, startMs ->
                         if (s.externalPlayer && !url.startsWith("smb://")) vod.play(url, version, episode, startMs, external = title)
                         else { live.player.stop(); vod.play(url, version, episode, startMs); app.playFullScreen(title, live = false) }
                     } }

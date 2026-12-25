@@ -57,7 +57,7 @@ import org.imdtv.iptvtv.ui.vod.*
 
 /** Movies and series: rows to browse, or one category as a grid. */
 @Composable
-internal fun PhoneVod(vod: VodViewModel, onOpen: (VodItem) -> Unit, onSearch: () -> Unit) {
+internal fun PhoneVod(vod: VodViewModel, onOpen: (VodItem) -> Unit, onSearch: () -> Unit, onDownloads: () -> Unit = {}) {
     val kind by vod.kind.collectAsState()
     val cats by vod.categories.collectAsState()
     val cat by vod.gridCategory.collectAsState()
@@ -66,14 +66,16 @@ internal fun PhoneVod(vod: VodViewModel, onOpen: (VodItem) -> Unit, onSearch: ()
     val progress by vod.progress.collectAsState()
     val updating by vod.updating.collectAsState()
     var pick by remember { mutableStateOf(false) }
+    var managing by remember { mutableStateOf(false) }
     val all = stringResource(R.string.vod_all)
     LaunchedEffect(kind) { vod.refreshResume() }
     Column(Modifier.fillMaxSize()) {
-        PageBar(stringResource(R.string.set_b_group_vod)) { if (updating) Spinner(size = 20.dp); IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch) }
+        PageBar(stringResource(R.string.set_b_group_vod)) { if (updating) Spinner(size = 20.dp); IconTap(R.drawable.ic_download, stringResource(R.string.dl_title), onClick = onDownloads); IconTap(R.drawable.ic_tab_search, stringResource(R.string.live_tab_search), onClick = onSearch) }
         Row(Modifier.fillMaxWidth().padding(horizontal = EDGE, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Chip(stringResource(R.string.live_tab_movies), kind == Kind.MOVIE) { vod.setKind(Kind.MOVIE) }
             Chip(stringResource(R.string.live_tab_series), kind == Kind.SERIES) { vod.setKind(Kind.SERIES) }
             Chip(cat?.name ?: stringResource(R.string.phone_categories), icon = R.drawable.ic_ph_down, modifier = Modifier.weight(1f, fill = false)) { pick = true }
+            if (cat?.ownListId() != null) IconTap(R.drawable.ic_ph_more, stringResource(R.string.lists_manage), size = 20.dp, target = 40.dp) { managing = true }
         }
         key(kind, cat?.id) {
             if (cat != null) LazyVerticalGrid(GridCells.Adaptive(104.dp), state = rememberLazyGridState(), contentPadding = PaddingValues(start = EDGE, end = EDGE, top = 8.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -85,18 +87,20 @@ internal fun PhoneVod(vod: VodViewModel, onOpen: (VodItem) -> Unit, onSearch: ()
                     // Asked for as the row comes up; what's in it is small print (a name and a poster each).
                     val own = vod.ownList(rc.category.id)
                     val list by if (own != null) own.collectAsState() else produceState<List<VodItem>?>(null, rc.category.id, rc.count) { value = vod.inCategory(rc.category.id, 20) }
-                    PosterRow(rc.category.name.ifEmpty { stringResource(R.string.vod_uncategorised) }, list ?: emptyList(), vod, onOpen, waiting = list == null, onAll = { vod.gridCategory.value = rc.category })
+                    PosterRow(rc.category.name.ifEmpty { stringResource(R.string.vod_uncategorised) }, list ?: emptyList(), vod, onOpen, waiting = list == null, onAll = { if (rc.category.id == VodViewModel.DOWNLOADS_ID) onDownloads() else vod.gridCategory.value = rc.category })
                 }
             }
         }
     }
     if (pick) PickSheet(stringResource(R.string.phone_categories), listOf(all) + cats.map { it.category.name.ifEmpty { stringResource(R.string.vod_uncategorised) } + "  ·  " + it.count }, cats.indexOfFirst { it.category.id == cat?.id } + 1, { pick = false }) {
-        vod.gridCategory.value = cats.getOrNull(it - 1)?.category; pick = false
+        pick = false
+        cats.getOrNull(it - 1)?.category.let { c -> if (c?.id == VodViewModel.DOWNLOADS_ID) onDownloads() else vod.gridCategory.value = c }
     }
+    if (managing) cat?.let { l -> l.ownListId()?.let { ListManager(vod, true, it, l.name) { managing = false } } } ?: run { managing = false }
 }
 
 @Composable
-private fun PosterRow(title: String, list: List<VodItem>, vod: VodViewModel, onOpen: (VodItem) -> Unit, waiting: Boolean = false, onAll: (() -> Unit)? = null) {
+internal fun PosterRow(title: String, list: List<VodItem>, vod: VodViewModel, onOpen: (VodItem) -> Unit, waiting: Boolean = false, onAll: (() -> Unit)? = null) {
     val progress by vod.progress.collectAsState()
     Row(Modifier.fillMaxWidth().then(if (onAll != null) Modifier.clickable(onClick = onAll) else Modifier).padding(start = EDGE, end = 10.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -110,7 +114,7 @@ private class Pick(val title: String, val episode: String, val startMs: Long, va
 
 /** A film's or series' page: what it is, Play, and a series' episodes by season. */
 @Composable
-internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, onOpen: (VodItem) -> Unit, onStart: (VodItem, String, String, String, Long) -> Unit) {
+internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, onOpen: (VodItem) -> Unit, onActor: (org.imdtv.iptvtv.data.addons.CastMember) -> Unit = {}, onDownloads: () -> Unit = {}, onStart: (VodItem, String, String, String, Long) -> Unit) {
     val c = LocalTheme.current.colors
     val details by vm.details.collectAsState()
     val allRows by vm.progress.collectAsState()
@@ -120,7 +124,7 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
     val rows = if (versions.size < 2) allRows else remember(allRows, versions, details) { sharedProgress(item, d?.episodes.orEmpty(), versions, allRows) { details[it.detailKey] } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    LaunchedEffect(item.id) { vm.loadDetail(item); vm.loadTmdb(item); vm.loadVersions(item) }
+    LaunchedEffect(item.id) { vm.loadDetail(item); vm.loadTmdb(item); vm.loadVersions(item); vm.loadExtras(item) }
     val tmdb = vm.tmdb.collectAsState().value[item.detailKey]
     var asking by remember { mutableStateOf(false) }
     var pick by remember { mutableStateOf<Pick?>(null) }
@@ -176,6 +180,17 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
         }
     }
     val like by produceState(emptyList<VodItem>(), item.categoryId) { value = item.categoryId?.let { id -> vm.inCategory(id, 30).filter { it.id != item.id } }.orEmpty() }
+    val saved = rememberDownloadActions(vm, item)
+    val savedNow = vm.downloads.collectAsState().value
+    var lists by remember { mutableStateOf(false) }
+    val kids = vm.kidsInUse.collectAsState().value
+    val cast = vm.extras.collectAsState().value[item.detailKey]?.cast.orEmpty()
+    val extra: @Composable (Boolean) -> Unit = { download ->
+        if (!kids) Chip(stringResource(R.string.trailer_btn)) { playTrailer(context, vm, item) }
+        if (download) if (item.kind == Kind.SERIES) Chip(stringResource(R.string.dl_add)) { saved.series = true }
+            else savedNow.let { saved.of(null) }.let { d -> Chip(downloadText(context, d), selected = d?.status == org.imdtv.iptvtv.data.downloads.DownloadStatus.DONE) { saved.press(null, item.name) } }
+        Chip(stringResource(R.string.lists_add)) { lists = true }
+    }
     val side = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     Box(Modifier.fillMaxSize()) {
         LazyColumn(state = rememberLazyListState(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
@@ -199,6 +214,7 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                             Chip(stringResource(if (later) R.string.watchlist_in else R.string.watchlist_add), selected = later, onClick = ::putBy)
                             if (at > 0) Chip(stringResource(R.string.vod_btn_from_start)) { play(item.streamUrl, item.name, "", 0) }
                             Chip(stringResource(if (seen) R.string.vod_btn_watched else R.string.vod_btn_mark_watched)) { watched(!seen) }
+                            extra(org.imdtv.iptvtv.data.downloads.canDownload(item.streamUrl))
                             if (stremio) Chip(stringResource(R.string.vod_btn_choose_source)) { item.streamUrl?.let { source(it, item.name, "", at) } }
                         }
                     } else {
@@ -209,13 +225,16 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                             Chip(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
                             Chip(stringResource(if (later) R.string.watchlist_in else R.string.watchlist_add), selected = later, onClick = ::putBy)
                             if (ne != null) Chip(stringResource(R.string.vod_btn_mark_episode_watched, ne.number)) { watched(true, ne.remoteId) }
+                            if (eps.size > 1) Chip(stringResource(R.string.shuffle_btn)) { vm.shuffle(item)?.let { play(it.streamUrl, name(it), it.remoteId, 0) } }
+                            extra(org.imdtv.iptvtv.data.downloads.canDownload(eps.firstOrNull()?.streamUrl))
                         }
                     }
                     d?.plot?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = 15.sp, lineHeight = 21.sp, color = Color(0xFFD5DDDE), maxLines = if (more) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { more = !more }.padding(vertical = 14.dp)) }
                     d?.director?.let { Text(stringResource(R.string.vod_director, it), fontSize = 13.sp, color = c.muted) }
-                    d?.cast?.let { Text(stringResource(R.string.vod_cast, it), fontSize = 13.sp, lineHeight = 18.sp, color = c.muted, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp)) }
+                    if (cast.isEmpty()) d?.cast?.let { Text(stringResource(R.string.vod_cast, it), fontSize = 13.sp, lineHeight = 18.sp, color = c.muted, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp)) }
                 }
             }
+            if (cast.isNotEmpty()) item("cast") { Box(Modifier.windowInsetsPadding(side)) { Column { CastRow(cast, onActor) } } }
             if (item.kind == Kind.SERIES) {
                 item("seasons") {
                     if (d == null) Quiet(stringResource(R.string.vod_loading_episodes))
@@ -231,7 +250,7 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
                         }
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text("${ep.number}. ${ep.title}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            ep.durationSecs?.takeIf { it > 0 }?.let { Text(duration(it * 1000L), fontSize = 12.sp, color = c.muted) }
+                            listOfNotNull(ep.durationSecs?.takeIf { it > 0 }?.let { duration(it * 1000L) }, savedNow.let { saved.of(ep) }?.let { downloadText(context, it) }).takeIf { it.isNotEmpty() }?.let { Text(it.joinToString("  ·  "), fontSize = 12.sp, color = c.muted) }
                             ep.plot?.let { Text(it, fontSize = 12.sp, lineHeight = 16.sp, color = c.muted, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
                         }
                         IconTap(R.drawable.ic_ph_more, stringResource(R.string.phone_more), size = 20.dp, target = 40.dp) { menu = ep }
@@ -249,7 +268,10 @@ internal fun PhoneDetail(vm: VodViewModel, item: VodItem, onBack: () -> Unit, on
             if (resumeAt(r) > 0) SheetRow(stringResource(R.string.vod_menu_play_from_start), icon = R.drawable.ic_ph_prev) { menu = null; play(ep.streamUrl, name(ep), ep.remoteId, 0) }
             if (stremio) SheetRow(stringResource(R.string.vod_btn_choose_source), icon = R.drawable.ic_ph_guide) { menu = null; source(ep.streamUrl, name(ep), ep.remoteId, resumeAt(r)) }
             SheetRow(stringResource(if (r?.completed == true) R.string.vod_menu_mark_unwatched else R.string.vod_btn_mark_watched), icon = R.drawable.ic_ph_star_off) { menu = null; watched(r?.completed != true, ep.remoteId) }
+            if (org.imdtv.iptvtv.data.downloads.canDownload(ep.streamUrl)) SheetRow(downloadText(context, saved.of(ep)), icon = R.drawable.ic_download) { menu = null; saved.press(ep, name(ep)) }
         }
     }
+    if (lists) ListsMenu(vm, item, phone = true) { lists = false }
+    DownloadMenus(vm, saved, item, next?.episode, eps.filter { it.season == season }, phone = true, onAll = onDownloads)
     pick?.let { p -> PickSheet(p.title, p.labels, p.focus, { pick = null }) { i -> pick = null; p.choose(i) } }
 }

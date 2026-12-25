@@ -49,13 +49,14 @@ class StreamCapture(
     private class Ended(val end: CaptureEnd) : Exception()
 
     /** [wholeFile]: a recording of the past (catch-up): the end of the stream is the end, and a drop reconnects from the byte it
-     *  reached (an HTTP range) instead of the live edge. [from]: bytes already saved by an earlier run (resuming). */
+     *  reached (an HTTP range) instead of the live edge. [from]: bytes already saved by an earlier run (resuming).
+     *  [onOpen]: what the server says it is sending: its type, and the whole file's length. */
     suspend fun capture(req: StreamRequest, out: OutputStream, deadline: Long, freeBytes: () -> Long?, wholeFile: Boolean = false, from: Long = 0,
-                        onBytes: (Long) -> Unit): CaptureEnd = capture(req, out, { deadline }, freeBytes, wholeFile, from, onBytes)
+                        onOpen: (type: String?, total: Long?) -> Unit = { _, _ -> }, onBytes: (Long) -> Unit): CaptureEnd = capture(req, out, { deadline }, freeBytes, wholeFile, from, onOpen, onBytes)
 
     /** [deadline] is asked each time: it moves when another recording joins ([SharedCapture]). */
     suspend fun capture(req: StreamRequest, out: OutputStream, deadline: () -> Long, freeBytes: () -> Long?, wholeFile: Boolean = false, from: Long = 0,
-                        onBytes: (Long) -> Unit): CaptureEnd =
+                        onOpen: (type: String?, total: Long?) -> Unit = { _, _ -> }, onBytes: (Long) -> Unit): CaptureEnd =
         withContext(Dispatchers.IO) {
             if (req.url.substringBefore('?').endsWith(".mpd", ignoreCase = true)) return@withContext CaptureEnd.Unsupported("DASH")
             val w = CaptureWriter(out, freeBytes, onBytes)
@@ -76,6 +77,7 @@ class StreamCapture(
                                 if (!r.isSuccessful) throw if (w.total == 0L && from == 0L) Ended(CaptureEnd.Refused(r.code)) else IOException("HTTP ${r.code}")
                                 // Asked to go on from a byte but sent from the start: appending would repeat the programme.
                                 if (wholeFile && at > 0 && r.code != 206) throw Ended(CaptureEnd.CantResume)
+                                onOpen(r.header("Content-Type"), r.body!!.contentLength().takeIf { it >= 0 }?.let { it + if (r.code == 206) at else 0 })
                                 val body = r.body!!.source()
                                 body.request(16)
                                 if (body.buffer.snapshot().utf8().removePrefix("\uFEFF").startsWith("#EXTM3U")) {

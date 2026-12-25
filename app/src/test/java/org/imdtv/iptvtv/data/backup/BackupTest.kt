@@ -722,4 +722,33 @@ class BackupTest {
         assertEquals(5_000L, b.db.progressDao().all(here).single().positionMs)
         assertEquals(emptySet<String>(), b.settings.settings.first().sportsTeams)
     }
+
+    @Test fun listsRoundTripAndAnOldBackupLeavesThemAlone() = runTest {
+        val a = env()
+        val p = a.providers.add(xtream()).also { a.providers.syncNow(it) }
+        val film = a.db.movieDao().remoteIds(p).single().id
+        a.db.titleListDao().run { add(listOf(org.imdtv.iptvtv.data.db.TitleListItemEntity(named("For the weekend"), p, Kind.MOVIE, film, 1))) }
+        a.settings.update { it.copy(downloadWifiOnly = false) }
+        val file = decodeBackup(encodeBackup(a.backup.create(withLogins = true)))
+        val b = env()
+        repeat(2) { b.backup.restore(file, emptyMap(), { true }, { it.message.orEmpty() }) }
+        val here = b.db.providerDao().ids().single(); val filmHere = b.db.movieDao().remoteIds(here).single().id
+        assertEquals(listOf("For the weekend" to filmHere), b.db.titleListDao().titles(0).map { it.name to it.item.itemId }); assertEquals(1, b.db.titleListDao().of(0).size)
+        assertFalse(b.settings.settings.first().downloadWifiOnly)
+        a.db.titleListDao().clear(p); val now = a.backup.syncSnapshot()
+        b.backup.mirror(now.copy(backup = now.backup.copy(playlists = now.backup.playlists.map { it.copy(lists = null) }))) {}
+        assertEquals(1, b.db.titleListDao().titles(0).size)
+        b.backup.mirror(now) {}; assertEquals(0, b.db.titleListDao().titles(0).size)
+    }
+
+    @Test fun aChildsProfileKeepsItsLockThroughABackup() = runTest {
+        val a = env(); val pa = org.imdtv.iptvtv.data.profile.Profiles(a.db.profileDao(), a.settings)
+        a.providers.add(xtream()).also { a.providers.syncNow(it) }
+        a.settings.update { it.copy(parentalOn = true, parentalPin = org.imdtv.iptvtv.data.parental.Pin.hash("1234")) }
+        pa.ensureMain("Mum"); pa.add("Kim", 1); assertTrue(pa.setKids(a.db.profileDao().all().last().id, true))
+        val file = decodeBackup(encodeBackup(a.backup.create(withLogins = true)))
+        val b = env(); b.backup.restore(file, emptyMap(), { true }, { it.message.orEmpty() })
+        val s = b.settings.settings.first(); val kids = b.db.profileDao().all().filter { it.kids }.map { it.name }
+        assertEquals("a child's profile only ever with a PIN to lock it", if (s.parentalOn && s.parentalPin != null) listOf("Kim") else emptyList<String>(), kids)
+    }
 }

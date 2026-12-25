@@ -189,6 +189,14 @@ class MigrationTest {
         }
     }
 
+    @Test fun v37ToV38AddsListsDownloadsAndKidsProfiles() {
+        helper.createDatabase(DB, 37).use { db -> db.execSQL("INSERT INTO profile (id,name,colour,active) VALUES (1,'Me',0,1)") }
+        helper.runMigrationsAndValidate(DB, 38, true).use { db ->
+            for (t in listOf("title_list", "title_list_item", "download")) db.query("SELECT count(*) FROM $t").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+            db.query("SELECT kids FROM profile").use { it.moveToFirst(); assertEquals("nobody becomes a child", 0, it.getInt(0)) }
+        }
+    }
+
     @Test fun v36ToV37AddsTheWatchlist() {
         helper.createDatabase(DB, 36).close()
         helper.runMigrationsAndValidate(DB, 37, true).use { db ->

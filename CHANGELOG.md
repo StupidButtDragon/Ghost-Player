@@ -2,6 +2,16 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.13.0
+
+- **Downloads:** save a film, an episode or a whole season and watch it without the internet. Press **Download** on its page, or hold OK on an episode. The new Downloads page pauses, resumes and deletes them. Downloads wait for Wi-Fi unless you change that, and wait while you watch if your playlist allows only one stream at a time
+- **My Lists:** make your own lists, such as "For the weekend", with **+ Add to a List** on any film or series. Each list gets its own row on Home and in Movies and Series, and each profile has its own lists
+- **Shuffle:** a button on a series' page plays its episodes in a random order, and doesn't repeat one until all have played
+- **Trailers:** a button on every film and series opens the trailer in YouTube, or searches YouTube for it
+- **Cast:** with a TMDB key, see who is in a film or series. Pick an actor to read about them and see what else in your playlists they are in
+- **Kids Profiles:** Settings › Profiles can make a profile a kids one. The parental lock stays on in it, and leaving it or opening Settings needs the parental PIN. Turn on Parental Controls first
+- Fixed: the app could close by itself in the first moment after opening, when its settings file was just being made
+
 ## 1.12.0
 
 - **Watchlist:** put films and series by for later with the new **+ Watchlist** button on their page. They get a row of their own on Home and in Movies and Series, and each profile has its own list

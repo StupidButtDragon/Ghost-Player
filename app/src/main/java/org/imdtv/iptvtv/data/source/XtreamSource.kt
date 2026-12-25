@@ -235,6 +235,7 @@ class XtreamSource(
             durationSecs = info?.durationSecs,
             height = videoHeight(info?.video),
             tmdbId = tmdbNumber(info?.tmdbId ?: info?.tmdb),
+            trailer = org.imdtv.iptvtv.data.addons.youtubeId(info?.trailer),
         )
     }
 
@@ -280,7 +281,7 @@ class XtreamSource(
         )
         // Providers sometimes repeat an episode id; duplicate list keys crash the detail screen.
         return SeriesDetail(series, firstUrl(info?.backdropPath), info?.plot, info?.genre, episodes.distinctBy { it.remoteId },
-            tmdbNumber(info?.tmdb ?: info?.tmdbId))
+            tmdbNumber(info?.tmdb ?: info?.tmdbId), org.imdtv.iptvtv.data.addons.youtubeId(info?.trailer))
     }
 
     override fun epgUrls() = listOf(

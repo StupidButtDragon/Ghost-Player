@@ -451,7 +451,7 @@ class MainActivity : ComponentActivity() {
                         else when {
                             card != null -> XcubeVod(vod, card, app::open, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) })
                             themeId == ThemeId.CELESTIAL_RETRO && grid == null -> retroMenu(tab)
-                            else -> VodHomeScreen(vod, nav, onOpen = app::open, twoRows = settings.vodTwoRows, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) })
+                            else -> VodHomeScreen(vod, nav, onOpen = app::open, twoRows = settings.vodTwoRows, onUsePlaylist = { live.usePlaylistAt(it.providerId, null) }, onDownloads = app::openDownloads)
                         }
                         Screen.Search -> when {
                             card != null -> org.imdtv.iptvtv.ui.search.SearchScreen(searchVm, {}, searchChannel, app::open, live = live, lists = true,
@@ -473,7 +473,9 @@ class MainActivity : ComponentActivity() {
                             if (settings.externalPlayer && !url.startsWith("smb://")) vod.play(url, version, episode, startMs, external = title)
                             // The live preview's last picture showed until the movie loaded (Celestial Q keeps the preview playing).
                             else { live.player.stop(); vod.play(url, version, episode, startMs); app.playFullScreen(title, live = false) }
-                        }, onOpen = app::open)
+                        }, onOpen = app::open, onActor = { app.openActor(it.id, it.name) }, onDownloads = app::openDownloads)
+                        is Screen.Actor -> org.imdtv.iptvtv.ui.vod.ActorScreen(vod, top.id, top.name, app::open)
+                        Screen.Downloads -> org.imdtv.iptvtv.ui.vod.DownloadsScreen(vod) { app.playFullScreen(it, live = false) }
                         Screen.MultiWatch -> MultiWatchHost()
                         is Screen.Player -> Unit // drawn over the screens, below
                         // A theme without a Home page, picked while on it, goes to Live.
