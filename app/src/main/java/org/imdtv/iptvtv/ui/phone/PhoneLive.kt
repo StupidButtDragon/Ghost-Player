@@ -195,6 +195,7 @@ internal fun ChannelSheet(live: LiveViewModel, ch: ChannelEntity, onFull: (Chann
             if (ch.hasCatchUp) SheetRow(stringResource(R.string.live_menu_catchup), icon = R.drawable.ic_ph_prev) { list = true }
             val fav = ch.id in favs
             SheetRow(stringResource(if (fav) R.string.live_menu_fav_remove else R.string.live_menu_fav_add), icon = if (fav) R.drawable.ic_ph_star else R.drawable.ic_ph_star_off) { live.toggleFavourite(ch); onDismiss() }
+            SheetRow(stringResource(R.string.multi_add), icon = R.drawable.ic_ph_multi) { onDismiss(); live.multiWatch.tryEmit(ch) }
             if (recording) SheetRow(stringResource(R.string.live_menu_record_now), icon = R.drawable.ic_tab_recordings) { live.recordNow(ch); onDismiss() }
             SheetRow(stringResource(R.string.live_menu_hide), icon = R.drawable.ic_ph_close) { live.hide(ch); onDismiss() }
         }

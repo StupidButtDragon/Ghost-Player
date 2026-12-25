@@ -102,6 +102,13 @@ internal fun PhoneHome(m: PhoneModels, onFull: (ChannelEntity) -> Unit, onSearch
             if (sport.isNotEmpty() && "sport" !in hidden) item("sport") { Channels(R.string.home_row_sport, sport, live, now, onLong = { menu = it }) { ch, _ -> onFull(ch) } }
             if (soon.isNotEmpty() && "soon" !in hidden) item("soon") { Channels(R.string.home_row_soon, soon.map { it.ch to it.p }, live, now, onLong = { menu = it }) { ch, p -> if (p != null) open = ch to p else onFull(ch) } }
             if (recents.isNotEmpty() && "recent" !in hidden) item("recent") { Channels(R.string.home_row_recent, recents.map { it to onNow(progs, it, now) }, live, now, onLong = { menu = it }) { ch, _ -> onFull(ch) } }
+            if (!empty && "multiview" !in hidden) item("multiview") {
+                Head(stringResource(R.string.home_row_multiview))
+                Row(Modifier.padding(horizontal = EDGE).fillMaxWidth().clip(CARD).background(Color(0x1AFFFFFF)).clickable(onClick = m.app::openMultiWatch).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Glyph(R.drawable.ic_ph_multi, size = 28.dp, tint = LocalTheme.current.colors.accent)
+                    Text(stringResource(R.string.home_multiview_card), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color.White, modifier = Modifier.padding(start = 14.dp))
+                }
+            }
         }
     }
     menu?.let { ChannelSheet(live, it, onFull) { menu = null } }

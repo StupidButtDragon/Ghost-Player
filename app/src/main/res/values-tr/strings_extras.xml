@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Çocuk: ebeveyn kilidi hep açık</string>
     <string name="prof_kids_need">Önce Ebeveyn Denetimlerini aç. Çocuk profili o PIN ile kilitlenir.</string>
     <string name="prof_kids_parental">Bir çocuk profili bu PIN ile kilitli. Önce onu yetişkin profili yap.</string>
+    <string name="kids_cats_row">Kategorileri Seç</string>
+    <string name="kids_cats_title">%1$s neleri görebilir</string>
+    <string name="kids_cats_expl">Bu profilde yalnızca işaretli kategoriler görünür: canlı TV, filmler, diziler, arama ve indirilenler. Yeni kategoriler siz işaretleyene kadar gizli kalır.</string>
+    <string name="kids_cats_all">Her şey</string>
+    <string name="kids_cats_suggest">Yalnızca çocuk kategorileri (%1$d)</string>
+    <string name="prof_kids_row_limited">Çocuk · yalnızca seçilen kategoriler</string>
+    <string name="dl_to">İndirilenleri Kaydet</string>
+    <string name="dl_to_expl">Yeni indirmeler için. Var olanlar yerinde kalır.</string>
+    <string name="dl_to_note">Bir sürücüde veya hafıza kartında uygulamanın kendi klasörü vardır ve uygulamayı kaldırırsanız silinir. Kendi seçtiğiniz klasör kalır.</string>
+    <string name="dl_to_folder">Klasörünüz</string>
+    <string name="dl_to_choose">Klasör seç…</string>
+    <string name="dl_to_gone">%1$s (bağlı değil)</string>
+    <string name="dl_to_no_picker">Bu cihazda klasör seçici yok.</string>
+    <string name="dl_f_place">Sürücüye veya klasöre ulaşılamıyor. Yeniden bağlayın ya da başka bir yer seçin.</string>
+    <string name="sound_title">Arka Planda Ses</string>
+    <string name="sound_expl">Telefonu kilitlediğinizde veya başka uygulama açtığınızda ses devam eder</string>
+    <string name="sound_only">Yalnızca Ses</string>
+    <string name="sound_stop">Durdur</string>
+    <string name="multi_phone_hint">Sesini duymak için bir görüntüye dokunun. Tam ekran için iki kez dokunun.</string>
+    <string name="multi_none">Burada kanal yok</string>
 </resources>

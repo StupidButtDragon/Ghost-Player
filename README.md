@@ -5,7 +5,7 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml` or `.xml.gz`, matched to channels automatically
-- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline, your own lists, kids profiles, search (by voice too), what's on soon, sound with the screen off, parental locks
+- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
 - **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes (Ghost Glass is the default), 14 languages
 
 Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.
@@ -108,6 +108,8 @@ share it, even for money, but anyone you give the APK to must be able to get its
 Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts), Skip Intro and the layout of the TV guide's buttons and settings come from [OwnTV](https://github.com/ahXN00/OwnTV); the phone version's layout follows OwnTV Mobile. Both are by ahXN00, also GPL-3.0.
 
 The idea for the automatic backup channel comes from [VesperTV](https://github.com/NoXqc/VesperTV) by NoXqc, also GPL-3.0; no code was copied.
+
+The ideas for sound with the phone locked, Multi-Watch on a phone and choosing the download folder come from OwnTV Mobile; no code was copied for them.
 
 The ideas for downloads, named lists, kids profiles, trailers with a cast, and Shuffle come from [IPTVnator](https://github.com/4gray/iptvnator) by 4gray, under the MIT License; no code was copied.
 

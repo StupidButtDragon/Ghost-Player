@@ -539,7 +539,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun lockedNow(ch: ChannelEntity, on: GuideProgramme?): Boolean {
         val s = c.settings.settings.first() // not settings.value: at app start it still holds the defaults (parental off)
         if (!s.parentalOn) return false
-        return s.parentalLocked(ch.parentalLock || ch.categoryId?.let { c.db.categoryDao().get(it) }?.parentalLock == true, on?.ageRating)
+        return s.parentalLocked(ch.parentalLock || ch.categoryId?.let { c.db.categoryDao().get(it) }?.let { it.parentalLock || it.blocked } == true, on?.ageRating)
     }
     private suspend fun onNow(ch: ChannelEntity): GuideProgramme? = System.currentTimeMillis().let { now ->
         guide.programmes(listOf(ch), now, now + 1)[ch.id].orEmpty().firstOrNull { it.start <= now && now < it.stop }
@@ -618,7 +618,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
         if (!c.parental.allow(lockedNow(ch, on), "c${ch.id}", on?.stop ?: (System.currentTimeMillis() + 3_600_000L), ask = true)) return false
         val p = c.db.providerDao().get(ch.providerId) ?: return false
         val src = if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.pick(c.db, c.iptvHttp, ch, settings.value.mergeBy, p.userAgent, p.login()) else ch
-        pm.play(src.streamUrl, p.userAgent, p.login(), drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch))
+        kotlinx.coroutines.withContext(Dispatchers.Main.immediate) { pm.play(src.streamUrl, p.userAgent, p.login(), drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch)) }
         return true
     }
 

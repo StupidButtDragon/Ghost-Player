@@ -486,6 +486,10 @@ data class AppSettings(
     val newEpisodeAlerts: Boolean = true,
     /** Downloads wait for Wi-Fi (or a cable): never on mobile data. */
     val downloadWifiOnly: Boolean = true,
+    /** Where new downloads go: null, HERE, a drive's folder or a picked folder (data.downloads.downloadStore). This device's own: never in a backup. */
+    val downloadTo: String? = null,
+    /** Phone: what plays goes on as sound with the screen locked or another app in front. */
+    val backgroundSound: Boolean = true,
     /** A live channel that won't play is swapped for another copy of it, merged or not. */
     val backupChannel: Boolean = true,
 ) {

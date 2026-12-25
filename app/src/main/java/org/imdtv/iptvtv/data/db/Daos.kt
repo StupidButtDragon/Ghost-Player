@@ -16,6 +16,11 @@ import org.imdtv.iptvtv.data.model.Kind
 
 /** SQLite on older Android caps bound variables at 999; chunk id lists below that. */
 internal const val SQL_CHUNK = 900
+/** 1 while a child kept to chosen categories is watching: a title without any category isn't one the parent chose. */
+private const val KEPT = "EXISTS (SELECT 1 FROM profile WHERE active = 1 AND kids = 1 AND limited = 1)"
+/** Of a channel, movie or series row whose table has no other "categoryId": not in a category kept from the child whose profile is in use. */
+private const val SEEN = "(CASE WHEN categoryId IS NULL THEN NOT $KEPT ELSE categoryId NOT IN (SELECT id FROM category WHERE blocked = 1) END)"
+
 /** SportsHub, On now: how many copies of a channel (HD, SD, backup…) sharing one guide are listed. */
 internal const val MAX_COPIES = 6
 
@@ -24,7 +29,7 @@ private const val CATCH_UP_FROM = """FROM channel ch LEFT JOIN channel h ON h.id
               LEFT JOIN category c ON c.id = coalesce(h.categoryId, ch.categoryId)
               WHERE ch.providerId = :providerId AND ch.archiveDays IS NOT NULL AND ch.hidden = 0
                 AND (ch.mergedInto IS NULL OR h.archiveDays IS NULL AND h.hidden = 0 AND h.mergedInto IS NULL)
-                AND (coalesce(c.hidden, 0) = 0 OR coalesce(h.id, ch.id) IN (SELECT channelId FROM custom_group_channel)
+                AND coalesce(c.blocked, $KEPT) = 0 AND (coalesce(c.hidden, 0) = 0 OR coalesce(h.id, ch.id) IN (SELECT channelId FROM custom_group_channel)
                      OR coalesce(h.id, ch.id) IN (SELECT itemId FROM favourite WHERE providerId = :providerId AND kind = 'LIVE'))"""
 
 data class CategoryCount(val categoryId: Long?, val n: Int)
@@ -77,7 +82,7 @@ private fun ProviderEntity.opened() = copy(url = Secrets.decrypt(url).orEmpty(),
 
 @Dao
 abstract class CategoryDao {
-    @Query("SELECT * FROM category WHERE providerId = :providerId AND kind = :kind AND hidden = 0 ORDER BY sortOrder, name")
+    @Query("SELECT * FROM category WHERE providerId = :providerId AND kind = :kind AND hidden = 0 AND blocked = 0 ORDER BY sortOrder, name")
     abstract fun observeVisible(providerId: Long, kind: Kind): Flow<List<CategoryEntity>>
 
     /** All categories of a kind for a provider (used by sync to match on remoteId). */
@@ -135,7 +140,7 @@ data class ArchiveDays(val id: String, val days: Int)
 data class MergeCount(val id: Long, val n: Int)
 
 /** A name to search; [number] is the shown channel number (custom first). */
-data class SearchRow(val id: Long, val name: String, val customName: String?, val number: Int?, val categoryId: Long?)
+data class SearchRow(val id: Long, val name: String, val customName: String?, val number: Int?, val categoryId: Long?, /** Kept from the child whose profile is in use (channels). */ val blocked: Boolean = false)
 
 /** [country] as detectCountry gives it, null = none detected. */
 data class CountryCount(val country: String?, val channels: Int, val hidden: Boolean)
@@ -154,7 +159,7 @@ abstract class ChannelDao {
 
     /** Home › Sport On Now: channels of [providerId]'s visible, unlocked live categories named like "Sport" (from the naijaping fork). */
     @Query("""SELECT ch.* FROM channel ch JOIN category c ON c.id = ch.categoryId
-              WHERE ch.providerId = :providerId AND c.kind = 'LIVE' AND c.hidden = 0 AND c.parentalLock = 0 AND lower(c.name) LIKE '%sport%'
+              WHERE ch.providerId = :providerId AND c.kind = 'LIVE' AND c.hidden = 0 AND c.blocked = 0 AND c.parentalLock = 0 AND lower(c.name) LIKE '%sport%'
                 AND ch.hidden = 0 AND ch.mergedInto IS NULL AND ch.parentalLock = 0
               ORDER BY coalesce(ch.customNumber, ch.number) IS NULL, coalesce(ch.customNumber, ch.number) LIMIT :limit""")
     abstract suspend fun sportChannels(providerId: Long, limit: Int): List<ChannelEntity>
@@ -162,7 +167,7 @@ abstract class ChannelDao {
     /** Automatic Backup Channel: channels in use whose name has [word], beside [id]; hidden and locked ones left out. */
     @Query("""SELECT ch.* FROM channel ch JOIN provider p ON p.id = ch.providerId LEFT JOIN category c ON c.id = ch.categoryId
               WHERE (p.enabled = 1 OR p.id = :own) AND ch.id != :id AND ch.hidden = 0 AND ch.parentalLock = 0
-                AND (c.id IS NULL OR (c.hidden = 0 AND c.locked = 0 AND c.parentalLock = 0)) AND ch.name LIKE '%' || :word || '%'""")
+                AND (c.id IS NULL AND NOT $KEPT OR (c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0)) AND ch.name LIKE '%' || :word || '%'""")
     abstract suspend fun copies(own: Long, id: Long, word: String): List<ChannelEntity>
 
     /** Whether the playlist has any live channel at all, hidden ones included. */
@@ -197,9 +202,9 @@ abstract class ChannelDao {
     @Query("SELECT * FROM channel WHERE id = :id") abstract suspend fun get(id: Long): ChannelEntity?
     @Query("SELECT * FROM channel WHERE id IN (:ids)") abstract suspend fun byIds(ids: List<Long>): List<ChannelEntity>
 
-    /** Search: visible channels in visible (or no) categories, slim rows. */
+    /** Search: visible channels in visible (or no) categories, slim rows. Those a child may not see are marked, not left out: recording rules look at them too. */
     @Query(
-        """SELECT ch.id, ch.name, ch.customName, coalesce(ch.customNumber, ch.number) AS number, ch.categoryId FROM channel ch
+        """SELECT ch.id, ch.name, ch.customName, coalesce(ch.customNumber, ch.number) AS number, ch.categoryId, coalesce(c.blocked, $KEPT) AS blocked FROM channel ch
            LEFT JOIN category c ON c.id = ch.categoryId WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND coalesce(c.hidden, 0) = 0"""
     )
     abstract suspend fun searchable(providerId: Long): List<SearchRow>
@@ -207,7 +212,7 @@ abstract class ChannelDao {
     /** Visible channels in visible (or no) categories, in the playlist's order. */
     @Query(
         """SELECT ch.id, ch.name, c.country FROM channel ch LEFT JOIN category c ON c.id = ch.categoryId
-           WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND coalesce(c.hidden, 0) = 0
+           WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND coalesce(c.hidden + c.blocked, $KEPT) = 0
            ORDER BY c.sortOrder, ch.id"""
     )
     abstract suspend fun popularRows(providerId: Long): List<PopularRow>
@@ -217,15 +222,15 @@ abstract class ChannelDao {
         """SELECT ch.id, coalesce(ch.customName, ch.name) AS name, c.name AS category, c.country, (SELECT e.genre FROM epg_link l JOIN epg_channel e
              ON e.sourceId = l.sourceId AND e.xmltvId = l.xmltvId WHERE l.channelId = ch.id AND e.genre IS NOT NULL LIMIT 1) AS guideGenre
            FROM channel ch LEFT JOIN category c ON c.id = ch.categoryId
-           WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND ch.parentalLock = 0 AND coalesce(c.hidden, 0) = 0 AND coalesce(c.parentalLock, 0) = 0
+           WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND ch.parentalLock = 0 AND coalesce(c.hidden + c.blocked, $KEPT) = 0 AND coalesce(c.parentalLock, 0) = 0
            ORDER BY c.sortOrder, coalesce(ch.customNumber, ch.number) IS NULL, coalesce(ch.customNumber, ch.number), ch.id"""
     )
     abstract fun observeAutoRows(providerId: Long): Flow<List<org.imdtv.iptvtv.data.repo.AutoRow>>
-    @Query("SELECT * FROM channel WHERE id IN (:ids) AND hidden = 0 AND mergedInto IS NULL") abstract fun observeShown(ids: List<Long>): Flow<List<ChannelEntity>>
+    @Query("SELECT * FROM channel WHERE id IN (:ids) AND hidden = 0 AND mergedInto IS NULL AND $SEEN") abstract fun observeShown(ids: List<Long>): Flow<List<ChannelEntity>>
 
     /** Visible channels whose displayed number is [n]; a custom number comes before a provider number. */
     @Query("""SELECT ch.* FROM channel ch LEFT JOIN category cat ON cat.id = ch.categoryId
-              WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND coalesce(cat.hidden, 0) = 0 AND coalesce(ch.customNumber, ch.number) = :n
+              WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND coalesce(cat.hidden + cat.blocked, $KEPT) = 0 AND coalesce(ch.customNumber, ch.number) = :n
               ORDER BY ch.customNumber IS NULL, ch.id""")
     abstract suspend fun byNumber(providerId: Long, n: Int): List<ChannelEntity>
 
@@ -251,7 +256,7 @@ abstract class ChannelDao {
         """SELECT ch.* FROM channel ch JOIN favourite f ON f.itemId = ch.id AND f.providerId = ch.providerId AND f.kind = 'LIVE'
            JOIN provider p ON p.id = ch.providerId
            WHERE (ch.providerId = :providerId OR NOT :own AND p.enabled = 1 AND instr(',' || p.contentOff || ',', ',LIVE,') = 0)
-             AND ch.hidden = 0 AND ch.mergedInto IS NULL ORDER BY f.sortOrder, f.addedAt DESC"""
+             AND ch.hidden = 0 AND ch.mergedInto IS NULL AND $SEEN ORDER BY f.sortOrder, f.addedAt DESC"""
     )
     /** [own] (#190 Favourites per playlist): only [providerId]'s. */
     abstract fun observeFavourites(providerId: Long, own: Boolean = false): Flow<List<ChannelEntity>>
@@ -334,7 +339,7 @@ abstract class ChannelDao {
 abstract class MovieDao {
     /** Automatic library: the titles of [providerIds] in shown, unlocked categories, newest first. */
     @Query("""SELECT m.id, m.providerId, m.name, m.year, m.addedAt FROM movie m JOIN category c ON c.id = m.categoryId
-              WHERE m.providerId IN (:providerIds) AND c.hidden = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.addedAt DESC""")
+              WHERE m.providerId IN (:providerIds) AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.addedAt DESC""")
     abstract suspend fun titles(providerIds: List<Long>): List<TitleRow>
     @Update(entity = MovieEntity::class) abstract suspend fun updateFromProvider(list: List<MovieFromProvider>)
     @Query("SELECT * FROM movie WHERE providerId = :providerId")
@@ -358,10 +363,12 @@ abstract class MovieDao {
     /** The quality pop-up: titles containing [run] (letters or digits only), checked closer by versionsOf. */
     @Query("SELECT id, name, year, categoryId FROM movie WHERE providerId = :providerId AND name LIKE '%' || :run || '%'")
     abstract suspend fun containing(providerId: Long, run: String): List<org.imdtv.iptvtv.ui.vod.VersionRow>
-    @Query("SELECT * FROM movie WHERE id IN (:ids)") abstract suspend fun byIds(ids: List<Long>): List<MovieEntity>
+    @Query("SELECT * FROM movie WHERE id IN (:ids) AND $SEEN") abstract suspend fun byIds(ids: List<Long>): List<MovieEntity>
+    /** As [byIds], whoever is watching (backups). */
+    @Query("SELECT * FROM movie WHERE id IN (:ids)") abstract suspend fun anyByIds(ids: List<Long>): List<MovieEntity>
     @Query(
-        """SELECT m.id, m.name, NULL AS customName, NULL AS number, m.categoryId FROM movie m
-           LEFT JOIN category c ON c.id = m.categoryId WHERE m.providerId = :providerId AND coalesce(c.hidden, 0) = 0"""
+        """SELECT m.id, m.name, NULL AS customName, NULL AS number, m.categoryId, 0 AS blocked FROM movie m
+           LEFT JOIN category c ON c.id = m.categoryId WHERE m.providerId = :providerId AND coalesce(c.hidden + c.blocked, $KEPT) = 0"""
     )
     abstract suspend fun searchable(providerId: Long): List<SearchRow>
     @Query("SELECT categoryId, count(*) AS n FROM movie WHERE providerId = :providerId GROUP BY categoryId")
@@ -387,7 +394,7 @@ abstract class MovieDao {
 abstract class SeriesDao {
     /** Automatic library: the titles of [providerIds] in shown, unlocked categories, newest first. */
     @Query("""SELECT m.id, m.providerId, m.name, m.year, m.addedAt FROM series m JOIN category c ON c.id = m.categoryId
-              WHERE m.providerId IN (:providerIds) AND c.hidden = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.addedAt DESC""")
+              WHERE m.providerId IN (:providerIds) AND c.hidden = 0 AND c.blocked = 0 AND c.locked = 0 AND c.parentalLock = 0 ORDER BY m.addedAt DESC""")
     abstract suspend fun titles(providerIds: List<Long>): List<TitleRow>
     @Update(entity = SeriesEntity::class) abstract suspend fun updateFromProvider(list: List<SeriesFromProvider>)
     @Query("SELECT * FROM series WHERE providerId = :providerId")
@@ -410,10 +417,12 @@ abstract class SeriesDao {
     /** The quality pop-up: titles containing [run] (letters or digits only), checked closer by versionsOf. */
     @Query("SELECT id, name, year, categoryId FROM series WHERE providerId = :providerId AND name LIKE '%' || :run || '%'")
     abstract suspend fun containing(providerId: Long, run: String): List<org.imdtv.iptvtv.ui.vod.VersionRow>
-    @Query("SELECT * FROM series WHERE id IN (:ids)") abstract suspend fun byIds(ids: List<Long>): List<SeriesEntity>
+    @Query("SELECT * FROM series WHERE id IN (:ids) AND $SEEN") abstract suspend fun byIds(ids: List<Long>): List<SeriesEntity>
+    /** As [byIds], whoever is watching (backups). */
+    @Query("SELECT * FROM series WHERE id IN (:ids)") abstract suspend fun anyByIds(ids: List<Long>): List<SeriesEntity>
     @Query(
-        """SELECT s.id, s.name, NULL AS customName, NULL AS number, s.categoryId FROM series s
-           LEFT JOIN category c ON c.id = s.categoryId WHERE s.providerId = :providerId AND coalesce(c.hidden, 0) = 0"""
+        """SELECT s.id, s.name, NULL AS customName, NULL AS number, s.categoryId, 0 AS blocked FROM series s
+           LEFT JOIN category c ON c.id = s.categoryId WHERE s.providerId = :providerId AND coalesce(c.hidden + c.blocked, $KEPT) = 0"""
     )
     abstract suspend fun searchable(providerId: Long): List<SearchRow>
     @Query("SELECT categoryId, count(*) AS n FROM series WHERE providerId = :providerId GROUP BY categoryId")
@@ -649,13 +658,13 @@ abstract class CustomGroupDao {
     @Query("SELECT g.* FROM custom_group g JOIN provider p ON p.id = g.providerId WHERE g.providerId = :providerId OR p.enabled = 1 ORDER BY g.sortOrder, g.name")
     abstract fun observeGlobal(providerId: Long): Flow<List<CustomGroupEntity>>
     @Query(
-        """SELECT gc.groupId, count(*) AS n FROM custom_group_channel gc JOIN channel ch ON ch.id = gc.channelId AND ch.hidden = 0 AND ch.mergedInto IS NULL
+        """SELECT gc.groupId, count(*) AS n FROM custom_group_channel gc JOIN channel ch ON ch.id = gc.channelId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND $SEEN
            GROUP BY gc.groupId"""
     )
     abstract fun observeCountsAll(): Flow<List<GroupCount>>
 
     @Query(
-        """SELECT gc.groupId, count(*) AS n FROM custom_group_channel gc JOIN channel ch ON ch.id = gc.channelId AND ch.hidden = 0 AND ch.mergedInto IS NULL
+        """SELECT gc.groupId, count(*) AS n FROM custom_group_channel gc JOIN channel ch ON ch.id = gc.channelId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND $SEEN
            JOIN custom_group g ON g.id = gc.groupId WHERE g.providerId = :providerId GROUP BY gc.groupId"""
     )
     abstract fun observeCounts(providerId: Long): Flow<List<GroupCount>>
@@ -677,7 +686,7 @@ abstract class CustomGroupDao {
 
     @Query(
         """SELECT ch.* FROM channel ch JOIN custom_group_channel gc ON gc.channelId = ch.id
-           WHERE gc.groupId = :groupId AND ch.hidden = 0 AND ch.mergedInto IS NULL ORDER BY gc.sortOrder"""
+           WHERE gc.groupId = :groupId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND $SEEN ORDER BY gc.sortOrder"""
     )
     abstract fun observeChannels(groupId: Long): Flow<List<ChannelEntity>>
 
@@ -719,7 +728,7 @@ abstract class RecentDao {
 
     @Query(
         """SELECT ch.* FROM channel ch JOIN recent_channel r ON r.channelId = ch.id AND r.providerId = ch.providerId
-           WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL ORDER BY r.watchedAt DESC"""
+           WHERE ch.providerId = :providerId AND ch.hidden = 0 AND ch.mergedInto IS NULL AND $SEEN ORDER BY r.watchedAt DESC"""
     )
     abstract fun observe(providerId: Long): Flow<List<ChannelEntity>>
 }

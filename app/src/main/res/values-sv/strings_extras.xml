@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Barn: föräldralåset är alltid på</string>
     <string name="prof_kids_need">Slå på föräldrakontrollen först. En barnprofil låses med den PIN-koden.</string>
     <string name="prof_kids_parental">En barnprofil är låst med den här PIN-koden. Gör den till vuxenprofil först.</string>
+    <string name="kids_cats_row">Välj kategorier</string>
+    <string name="kids_cats_title">Vad %1$s får se</string>
+    <string name="kids_cats_expl">Bara ikryssade kategorier syns i den här profilen: i live-tv, filmer, serier, sökning och nedladdningar. Nya kategorier är dolda tills du kryssar i dem.</string>
+    <string name="kids_cats_all">Allt</string>
+    <string name="kids_cats_suggest">Bara barnkategorier (%1$d)</string>
+    <string name="prof_kids_row_limited">Barn · bara valda kategorier</string>
+    <string name="dl_to">Spara nedladdningar på</string>
+    <string name="dl_to_expl">För nya nedladdningar. De du redan har ligger kvar.</string>
+    <string name="dl_to_note">På en enhet eller ett minneskort har appen en egen mapp som försvinner om du avinstallerar appen. En mapp du väljer själv blir kvar.</string>
+    <string name="dl_to_folder">Din mapp</string>
+    <string name="dl_to_choose">Välj en mapp…</string>
+    <string name="dl_to_gone">%1$s (inte ansluten)</string>
+    <string name="dl_to_no_picker">Den här enheten har ingen mappväljare.</string>
+    <string name="dl_f_place">Når inte enheten eller mappen. Anslut den igen eller välj en annan plats.</string>
+    <string name="sound_title">Ljud i bakgrunden</string>
+    <string name="sound_expl">Ljudet fortsätter när du låser telefonen eller öppnar en annan app</string>
+    <string name="sound_only">Bara ljud</string>
+    <string name="sound_stop">Stoppa</string>
+    <string name="multi_phone_hint">Tryck på en bild för att höra den. Tryck två gånger för helskärm.</string>
+    <string name="multi_none">Inga kanaler här</string>
 </resources>

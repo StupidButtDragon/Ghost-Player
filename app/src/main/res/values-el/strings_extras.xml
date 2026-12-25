@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Παιδικό: ο γονικός έλεγχος μένει ενεργός</string>
     <string name="prof_kids_need">Ενεργοποίησε πρώτα τον γονικό έλεγχο. Το παιδικό προφίλ κλειδώνει με αυτό το PIN.</string>
     <string name="prof_kids_parental">Ένα παιδικό προφίλ κλειδώνει με αυτό το PIN. Μετάτρεψέ το πρώτα σε προφίλ ενηλίκου.</string>
+    <string name="kids_cats_row">Επιλογή κατηγοριών</string>
+    <string name="kids_cats_title">Τι μπορεί να δει: %1$s</string>
+    <string name="kids_cats_expl">Σε αυτό το προφίλ εμφανίζονται μόνο οι επιλεγμένες κατηγορίες: στη ζωντανή TV, τις ταινίες, τις σειρές, την αναζήτηση και τις λήψεις. Οι νέες μένουν κρυφές μέχρι να τις επιλέξεις.</string>
+    <string name="kids_cats_all">Όλα</string>
+    <string name="kids_cats_suggest">Μόνο παιδικές κατηγορίες (%1$d)</string>
+    <string name="prof_kids_row_limited">Παιδιά · μόνο επιλεγμένες κατηγορίες</string>
+    <string name="dl_to">Αποθήκευση λήψεων σε</string>
+    <string name="dl_to_expl">Για νέες λήψεις. Όσες έχεις ήδη μένουν όπου είναι.</string>
+    <string name="dl_to_note">Σε μονάδα ή κάρτα μνήμης η εφαρμογή έχει δικό της φάκελο, που διαγράφεται αν την απεγκαταστήσεις. Ένας φάκελος που επιλέγεις εσύ παραμένει.</string>
+    <string name="dl_to_folder">Ο φάκελός σου</string>
+    <string name="dl_to_choose">Επιλογή φακέλου…</string>
+    <string name="dl_to_gone">%1$s (μη συνδεδεμένο)</string>
+    <string name="dl_to_no_picker">Αυτή η συσκευή δεν έχει επιλογέα φακέλων.</string>
+    <string name="dl_f_place">Δεν είναι προσβάσιμη η μονάδα ή ο φάκελος. Σύνδεσέ τη ξανά ή διάλεξε άλλη θέση.</string>
+    <string name="sound_title">Ήχος στο παρασκήνιο</string>
+    <string name="sound_expl">Ο ήχος συνεχίζει όταν κλειδώνεις το κινητό ή ανοίγεις άλλη εφαρμογή</string>
+    <string name="sound_only">Μόνο ήχος</string>
+    <string name="sound_stop">Διακοπή</string>
+    <string name="multi_phone_hint">Πάτησε μια εικόνα για τον ήχο της. Πάτησε δύο φορές για πλήρη οθόνη.</string>
+    <string name="multi_none">Δεν υπάρχουν κανάλια εδώ</string>
 </resources>

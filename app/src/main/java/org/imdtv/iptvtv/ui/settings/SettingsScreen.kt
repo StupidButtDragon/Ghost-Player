@@ -614,8 +614,10 @@ fun WatchingRows(vm: SettingsViewModel, first: FocusRequester) {
 internal val STILL_CHOICES = listOf(0, 2, 3, 4, 5, 6)
 
 @Composable
-private fun DownloadsRow(vm: SettingsViewModel, s: AppSettings) =
+private fun DownloadsRow(vm: SettingsViewModel, s: AppSettings) {
     SwitchRow(stringResource(R.string.dl_title) + ": " + stringResource(R.string.dl_wifi), stringResource(R.string.dl_wifi_expl), s.downloadWifiOnly) { on -> vm.setDownloadWifiOnly(on) }
+    org.imdtv.iptvtv.ui.vod.DownloadPlaceChoice { place, open -> SettingRow(stringResource(R.string.dl_to), stringResource(R.string.dl_to_expl), place, onClick = open) }
+}
 
 @Composable
 private fun NewEpisodesRow(vm: SettingsViewModel, s: AppSettings) =

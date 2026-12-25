@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Bambini: il controllo parentale resta attivo</string>
     <string name="prof_kids_need">Attiva prima il controllo parentale. Un profilo bambini è bloccato con quel PIN.</string>
     <string name="prof_kids_parental">Un profilo bambini è bloccato con questo PIN. Rendilo prima un profilo adulti.</string>
+    <string name="kids_cats_row">Scegli categorie</string>
+    <string name="kids_cats_title">Cosa può vedere %1$s</string>
+    <string name="kids_cats_expl">In questo profilo compaiono solo le categorie spuntate: TV in diretta, film, serie, ricerca e download. Le nuove restano nascoste finché non le spunti.</string>
+    <string name="kids_cats_all">Tutto</string>
+    <string name="kids_cats_suggest">Solo categorie per bambini (%1$d)</string>
+    <string name="prof_kids_row_limited">Bambini · solo categorie scelte</string>
+    <string name="dl_to">Salva download in</string>
+    <string name="dl_to_expl">Per i nuovi download. Quelli già presenti restano dove sono.</string>
+    <string name="dl_to_note">Su un\'unità o una scheda di memoria l\'app ha una sua cartella, che viene eliminata se disinstalli l\'app. Una cartella scelta da te resta.</string>
+    <string name="dl_to_folder">La tua cartella</string>
+    <string name="dl_to_choose">Scegli una cartella…</string>
+    <string name="dl_to_gone">%1$s (non collegata)</string>
+    <string name="dl_to_no_picker">Questo dispositivo non ha un selettore di cartelle.</string>
+    <string name="dl_f_place">Unità o cartella non raggiungibile. Ricollegala o scegli un altro posto.</string>
+    <string name="sound_title">Audio in background</string>
+    <string name="sound_expl">L\'audio continua quando blocchi il telefono o apri un\'altra app</string>
+    <string name="sound_only">Solo audio</string>
+    <string name="sound_stop">Ferma</string>
+    <string name="multi_phone_hint">Tocca un\'immagine per sentirla. Tocca due volte per lo schermo intero.</string>
+    <string name="multi_none">Nessun canale qui</string>
 </resources>

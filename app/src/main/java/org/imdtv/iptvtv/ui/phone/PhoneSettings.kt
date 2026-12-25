@@ -143,6 +143,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
                 Line(stringResource(R.string.next_popup), stringResource(R.string.next_popup_expl), on = s.upNextPopup) { vm.update { it.copy(upNextPopup = !it.upNextPopup) } }
                 Line(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), on = s.autoplayNext) { vm.update { it.copy(autoplayNext = !it.autoplayNext) } }
                 if (s.autoplayNext) Line(stringResource(R.string.still_title), stringResource(R.string.still_expl), value = if (s.stillWatching == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, s.stillWatching)) { sheet = "still" }
+                Line(stringResource(R.string.sound_title), stringResource(R.string.sound_expl), on = s.backgroundSound) { vm.update { it.copy(backgroundSound = !it.backgroundSound) } }
                 Line(stringResource(R.string.newep_title), stringResource(R.string.newep_expl), on = s.newEpisodeAlerts) { vm.update { it.copy(newEpisodeAlerts = !it.newEpisodeAlerts) } }
                 Line(stringResource(R.string.backup_title), stringResource(R.string.backup_expl), on = s.backupChannel) { vm.update { it.copy(backupChannel = !it.backupChannel) } }
                 Line(stringResource(R.string.dl_title), stringResource(R.string.dl_row_expl), R.drawable.ic_download, onClick = app::openDownloads)

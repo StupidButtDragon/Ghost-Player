@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Kids: the parental lock stays on</string>
     <string name="prof_kids_need">Turn on Parental Controls first. A kids profile is locked with that PIN.</string>
     <string name="prof_kids_parental">A kids profile is locked with this PIN. Make it a grown-up profile first.</string>
+    <string name="kids_cats_row">Choose Categories</string>
+    <string name="kids_cats_title">What %1$s Can See</string>
+    <string name="kids_cats_expl">Only ticked categories show up in this profile: in Live TV, films, series, search and downloads. New categories stay hidden until you tick them.</string>
+    <string name="kids_cats_all">Everything</string>
+    <string name="kids_cats_suggest">Only children\'s categories (%1$d)</string>
+    <string name="prof_kids_row_limited">Kids · chosen categories only</string>
+    <string name="dl_to">Save Downloads To</string>
+    <string name="dl_to_expl">For new downloads. Those you already have stay where they are.</string>
+    <string name="dl_to_note">A drive or memory card has its own folder for this app, which goes if you uninstall the app. A folder you choose yourself stays.</string>
+    <string name="dl_to_folder">Your folder</string>
+    <string name="dl_to_choose">Choose a Folder…</string>
+    <string name="dl_to_gone">%1$s (not connected)</string>
+    <string name="dl_to_no_picker">This device has no folder picker.</string>
+    <string name="dl_f_place">Can\'t reach the drive or folder. Connect it again, or choose another place.</string>
+    <string name="sound_title">Background Sound</string>
+    <string name="sound_expl">The sound goes on when you lock the phone or open another app</string>
+    <string name="sound_only">Sound Only</string>
+    <string name="sound_stop">Stop</string>
+    <string name="multi_phone_hint">Tap a picture for its sound. Tap twice for the full screen.</string>
+    <string name="multi_none">No channels here</string>
 </resources>

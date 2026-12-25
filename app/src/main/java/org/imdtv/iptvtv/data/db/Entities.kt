@@ -80,6 +80,8 @@ data class CategoryEntity(
     @ColumnInfo(defaultValue = "0") val parentalLock: Boolean = false,
     /** The user's name for it (hold OK on it › Rename); [name] stays the provider's. */
     val customName: String? = null,
+    /** The child's profile in use may not see it (ProfileDao.applyLimits keeps it right). Apart from [hidden], which is the household's own choice. */
+    @ColumnInfo(defaultValue = "0") val blocked: Boolean = false,
 )
 
 @Entity(

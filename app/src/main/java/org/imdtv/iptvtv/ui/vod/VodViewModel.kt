@@ -243,7 +243,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         // Its playlist or title is gone, and with it what says whether it was locked.
         val s = c.settings.settings.first()
         if (!c.parental.allow(s.parentalOn && s.parentalPin != null, "d${d.id}", Long.MAX_VALUE, ask = true)) return@launch
-        val file = d.location?.takeIf { withContext(Dispatchers.IO) { java.io.File(it).exists() } } ?: return@launch android.widget.Toast.makeText(app, R.string.dl_missing, android.widget.Toast.LENGTH_LONG).show()
+        val file = d.location?.takeIf { withContext(Dispatchers.IO) { org.imdtv.iptvtv.data.downloads.SavedFiles(app).exists(it) } } ?: return@launch android.widget.Toast.makeText(app, R.string.dl_missing, android.widget.Toast.LENGTH_LONG).show()
         playing = null; learn?.cancel(); introJob?.cancel(); skipParts.value = null
         player.play(file, null, null, vod = true)
         started(title)
@@ -504,7 +504,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         val run = searchRun(open.name).ifEmpty { return@withContext emptyList() }
         val cats = c.db.categoryDao().byRemoteIds(item.providerId, item.kind).associateBy { it.id }
         val rows = (if (movies) c.db.movieDao().containing(item.providerId, run) else c.db.seriesDao().containing(item.providerId, run))
-            .filter { r -> r.categoryId == open.categoryId || cats[r.categoryId]?.let { it.hidden || it.locked || it.parentalLock } != true }
+            .filter { r -> r.categoryId == open.categoryId || cats[r.categoryId]?.let { it.hidden || it.blocked || it.locked || it.parentalLock } != true }
         val kept = versionsOf(open, rows) { id -> cats[id]?.name }
         val ids = kept.map { it.first.id }
         val items = (if (movies) c.db.movieDao().byIds(ids).map { it.item() } else c.db.seriesDao().byIds(ids).map { it.item() }).associateBy { it.id }
@@ -664,7 +664,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
             // Parental controls: a locked category's titles need the PIN. shortcut: no VOD age ratings (list APIs carry none), add them if a provider field proves reliable.
             val cat = item?.categoryId
             if (cat != null) {
-                val locked = c.settings.settings.first().let { s -> s.parentalOn && s.parentalLocked(c.db.categoryDao().get(cat)?.parentalLock == true, null) }
+                val locked = c.settings.settings.first().let { s -> s.parentalOn && s.parentalLocked(c.db.categoryDao().get(cat)?.let { it.parentalLock || it.blocked } == true, null) }
                 if (!c.parental.allow(locked, "v${item.kind}${item.id}", Long.MAX_VALUE, ask = true)) return@launch
             }
             // Saved here: no internet needed. Another app can't open this one's files.

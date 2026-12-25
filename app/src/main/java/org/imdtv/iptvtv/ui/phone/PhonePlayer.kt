@@ -68,7 +68,7 @@ private enum class Panel { AUDIO, SUBS, ASPECT, SLEEP, CHANNELS, GAME }
 
 /** Full screen by touch: a tap shows the buttons, a swipe up or down changes the light (left half) or the sound (right half), a swipe across skips. */
 @Composable
-internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Unit, canPip: Boolean, onPip: () -> Unit) {
+internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Unit, canPip: Boolean, onPip: () -> Unit, onSound: () -> Unit) {
     val app = m.app; val live = m.live; val vod = m.vod; val pm = app.player
     val player by rememberUpdatedState(pm.player) // another one when the engine changes
     val c = LocalTheme.current.colors
@@ -164,7 +164,7 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
         if (controls && hint == null) Controls(
             title = name, live = live, ch = ch, now = now, isLive = screen.live, at = at, length = length, running = running, behind = behind.takeIf { shifting }, buffering = buffering && failed == null,
             fav = ch?.id in favs, onBack = onBack, onToggle = ::toggle, onStep = { d -> if (screen.live) { live.zapBy(d); poke() } else skip(d) }, onSeek = { player.seekTo(it); read(); poke() },
-            onLive = { pm.shiftToLive(); read(); poke() }, onPip = onPip.takeIf { canPip }, onPanel = { panel = it }, onScreenOff = { controls = false; pm.screenOff.value = true }, sleeping = sleepAt != null, skipSecs = { pm.skipMs(it, 10_000) / 1000 },
+            onLive = { pm.shiftToLive(); read(); poke() }, onPip = onPip.takeIf { canPip }, onPanel = { panel = it }, onScreenOff = { controls = false; pm.screenOff.value = true }, onSound = onSound, sleeping = sleepAt != null, skipSecs = { pm.skipMs(it, 10_000) / 1000 },
         )
 
         // Skip intro, and the next episode in the last ten seconds: as on the TV, with the same switches in Settings.
@@ -219,7 +219,7 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
 
 @Composable
 private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEntity?, now: Long, isLive: Boolean, at: Long, length: Long, running: Boolean, behind: Long?, buffering: Boolean, fav: Boolean,
-                              onBack: () -> Unit, onToggle: () -> Unit, onStep: (Int) -> Unit, onSeek: (Long) -> Unit, onLive: () -> Unit, onPip: (() -> Unit)?, onPanel: (Panel) -> Unit, onScreenOff: () -> Unit, sleeping: Boolean, skipSecs: (Int) -> Long) {
+                              onBack: () -> Unit, onToggle: () -> Unit, onStep: (Int) -> Unit, onSeek: (Long) -> Unit, onLive: () -> Unit, onPip: (() -> Unit)?, onPanel: (Panel) -> Unit, onScreenOff: () -> Unit, onSound: () -> Unit, sleeping: Boolean, skipSecs: (Int) -> Long) {
     val c = LocalTheme.current.colors
     val logos by live.logoSource.collectAsState()
     val on by produceState<List<GuideProgramme>>(emptyList(), ch?.id, now) { value = ch?.let { live.programmesNow(listOf(it))[it.id] }.orEmpty() }
@@ -280,6 +280,8 @@ private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEnt
             Chip(stringResource(R.string.phone_picture)) { onPanel(Panel.ASPECT) }
             Chip(stringResource(R.string.live_sleep_title), selected = sleeping) { onPanel(Panel.SLEEP) }
             Chip(stringResource(R.string.off_title), onClick = onScreenOff)
+            Chip(stringResource(R.string.sound_only), onClick = onSound)
+            if (ch != null) Chip(stringResource(R.string.multi_add)) { live.multiWatch.tryEmit(ch) }
         }
     }
 }

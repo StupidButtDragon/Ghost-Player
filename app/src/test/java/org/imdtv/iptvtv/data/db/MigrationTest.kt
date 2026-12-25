@@ -214,4 +214,12 @@ class MigrationTest {
             db.query("SELECT * FROM profile").use { c -> assertEquals(0, c.count) }
         }
     }
+
+    @Test fun v38ToV39AddsAChildsCategoriesAndHidesNothing() {
+        helper.createDatabase(DB, 38).use { db -> db.execSQL("INSERT INTO profile (id,name,colour,active,kids) VALUES (1,'Kim',0,1,1)") }
+        helper.runMigrationsAndValidate(DB, 39, true).use { db ->
+            db.query("SELECT limited FROM profile").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+            db.query("SELECT count(*) FROM kids_category").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        }
+    }
 }

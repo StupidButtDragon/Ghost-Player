@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Infantil: o controlo parental fica ligado</string>
     <string name="prof_kids_need">Ligue primeiro o controlo parental. Um perfil infantil é bloqueado com esse PIN.</string>
     <string name="prof_kids_parental">Um perfil infantil é bloqueado com este PIN. Torne-o primeiro um perfil de adulto.</string>
+    <string name="kids_cats_row">Escolher categorias</string>
+    <string name="kids_cats_title">O que %1$s pode ver</string>
+    <string name="kids_cats_expl">Neste perfil só aparecem as categorias marcadas: na TV em direto, filmes, séries, pesquisa e transferências. As novas ficam ocultas até as marcar.</string>
+    <string name="kids_cats_all">Tudo</string>
+    <string name="kids_cats_suggest">Só categorias infantis (%1$d)</string>
+    <string name="prof_kids_row_limited">Crianças · só categorias escolhidas</string>
+    <string name="dl_to">Guardar transferências em</string>
+    <string name="dl_to_expl">Para novas transferências. As que já tem ficam onde estão.</string>
+    <string name="dl_to_note">Numa unidade ou cartão de memória a app tem uma pasta própria, que desaparece se desinstalar a app. Uma pasta escolhida por si mantém-se.</string>
+    <string name="dl_to_folder">A sua pasta</string>
+    <string name="dl_to_choose">Escolher uma pasta…</string>
+    <string name="dl_to_gone">%1$s (não ligada)</string>
+    <string name="dl_to_no_picker">Este dispositivo não tem seletor de pastas.</string>
+    <string name="dl_f_place">Não é possível aceder à unidade ou pasta. Ligue-a de novo ou escolha outro local.</string>
+    <string name="sound_title">Som em segundo plano</string>
+    <string name="sound_expl">O som continua ao bloquear o telemóvel ou abrir outra app</string>
+    <string name="sound_only">Só som</string>
+    <string name="sound_stop">Parar</string>
+    <string name="multi_phone_hint">Toque numa imagem para a ouvir. Toque duas vezes para ecrã inteiro.</string>
+    <string name="multi_none">Não há canais aqui</string>
 </resources>

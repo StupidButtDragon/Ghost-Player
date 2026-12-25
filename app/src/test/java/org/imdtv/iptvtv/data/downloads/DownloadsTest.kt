@@ -120,4 +120,24 @@ class DownloadsTest {
     }
 
     @Test fun filesOnTheHomeNetworkArentSaved() { assertFalse(canDownload("smb://nas/a.mkv")); assertFalse(canDownload(null)); assertTrue(canDownload("http://h/1.mp4")) }
+
+    @Test fun aFolderThatIsGoneSaysSoAndComesBack() = runBlocking {
+        var there = false
+        val d = Downloads(db, OkHttpClient(), start = {}, folder = { if (there) FileStore(RecStorage.USB, File(tmp.root, "d")) else null }, link = { _, url -> StreamRequest(url, emptyMap()) }, limit = { null }, inUse = { _, starting -> if (starting) 1 else 0 }, pollMs = 50)
+        route = ranges(); d.add(listOf(row())); d.run()
+        assertEquals(DownloadFault.PLACE, all().single().fault); assertEquals(0, files().size)
+        there = true; d.resume(all().single().id); d.run()
+        assertEquals(DownloadStatus.DONE, all().single().status); assertArrayEquals(film, files().single().readBytes())
+    }
+
+    @Test fun whereNewOnesGo() {
+        val c = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        fun dir(to: String?, usb: File? = null) = downloadStore(c, to, usb)?.create("x.mkv")?.also { it.second.close() }?.first
+        val here = File(c.filesDir, "downloads").path; val usb = File(tmp.newFolder(), "Recordings")
+        assertTrue(dir(null)!!.startsWith(here)); assertTrue("as recordings do", dir(null, usb)!!.startsWith(usb.parent!! + "/Downloads")); assertTrue(dir(HERE, usb)!!.startsWith(here))
+        assertNull("a drive that is out", downloadStore(c, "/storage/GONE/Downloads", usb)); assertNull("a folder never allowed", downloadStore(c, "content://x/tree/primary%3AFilms", null))
+        assertEquals("Films", pickedName("primary:Movies/Films")); assertNull(pickedName("1234-ABCD:"))
+        val f = SavedFiles(c); assertTrue(f.own(here + "/a")); assertFalse(f.own(usb.path)); assertEquals(0L, f.length("content://gone/1")); assertFalse(f.exists("content://gone/1"))
+        assertTrue(org.imdtv.iptvtv.recording.isRecordingLocation("content://x/1"))
+    }
 }

@@ -78,11 +78,13 @@ internal fun PhoneDownloads(vm: VodViewModel, onBack: () -> Unit, onStarted: (St
     val holding by vm.downloadsHolding.collectAsState()
     val wifi by vm.downloadWifiOnly.collectAsState()
     val noWifi = rememberNoWifi(vm)
+    val kids by vm.kidsInUse.collectAsState()
     var menu by remember { mutableStateOf<Long?>(null) }
     Column(Modifier.fillMaxSize()) {
         PageBar(stringResource(R.string.dl_title), onBack)
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             item("wifi") { Box(Modifier.padding(horizontal = EDGE, vertical = 6.dp).clip(CARD).background(Color(0x14FFFFFF))) { Line(stringResource(R.string.dl_wifi), stringResource(R.string.dl_wifi_expl), on = wifi) { vm.setDownloadWifiOnly(!wifi) } } }
+            if (!kids) item("place") { Box(Modifier.padding(horizontal = EDGE, vertical = 6.dp).clip(CARD).background(Color(0x14FFFFFF))) { org.imdtv.iptvtv.ui.vod.DownloadPlaceChoice { place, open -> Line(stringResource(R.string.dl_to), value = place, onClick = open) } } }
             if (list.isEmpty()) item("none") { Quiet(stringResource(R.string.dl_none), Modifier.padding(top = 12.dp)) }
             items(list, key = { it.id }) { d ->
                 Row(Modifier.fillMaxWidth().tap({ menu = d.id }) { if (d.status == DownloadStatus.DONE) vm.playDownload(d, onStarted) else menu = d.id }.padding(start = EDGE, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Background sound on phones: what plays goes on with the screen locked (player.PlaybackService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
@@ -40,6 +42,8 @@
         <!-- Voice search: can this device turn speech into text? -->
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- Download folders: does the device have a folder picker? -->
+        <intent><action android:name="android.intent.action.OPEN_DOCUMENT_TREE" /></intent>
         <!-- Trailers: is there YouTube, or a browser? -->
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="vnd.youtube" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent>
@@ -88,6 +92,8 @@
         <service android:name=".recording.RecordingService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Recording live TV the user scheduled" />
         </service>
+
+        <service android:name=".player.PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
 
         <!-- Alarms only (our own PendingIntents): not exported, so no other app can start a recording. -->
         <receiver android:name=".recording.RecordingReceiver" android:exported="false" />

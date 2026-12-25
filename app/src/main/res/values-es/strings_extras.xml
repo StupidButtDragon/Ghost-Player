@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Infantil: el control parental sigue activado</string>
     <string name="prof_kids_need">Activa primero el control parental. Un perfil infantil se bloquea con ese PIN.</string>
     <string name="prof_kids_parental">Un perfil infantil se bloquea con este PIN. Conviértelo antes en perfil de adulto.</string>
+    <string name="kids_cats_row">Elegir categorías</string>
+    <string name="kids_cats_title">Lo que puede ver %1$s</string>
+    <string name="kids_cats_expl">En este perfil solo aparecen las categorías marcadas: en TV en directo, películas, series, búsqueda y descargas. Las nuevas quedan ocultas hasta que las marques.</string>
+    <string name="kids_cats_all">Todo</string>
+    <string name="kids_cats_suggest">Solo categorías infantiles (%1$d)</string>
+    <string name="prof_kids_row_limited">Niños · solo categorías elegidas</string>
+    <string name="dl_to">Guardar descargas en</string>
+    <string name="dl_to_expl">Para descargas nuevas. Las que ya tienes se quedan donde están.</string>
+    <string name="dl_to_note">En una unidad o tarjeta de memoria la app tiene su propia carpeta, que se borra si desinstalas la app. Una carpeta elegida por ti se conserva.</string>
+    <string name="dl_to_folder">Tu carpeta</string>
+    <string name="dl_to_choose">Elegir una carpeta…</string>
+    <string name="dl_to_gone">%1$s (no conectada)</string>
+    <string name="dl_to_no_picker">Este dispositivo no tiene selector de carpetas.</string>
+    <string name="dl_f_place">No se puede acceder a la unidad o carpeta. Vuelve a conectarla o elige otro lugar.</string>
+    <string name="sound_title">Sonido en segundo plano</string>
+    <string name="sound_expl">El sonido sigue al bloquear el teléfono o abrir otra app</string>
+    <string name="sound_only">Solo sonido</string>
+    <string name="sound_stop">Detener</string>
+    <string name="multi_phone_hint">Toca una imagen para oírla. Toca dos veces para verla a pantalla completa.</string>
+    <string name="multi_none">No hay canales aquí</string>
 </resources>

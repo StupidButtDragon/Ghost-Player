@@ -79,7 +79,7 @@ class PhoneModels(val app: AppViewModel, val live: LiveViewModel, val vod: VodVi
 
 /** The app on a phone or tablet: the TV app's own data and player behind pages made for a hand. */
 @Composable
-fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, canPip: Boolean, onPip: () -> Unit, onTvLayout: () -> Unit, onExit: () -> Unit) {
+fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, canPip: Boolean, onPip: () -> Unit, onSound: () -> Unit, onTvLayout: () -> Unit, onExit: () -> Unit) {
     val app = m.app; val live = m.live; val vod = m.vod
     val stack by app.stack.collectAsState()
     val s by app.settings.collectAsState()
@@ -89,12 +89,13 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
     var tvSetup by rememberSaveable { mutableStateOf(false) }
     if (top !is Screen.Settings) tvSettings = null
     if (top !is Screen.Setup) tvSetup = false
-    val sideways = top is Screen.Player || tvSettings != null || tvSetup || top == Screen.Recordings || top == Screen.MultiWatch
-    Window(activity, sideways, full = top is Screen.Player)
+    val sideways = top is Screen.Player || tvSettings != null || tvSetup || top == Screen.Recordings
+    Window(activity, sideways, full = top is Screen.Player || top == Screen.MultiWatch, turns = top == Screen.MultiWatch)
 
     val startChannel by app.startChannel.collectAsState()
     LaunchedEffect(startChannel) { startChannel?.let { live.startOn(it); app.startChannel.value = null } }
     LaunchedEffect(live) { live.openCatchUp.collect { app.playFullScreen(it, live = false) } }
+    LaunchedEffect(live) { live.multiWatch.collect { app.addToMulti(it) } }
     LaunchedEffect(vod) {
         app.player.ended.collect { url ->
             if ((app.stack.value.last() as? Screen.Player)?.live != false) return@collect
@@ -174,7 +175,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
                     Screen.Sports -> Box(sides) { PhoneSports(m.sports, live, onMatch = app::openMatch) }
                     is Screen.SportsMatch -> Box(sides) { PhoneMatch(m.sports, live, shown.game, onBack = { app.back() }, onFull = fromElsewhere, onFind = { m.search.query.value = ""; app.openSearch() }) }
                     Screen.Recordings -> TvCanvas { org.imdtv.iptvtv.recording.RecordingsScreen(null, app::playRecording, Modifier.padding(24.dp)) }
-                    Screen.MultiWatch -> LaunchedEffect(Unit) { app.back() } // a TV page
+                    Screen.MultiWatch -> PhoneMulti(app, live, onBack = { app.back(); hush() }, onFull = { ch -> app.leaveMulti(); fromElsewhere(ch) })
                 }
             }
         }
@@ -183,7 +184,7 @@ fun PhoneApp(m: PhoneModels, activity: android.app.Activity, inPip: Boolean, can
         if (top !is Screen.Player) Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) { page(bar) }
             if (bar) BottomBar(tabs, tab, go)
-        } else key(top.recordingId, top.live) { PhonePlayer(m, top, onBack = { app.back(); hush() }, canPip = canPip, onPip = onPip) }
+        } else key(top.recordingId, top.live) { PhonePlayer(m, top, onBack = { app.back(); hush() }, canPip = canPip, onPip = onPip, onSound = onSound) }
 
         CompositionLocalProvider(LocalMenuCentred provides true) { Prompts(m, top, s, fromElsewhere) }
     }
@@ -237,10 +238,10 @@ private fun BottomBar(tabs: List<PhoneTab>, tab: PhoneTab?, go: (PhoneTab) -> Un
 
 /** Upright, except where a page is wide ([sideways]); a tablet turns as it is held. The phone's own bars step aside for the player. */
 @Composable
-private fun Window(activity: android.app.Activity, sideways: Boolean, full: Boolean) {
+private fun Window(activity: android.app.Activity, sideways: Boolean, full: Boolean, /** Either way up, as the phone is held. */ turns: Boolean = false) {
     val tablet = androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600
-    LaunchedEffect(sideways, tablet) {
-        activity.requestedOrientation = if (sideways) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else if (tablet) ActivityInfo.SCREEN_ORIENTATION_USER else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+    LaunchedEffect(sideways, tablet, turns) {
+        activity.requestedOrientation = if (sideways) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else if (turns) ActivityInfo.SCREEN_ORIENTATION_SENSOR else if (tablet) ActivityInfo.SCREEN_ORIENTATION_USER else ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
     }
     LaunchedEffect(full) {
         runCatching { WindowCompat.getInsetsController(activity.window, activity.window.decorView).run {

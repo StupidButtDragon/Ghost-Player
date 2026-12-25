@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Kinderen: het ouderlijk toezicht blijft aan</string>
     <string name="prof_kids_need">Zet eerst ouderlijk toezicht aan. Een kinderprofiel is vergrendeld met die pincode.</string>
     <string name="prof_kids_parental">Een kinderprofiel is vergrendeld met deze pincode. Maak er eerst een volwassenprofiel van.</string>
+    <string name="kids_cats_row">Categorieën kiezen</string>
+    <string name="kids_cats_title">Wat %1$s mag zien</string>
+    <string name="kids_cats_expl">Alleen aangevinkte categorieën verschijnen in dit profiel: bij live-tv, films, series, zoeken en downloads. Nieuwe categorieën blijven verborgen tot je ze aanvinkt.</string>
+    <string name="kids_cats_all">Alles</string>
+    <string name="kids_cats_suggest">Alleen kindercategorieën (%1$d)</string>
+    <string name="prof_kids_row_limited">Kinderen · alleen gekozen categorieën</string>
+    <string name="dl_to">Downloads opslaan op</string>
+    <string name="dl_to_expl">Voor nieuwe downloads. Bestaande blijven waar ze zijn.</string>
+    <string name="dl_to_note">Op een schijf of geheugenkaart heeft de app een eigen map, die verdwijnt als je de app verwijdert. Een map die je zelf kiest blijft.</string>
+    <string name="dl_to_folder">Jouw map</string>
+    <string name="dl_to_choose">Kies een map…</string>
+    <string name="dl_to_gone">%1$s (niet aangesloten)</string>
+    <string name="dl_to_no_picker">Dit apparaat heeft geen mappenkiezer.</string>
+    <string name="dl_f_place">Kan de schijf of map niet bereiken. Sluit hem weer aan of kies een andere plek.</string>
+    <string name="sound_title">Geluid op de achtergrond</string>
+    <string name="sound_expl">Het geluid gaat door als je de telefoon vergrendelt of een andere app opent</string>
+    <string name="sound_only">Alleen geluid</string>
+    <string name="sound_stop">Stoppen</string>
+    <string name="multi_phone_hint">Tik op een beeld voor het geluid. Tik twee keer voor volledig scherm.</string>
+    <string name="multi_none">Geen zenders hier</string>
 </resources>

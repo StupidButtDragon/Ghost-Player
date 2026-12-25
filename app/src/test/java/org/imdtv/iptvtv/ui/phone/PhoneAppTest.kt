@@ -180,4 +180,54 @@ class PhoneAppTest {
         rule.onAllNodes(hasClickAction() and (hasText("Channel 3") or hasAnyDescendant(hasText("Channel 3")))).onLast().performClick() // the row, not the panel around it
         wait("channel 3") { vm.player.playingUrl.value == "http://h/3" }
     }
+
+    @Test fun severalChannelsAtOnce() {
+        seed(); launch(DeviceMode.PHONE)
+        wait("home") { vm.stack.value == listOf(Screen.Home) }
+        s.onActivity { vm.openMultiWatch() }
+        wait("the page") { vm.stack.value.last() == Screen.MultiWatch }
+        see(str(R.string.multi_add_tile)); tap("Channel 2")
+        wait("one") { vm.multi.value.map { it.name } == listOf("Channel 2") }; see(str(R.string.multi_phone_hint))
+        tap(str(R.string.multi_add_tile)); tap("Channel 5")
+        wait("two") { vm.multi.value.size == 2 }
+        val tile = { n: String -> hasContentDescription(n) and hasClickAction() }
+        wait("the new one has the sound") { shown(tile("Channel 5") and isSelected()) && shown(tile("Channel 2") and isNotSelected()) }
+        tap(tile("Channel 2")); wait("now this one") { shown(tile("Channel 2") and isSelected()) }
+        tap(str(R.string.multi_remove)); wait("one left") { vm.multi.value.map { it.name } == listOf("Channel 5") }
+        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }; wait("home again") { vm.stack.value == listOf(Screen.Home) }
+        assertEquals("kept for next time", 1, vm.multi.value.size); assertNull("nothing plays unseen", vm.player.playingUrl.value)
+        s.onActivity { vm.openMultiWatch() }; s.onActivity { vm.multiPickerOpen = false }
+        tap(str(R.string.phone_full_screen)); wait("full screen") { (vm.stack.value.last() as? Screen.Player)?.live == true && vm.player.playingUrl.value == "http://h/5" }
+    }
+
+    @Test fun leavingThePlayerTheSoundGoesOn() {
+        seed(); launch(DeviceMode.PHONE)
+        wait("home") { vm.stack.value == listOf(Screen.Home) }
+        fun play() { s.onActivity { a -> val live = ViewModelProvider(a)[org.imdtv.iptvtv.ui.live.LiveViewModel::class.java]
+            val ch = runBlocking { app.container.db.channelDao().shownForGuide(app.container.providerRepository.activeProviderId.first()!!).first() }
+            live.startOn(ch); vm.playFullScreen(ch.name, live = true) }; wait("it plays") { vm.player.playingUrl.value == "http://h/1" } }
+        play(); s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        assertEquals("goes on", "http://h/1", vm.player.playingUrl.value); assertEquals("Channel 1", org.imdtv.iptvtv.player.BackgroundSound.host?.title)
+        assertEquals(org.imdtv.iptvtv.player.PlaybackService::class.java.name, generateSequence { shadowOf(app).nextStartedService }.mapNotNull { it.component?.className }.last())
+        s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); assertNull(org.imdtv.iptvtv.player.BackgroundSound.host); assertEquals("http://h/1", vm.player.playingUrl.value)
+        // Switched off: it stops, and comes back with the app, as before.
+        runBlocking { app.container.settings.update { it.copy(backgroundSound = false) } }; wait("off") { !vm.settings.value.backgroundSound }
+        s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); assertNull(vm.player.playingUrl.value); assertNull(org.imdtv.iptvtv.player.BackgroundSound.host)
+        s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); assertEquals("http://h/1", vm.player.playingUrl.value)
+        // Stopped from the lock screen: opening the app goes on.
+        runBlocking { app.container.settings.update { it.copy(backgroundSound = true) } }; wait("on") { vm.settings.value.backgroundSound }
+        s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); org.imdtv.iptvtv.player.BackgroundSound.host!!.stop(); org.imdtv.iptvtv.player.BackgroundSound.end(); assertNull(vm.player.playingUrl.value)
+        s.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED); assertEquals("http://h/1", vm.player.playingUrl.value)
+        // Not from any other page.
+        s.onActivity { it.onBackPressedDispatcher.onBackPressed() }; wait("left") { vm.stack.value.last() !is Screen.Player }
+        s.moveToState(androidx.lifecycle.Lifecycle.State.CREATED); assertNull(org.imdtv.iptvtv.player.BackgroundSound.host)
+    }
+
+    @Test fun downloadsGoWhereTheyAreTold() {
+        seed(); launch(DeviceMode.PHONE)
+        wait("home") { vm.stack.value == listOf(Screen.Home) }
+        s.onActivity { vm.openDownloads() }; tap(hasText(str(R.string.dl_to), substring = true)); see(str(R.string.dl_to_note))
+        tap(hasText(str(R.string.vod_rec_store_internal_title), substring = true) and hasText(str(R.string.dl_free, "").trim(), substring = true))
+        wait("chosen") { runBlocking { app.container.settings.settings.first().downloadTo } == org.imdtv.iptvtv.data.downloads.HERE }
+    }
 }

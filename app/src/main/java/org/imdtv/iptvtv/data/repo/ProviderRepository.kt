@@ -89,8 +89,8 @@ class ProviderRepository(
     /** Tells a media server where [row]'s title was left (Continue watching both ways); playlists and failures only log. */
     suspend fun reportProgress(row: org.imdtv.iptvtv.data.db.ProgressEntity) {
         val p = db.providerDao().get(row.providerId)?.takeIf { it.type.mediaServer } ?: return
-        val (remoteId, title, poster) = if (row.kind == Kind.MOVIE) db.movieDao().byIds(listOf(row.itemId)).firstOrNull()?.let { Triple(it.remoteId, it.name, it.poster) } ?: return
-            else db.seriesDao().byIds(listOf(row.itemId)).firstOrNull()?.let { Triple(it.remoteId, it.name, it.poster) } ?: return
+        val (remoteId, title, poster) = if (row.kind == Kind.MOVIE) db.movieDao().anyByIds(listOf(row.itemId)).firstOrNull()?.let { Triple(it.remoteId, it.name, it.poster) } ?: return
+            else db.seriesDao().anyByIds(listOf(row.itemId)).firstOrNull()?.let { Triple(it.remoteId, it.name, it.poster) } ?: return
         try {
             sourceFor(p).reportProgress(org.imdtv.iptvtv.data.source.ProgressReport(row.kind, remoteId, row.episode, row.positionMs, row.durationMs, row.completed, title, poster))
         } catch (e: CancellationException) { throw e } catch (e: Exception) { Log.w("ProviderRepository", "progress report failed: $e") }

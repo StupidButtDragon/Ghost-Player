@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Fëmijë: kontrolli prindëror mbetet i ndezur</string>
     <string name="prof_kids_need">Ndiz më parë kontrollin prindëror. Një profil për fëmijë kyçet me atë PIN.</string>
     <string name="prof_kids_parental">Një profil për fëmijë kyçet me këtë PIN. Bëje më parë profil për të rritur.</string>
+    <string name="kids_cats_row">Zgjidh kategoritë</string>
+    <string name="kids_cats_title">Çfarë mund të shohë %1$s</string>
+    <string name="kids_cats_expl">Në këtë profil shfaqen vetëm kategoritë e shënuara: te TV live, filmat, serialet, kërkimi dhe shkarkimet. Të rejat mbeten të fshehura derisa t\'i shënosh.</string>
+    <string name="kids_cats_all">Gjithçka</string>
+    <string name="kids_cats_suggest">Vetëm kategoritë për fëmijë (%1$d)</string>
+    <string name="prof_kids_row_limited">Fëmijë · vetëm kategoritë e zgjedhura</string>
+    <string name="dl_to">Ruaj shkarkimet te</string>
+    <string name="dl_to_expl">Për shkarkimet e reja. Ato që ke mbeten aty ku janë.</string>
+    <string name="dl_to_note">Në një disk ose kartë memorieje aplikacioni ka dosjen e vet, që fshihet nëse e çinstalon. Një dosje e zgjedhur nga ti mbetet.</string>
+    <string name="dl_to_folder">Dosja jote</string>
+    <string name="dl_to_choose">Zgjidh një dosje…</string>
+    <string name="dl_to_gone">%1$s (i palidhur)</string>
+    <string name="dl_to_no_picker">Kjo pajisje nuk ka zgjedhës dosjesh.</string>
+    <string name="dl_f_place">Disku ose dosja nuk arrihet. Lidhe përsëri ose zgjidh një vend tjetër.</string>
+    <string name="sound_title">Zëri në sfond</string>
+    <string name="sound_expl">Zëri vazhdon kur kyç telefonin ose hap një aplikacion tjetër</string>
+    <string name="sound_only">Vetëm zë</string>
+    <string name="sound_stop">Ndalo</string>
+    <string name="multi_phone_hint">Prek një pamje për zërin e saj. Prek dy herë për ekran të plotë.</string>
+    <string name="multi_none">Asnjë kanal këtu</string>
 </resources>

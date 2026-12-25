@@ -57,6 +57,7 @@ fun DownloadsScreen(vm: VodViewModel, onStarted: (String) -> Unit) {
     val holding by vm.downloadsHolding.collectAsState()
     val wifi by vm.downloadWifiOnly.collectAsState()
     val noWifi = rememberNoWifi(vm)
+    val kids by vm.kidsInUse.collectAsState()
     var menu by remember { mutableStateOf<Long?>(null) }
     val first = remember { FocusRequester() }
     val start = remember { vm.downloadFocus ?: vm.downloads.value.firstOrNull()?.id }
@@ -73,6 +74,15 @@ fun DownloadsScreen(vm: VodViewModel, onStarted: (String) -> Unit) {
                     org.imdtv.iptvtv.ui.settings.Toggle(wifi, f)
                 }
             } }
+            if (!kids) item("place") { DownloadPlaceChoice { place, open -> FocusBox(open) { f ->
+                Row(line(f), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.dl_to), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = if (f) c.onFocus else Color.White)
+                        Text(stringResource(R.string.dl_to_expl), fontSize = 12.sp, color = if (f) c.onFocus.copy(alpha = .75f) else c.muted)
+                    }
+                    Text(place, fontSize = 14.sp, color = if (f) c.onFocus else Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp).widthIn(max = 280.dp))
+                }
+            } } }
             if (list.isEmpty()) item("none") { Text(stringResource(R.string.dl_none), fontSize = 15.sp, color = c.muted, modifier = Modifier.padding(14.dp)) }
             items(list, key = { it.id }) { d ->
                 FocusBox({ if (d.status == DownloadStatus.DONE) vm.playDownload(d, onStarted) else menu = d.id },

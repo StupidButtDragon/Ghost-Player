@@ -204,7 +204,7 @@ class MainActivity : ComponentActivity() {
                 fontFamily = org.imdtv.iptvtv.ui.theme.themeFont(themeId) ?: androidx.tv.material3.LocalTextStyle.current.fontFamily)) {
                 if (phone) {
                     org.imdtv.iptvtv.ui.phone.PhoneApp(remember { org.imdtv.iptvtv.ui.phone.PhoneModels(app, live, vod, settingsVm, searchVm, sportsVm, (application as IptvApp).container) }, this@MainActivity,
-                        inPip = inPip, canPip = canPip, onPip = ::enterPip, onTvLayout = { useLayout(org.imdtv.iptvtv.ui.DeviceMode.TV) }, onExit = { exiting = true; finishAndRemoveTask() })
+                        inPip = inPip, canPip = canPip, onPip = ::enterPip, onSound = ::soundOnly, onTvLayout = { useLayout(org.imdtv.iptvtv.ui.DeviceMode.TV) }, onExit = { exiting = true; finishAndRemoveTask() })
                     return@CompositionLocalProvider
                 }
                 val stack by app.stack.collectAsState()
@@ -607,7 +607,39 @@ class MainActivity : ComponentActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         // Only from the player: leaving a list means leaving the app.
-        if (phone && !crashScreen && app.stack.value.last() is Screen.Player && app.player.player.isPlaying) enterPip()
+        if (phone && !crashScreen && !soundChosen && app.stack.value.last() is Screen.Player && app.player.player.isPlaying) enterPip()
+    }
+
+    /** The player's "Sound Only": out of the app, whatever the setting says. */
+    private var soundChosen = false
+    private fun soundOnly() { soundChosen = true; if (!moveTaskToBack(true)) soundChosen = false }
+
+    /** What plays, for the lock screen's buttons. */
+    private val sound = object : org.imdtv.iptvtv.player.SoundHost {
+        private val screen get() = app.stack.value.last() as? Screen.Player
+        private val p get() = app.player.player
+        private val ch get() = this@MainActivity.live.focused.value?.takeIf { live }
+        override val live get() = screen?.live == true
+        override val title get() = ch?.displayName(this@MainActivity.live.strip.value) ?: screen?.title.orEmpty()
+        override val line get() = ch?.let { org.imdtv.iptvtv.ui.home.onNow(this@MainActivity.live.programmes.value, it, System.currentTimeMillis())?.title }
+        override val loaded get() = app.player.playingUrl.value != null
+        override val playing get() = p.playWhenReady && p.playbackState != androidx.media3.common.Player.STATE_ENDED
+        override val position get() = p.currentPosition
+        override val length get() = p.duration.takeIf { it > 0 } ?: 0
+        override fun play(on: Boolean) {
+            if (live && app.player.shifting.value) app.player.shiftPause(!on)
+            else { if (on && p.playbackState == androidx.media3.common.Player.STATE_ENDED) p.seekTo(0); p.playWhenReady = on }
+        }
+        override fun step(dir: Int) { if (live) this@MainActivity.live.zapBy(dir) else seek(position + dir * app.player.skipMs(dir, 10_000)) }
+        override fun seek(to: Long) = p.seekTo(to.coerceIn(0, length.takeIf { it > 0 } ?: Long.MAX_VALUE))
+        override fun stop() { app.player.toBackground(); (application as IptvApp).container.let { it.sync.onBackground(it.watchProgress.saved) } }
+    }
+
+    /** True: it plays on without the screen. */
+    private fun playsOn(): Boolean {
+        val awake = getSystemService(android.os.PowerManager::class.java).isInteractive
+        return org.imdtv.iptvtv.player.keepsSound(phone, app.settings.value.backgroundSound, soundChosen, inPlayer = app.stack.value.last() is Screen.Player, playing = sound.playing && sound.loaded,
+            leaving = exiting || isFinishing || isChangingConfigurations, closedPip = inPip && awake) && org.imdtv.iptvtv.player.BackgroundSound.begin(this, sound)
     }
 
     override fun onPictureInPictureModeChanged(on: Boolean, newConfig: android.content.res.Configuration) {
@@ -689,6 +721,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        // The page behind the sound is gone, and the player with it.
+        if (!crashScreen && org.imdtv.iptvtv.player.BackgroundSound.host === sound) { sound.stop(); org.imdtv.iptvtv.player.BackgroundSound.end() }
         alive--
         if (!exiting) return
         val c = (application as IptvApp).container
@@ -708,7 +742,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         if (crashScreen) return
         // Don't keep streaming (or holding the provider's connection) after the user leaves the app.
-        app.player.toBackground()
+        if (!playsOn()) app.player.toBackground()
         (application as IptvApp).container.newEpisodes.inFront = false
         (application as IptvApp).container.let { it.sync.onBackground(it.watchProgress.saved) }
         stoppedAt = android.os.SystemClock.elapsedRealtime()
@@ -718,6 +752,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        soundChosen = false
+        org.imdtv.iptvtv.player.BackgroundSound.end()
         if (crashScreen) return
         // TV boxes keep the app alive for days: check on every return to it, at most once an hour.
         lifecycleScope.launch { (application as IptvApp).container.updater.check() }

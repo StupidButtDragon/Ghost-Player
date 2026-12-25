@@ -66,7 +66,7 @@ class NewEpisodes(private val db: AppDatabase, private val settings: Flow<AppSet
                 if (db.watchlistDao().check(series.id) != old || !db.watchlistDao().follows(series.id)) continue
                 db.watchlistDao().setCheck(c)
                 val more = c.newCount - (old?.newCount ?: 0)
-                if (more > 0 && !(s.parentalOn && series.categoryId?.let { db.categoryDao().get(it) }?.parentalLock == true)) {
+                if (more > 0 && !(s.parentalOn && series.categoryId?.let { db.categoryDao().get(it) }?.let { it.parentalLock || it.blocked } == true)) {
                     val first = codes(episodes).first { it > old!!.newest }
                     found += NewEpisode(series.id, org.imdtv.iptvtv.ui.vod.VodTitles.shown(series.name), first / 100_000, first % 100_000, more)
                 }

@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Enfant : le contrôle parental reste activé</string>
     <string name="prof_kids_need">Activez d\'abord le contrôle parental. Un profil enfant est verrouillé avec ce code PIN.</string>
     <string name="prof_kids_parental">Un profil enfant est verrouillé avec ce code PIN. Faites-en d\'abord un profil adulte.</string>
+    <string name="kids_cats_row">Choisir les catégories</string>
+    <string name="kids_cats_title">Ce que %1$s peut voir</string>
+    <string name="kids_cats_expl">Seules les catégories cochées apparaissent dans ce profil : TV en direct, films, séries, recherche et téléchargements. Les nouvelles restent masquées tant que vous ne les cochez pas.</string>
+    <string name="kids_cats_all">Tout</string>
+    <string name="kids_cats_suggest">Seulement les catégories enfants (%1$d)</string>
+    <string name="prof_kids_row_limited">Enfants · catégories choisies seulement</string>
+    <string name="dl_to">Enregistrer les téléchargements dans</string>
+    <string name="dl_to_expl">Pour les nouveaux téléchargements. Les autres restent où ils sont.</string>
+    <string name="dl_to_note">Sur un disque ou une carte mémoire, l\'app a son propre dossier, supprimé si vous désinstallez l\'app. Un dossier que vous choisissez reste.</string>
+    <string name="dl_to_folder">Votre dossier</string>
+    <string name="dl_to_choose">Choisir un dossier…</string>
+    <string name="dl_to_gone">%1$s (non connecté)</string>
+    <string name="dl_to_no_picker">Cet appareil n\'a pas de sélecteur de dossiers.</string>
+    <string name="dl_f_place">Disque ou dossier inaccessible. Reconnectez-le ou choisissez un autre emplacement.</string>
+    <string name="sound_title">Son en arrière-plan</string>
+    <string name="sound_expl">Le son continue quand vous verrouillez le téléphone ou ouvrez une autre app</string>
+    <string name="sound_only">Son seul</string>
+    <string name="sound_stop">Arrêter</string>
+    <string name="multi_phone_hint">Touchez une image pour l\'entendre. Touchez deux fois pour le plein écran.</string>
+    <string name="multi_none">Aucune chaîne ici</string>
 </resources>

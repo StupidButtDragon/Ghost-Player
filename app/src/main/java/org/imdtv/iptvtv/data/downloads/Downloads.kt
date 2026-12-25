@@ -20,7 +20,6 @@ import org.imdtv.iptvtv.data.source.StreamRequest
 import org.imdtv.iptvtv.recording.CaptureEnd
 import org.imdtv.iptvtv.recording.RecordingStore
 import org.imdtv.iptvtv.recording.StreamCapture
-import java.io.File
 import java.io.IOException
 
 /** Whether [url] can be saved: a file on the home network is at hand anyway. */
@@ -46,11 +45,12 @@ internal fun downloadFileName(d: DownloadEntity): String {
 class Downloads(
     private val db: AppDatabase, http: OkHttpClient,
     /** Sees to it that [run] is called. */ private val start: suspend () -> Unit,
-    /** Where new files go. */ private val folder: suspend () -> RecordingStore,
+    /** Where new files go; null = its drive is out, or the folder gone. */ private val folder: suspend () -> RecordingStore?,
     /** What to ask the server for; null = the address couldn't be had. */ private val link: suspend (ProviderEntity, String) -> StreamRequest?,
     /** The playlist's stream limit; null = it doesn't say. */ private val limit: suspend (ProviderEntity) -> Int?,
     /** Its streams in use for anything else, now or once what is just starting has started. */ private val inUse: (ProviderEntity, starting: Boolean) -> Int,
     private val capture: StreamCapture = StreamCapture(http), private val pollMs: Long = 500,
+    private val files: SavedFiles = SavedFiles(null),
 ) {
     private val dao = db.downloadDao()
     val list: Flow<List<DownloadEntity>> = dao.observe()
@@ -80,10 +80,10 @@ class Downloads(
     suspend fun delete(id: Long) {
         val d = dao.get(id) ?: return
         dao.delete(id) // first: the runner stops when it goes
-        withContext(Dispatchers.IO) { d.location?.let { File(it).delete() } }
+        withContext(Dispatchers.IO) { d.location?.let(files::delete) }
     }
 
-    private suspend fun there(d: DownloadEntity) = withContext(Dispatchers.IO) { d.location?.let { File(it).length() > 0 } == true }
+    private suspend fun there(d: DownloadEntity) = withContext(Dispatchers.IO) { d.location?.let { files.length(it) > 0 } == true }
 
     /** The file of a finished download; null = there is none (or its drive is out). */
     suspend fun fileOf(providerId: Long, kind: Kind, itemId: Long, episode: String): String? =
@@ -127,58 +127,71 @@ class Downloads(
                 job.cancel()
             }
             val end = try { job.await() } catch (e: CancellationException) { if (why == null) throw e; null } finally { watch.cancel() }
-            if (end != null) finish(d.id, end)
+            if (end != null) finish(d.id, end.fault)
             why
         }
         if (stopped == Stop.BUSY) { dao.backToWaiting(d.id); delay(SETTLE_MS) } // until what made way has started
     }
 
-    private suspend fun finish(id: Long, end: CaptureEnd) {
-        val fault = when (end) {
-            CaptureEnd.Finished -> null
-            CaptureEnd.StorageFull -> DownloadFault.SPACE
-            is CaptureEnd.WriteError -> DownloadFault.WRITE
-            is CaptureEnd.Refused, is CaptureEnd.NoLink -> DownloadFault.REFUSED
-            is CaptureEnd.Unsupported -> DownloadFault.UNSUPPORTED
-            CaptureEnd.StreamLost, CaptureEnd.CantResume -> DownloadFault.LOST
-        }
+    private fun faultOf(end: CaptureEnd) = when (end) {
+        CaptureEnd.Finished -> null
+        CaptureEnd.StorageFull -> DownloadFault.SPACE
+        is CaptureEnd.WriteError -> DownloadFault.WRITE
+        is CaptureEnd.Refused, is CaptureEnd.NoLink -> DownloadFault.REFUSED
+        is CaptureEnd.Unsupported -> DownloadFault.UNSUPPORTED
+        CaptureEnd.StreamLost, CaptureEnd.CantResume -> DownloadFault.LOST
+    }
+
+    private suspend fun finish(id: Long, fault: DownloadFault?) {
         if (fault != null) Log.i(TAG, "download $id: $fault")
         dao.finish(id, if (fault == null) DownloadStatus.DONE else DownloadStatus.FAILED, fault)
     }
 
-    private suspend fun save(d: DownloadEntity, p: ProviderEntity, onProgress: suspend (DownloadEntity) -> Unit): CaptureEnd = withContext(Dispatchers.IO) {
-        val req = runCatchingIo { link(p, d.url) } ?: return@withContext CaptureEnd.NoLink(null)
-        val store = folder()
-        val name = downloadFileName(d)
-        val file = File(d.location ?: try { store.create(name).let { (path, out) -> out.close(); path } } catch (e: IOException) { return@withContext CaptureEnd.WriteError(e.message.orEmpty()) })
-        dao.setLocation(d.id, file.path)
+    /** The file [d] goes on in, or a new one; null = where downloads go can't be reached. */
+    private suspend fun fileFor(d: DownloadEntity): String? {
+        d.location?.let { if (files.exists(it)) return it }
+        val (path, out) = (folder() ?: return null).create(downloadFileName(d))
+        out.close()
+        dao.setLocation(d.id, path)
+        return path
+    }
+
+    /** What went wrong; null = it is all there. */
+    private suspend fun save(d: DownloadEntity, p: ProviderEntity, onProgress: suspend (DownloadEntity) -> Unit): Ended = withContext(Dispatchers.IO) {
+        val req = runCatchingIo { link(p, d.url) } ?: return@withContext Ended(DownloadFault.REFUSED)
+        val file = try { fileFor(d) } catch (e: IOException) { Log.i(TAG, "download ${d.id}: no file: $e"); return@withContext Ended(DownloadFault.WRITE) } ?: return@withContext Ended(DownloadFault.PLACE)
+        Ended(faultOf(fill(d, file, req, onProgress)))
+    }
+    private class Ended(val fault: DownloadFault?)
+
+    private suspend fun fill(d: DownloadEntity, file: String, req: StreamRequest, onProgress: suspend (DownloadEntity) -> Unit): CaptureEnd {
         // A playlist of pieces can't be gone on with from a byte: it starts again.
-        var from = if (isHls(d.url)) 0 else file.length()
+        var from = if (isHls(d.url)) 0 else files.length(file)
         var total = d.total?.takeIf { from > 0 }
-        if (total != null && from >= total) return@withContext CaptureEnd.Finished
-        val free = { generateSequence(file.parentFile) { it.parentFile }.firstOrNull { it.exists() }?.usableSpace?.let { (it - if (store.kind == org.imdtv.iptvtv.recording.RecStorage.INTERNAL) KEEP_FREE else 0).coerceAtLeast(0) } }
+        if (total != null && from >= total) return CaptureEnd.Finished
+        val keep = if (files.own(file)) KEEP_FREE else 0
+        val free = { files.free(file)?.let { (it - keep).coerceAtLeast(0) } }
         while (true) {
             var page = false; var big = false; var bytes = from
             onProgress(d.copy(status = DownloadStatus.RUNNING, bytes = bytes, total = total))
             val end = coroutineScope {
                 val say = launch { while (true) { delay(SAY_MS); dao.setBytes(d.id, bytes, total); onProgress(d.copy(status = DownloadStatus.RUNNING, bytes = bytes, total = total)) } }
                 try {
-                    java.io.FileOutputStream(file, from > 0).use { out ->
+                    files.open(file, append = from > 0).use { out ->
                         capture.capture(req, out, Long.MAX_VALUE, { if (big || page) 0 else free() }, wholeFile = true, from = from, onOpen = { type, length ->
                             page = type?.startsWith("text/html", ignoreCase = true) == true // "too many connections", said politely
                             if (length != null && type?.contains("mpegurl", ignoreCase = true) != true) { total = length; big = free()?.let { it < length - from } == true }
                         }) { bytes = from + it }
                     }
                 } catch (e: IOException) { CaptureEnd.WriteError(e.message.orEmpty()) }
-                finally { say.cancel(); kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { if (dao.get(d.id) == null) file.delete() else dao.setBytes(d.id, file.length(), total) } }
+                finally { say.cancel(); kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { if (dao.get(d.id) == null) files.delete(file) else dao.setBytes(d.id, files.length(file), total) } }
             }
-            if (page) { file.delete(); dao.setBytes(d.id, 0, null); return@withContext CaptureEnd.Refused(null) }
+            if (page) { files.delete(file); dao.setBytes(d.id, 0, null); return CaptureEnd.Refused(null) }
             // This server only sends files from their start.
             if (end == CaptureEnd.CantResume && from > 0) { from = 0; total = null; continue }
-            if (end == CaptureEnd.Finished) { total?.let { if (file.length() < it) return@withContext CaptureEnd.StreamLost }; onProgress(d.copy(status = DownloadStatus.DONE, bytes = file.length(), total = file.length())); dao.setBytes(d.id, file.length(), file.length()) }
-            return@withContext end
+            if (end == CaptureEnd.Finished) { total?.let { if (files.length(file) < it) return CaptureEnd.StreamLost }; onProgress(d.copy(status = DownloadStatus.DONE, bytes = files.length(file), total = files.length(file))); dao.setBytes(d.id, files.length(file), files.length(file)) }
+            return end
         }
-        @Suppress("UNREACHABLE_CODE") CaptureEnd.Finished
     }
 
     private inline fun <T> runCatchingIo(what: () -> T?): T? = try { what() } catch (e: Exception) { if (e is CancellationException) throw e; null }

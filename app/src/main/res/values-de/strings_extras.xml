@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Kinder: Die Kindersicherung bleibt an</string>
     <string name="prof_kids_need">Schalte zuerst die Kindersicherung ein. Ein Kinderprofil ist mit dieser PIN gesperrt.</string>
     <string name="prof_kids_parental">Ein Kinderprofil ist mit dieser PIN gesperrt. Mache es zuerst zum Erwachsenenprofil.</string>
+    <string name="kids_cats_row">Kategorien wählen</string>
+    <string name="kids_cats_title">Was %1$s sehen darf</string>
+    <string name="kids_cats_expl">Nur angehakte Kategorien erscheinen in diesem Profil: bei Live-TV, Filmen, Serien, Suche und Downloads. Neue Kategorien bleiben verborgen, bis du sie anhakst.</string>
+    <string name="kids_cats_all">Alles</string>
+    <string name="kids_cats_suggest">Nur Kinderkategorien (%1$d)</string>
+    <string name="prof_kids_row_limited">Kinder · nur gewählte Kategorien</string>
+    <string name="dl_to">Downloads speichern auf</string>
+    <string name="dl_to_expl">Für neue Downloads. Vorhandene bleiben, wo sie sind.</string>
+    <string name="dl_to_note">Auf einem Laufwerk oder einer Speicherkarte hat die App einen eigenen Ordner, der beim Deinstallieren gelöscht wird. Ein selbst gewählter Ordner bleibt.</string>
+    <string name="dl_to_folder">Dein Ordner</string>
+    <string name="dl_to_choose">Ordner wählen…</string>
+    <string name="dl_to_gone">%1$s (nicht verbunden)</string>
+    <string name="dl_to_no_picker">Dieses Gerät hat keine Ordnerauswahl.</string>
+    <string name="dl_f_place">Laufwerk oder Ordner nicht erreichbar. Schließe es wieder an oder wähle einen anderen Ort.</string>
+    <string name="sound_title">Ton im Hintergrund</string>
+    <string name="sound_expl">Der Ton läuft weiter, wenn du das Handy sperrst oder eine andere App öffnest</string>
+    <string name="sound_only">Nur Ton</string>
+    <string name="sound_stop">Stopp</string>
+    <string name="multi_phone_hint">Tippe auf ein Bild für seinen Ton. Tippe zweimal für Vollbild.</string>
+    <string name="multi_none">Keine Sender hier</string>
 </resources>

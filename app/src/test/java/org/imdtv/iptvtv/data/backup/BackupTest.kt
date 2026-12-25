@@ -751,4 +751,23 @@ class BackupTest {
         val s = b.settings.settings.first(); val kids = b.db.profileDao().all().filter { it.kids }.map { it.name }
         assertEquals("a child's profile only ever with a PIN to lock it", if (s.parentalOn && s.parentalPin != null) listOf("Kim") else emptyList<String>(), kids)
     }
+
+    @Test fun aChildsCategoriesComeBackAndFavouritesSurviveABackupMadeByTheChild() = runTest {
+        val a = env(); val pa = org.imdtv.iptvtv.data.profile.Profiles(a.db.profileDao(), a.settings)
+        val p = a.providers.add(xtream()).also { a.providers.syncNow(it) }
+        a.settings.update { it.copy(parentalOn = true, parentalPin = org.imdtv.iptvtv.data.parental.Pin.hash("1234")) }
+        pa.ensureMain("Mum"); pa.add("Kim", 1); val kim = a.db.profileDao().all().last().id; assertTrue(pa.setKids(kim, true))
+        val film = a.db.movieDao().remoteIds(p).single().id
+        val sport = a.db.categoryDao().allKinds(p).single { it.remoteId == "6" }.id
+        pa.setAllowed(kim, setOf(sport)); pa.switchTo(kim)
+        a.db.favouriteDao().addAll(listOf(org.imdtv.iptvtv.data.db.FavouriteEntity(p, Kind.MOVIE, film, 1)))
+        val file = decodeBackup(encodeBackup(a.backup.create(withLogins = true)))
+        assertEquals(listOf(BAllowed(0, "LIVE", "6")), file.profiles.single { it.kids }.allowed); assertEquals(null, file.profiles.single { !it.kids }.allowed)
+        val b = env(); b.settings.update { it.copy(parentalOn = true, parentalPin = org.imdtv.iptvtv.data.parental.Pin.hash("1234")) }
+        b.backup.restore(file, emptyMap(), { true }, { it.message.orEmpty() })
+        val here = b.db.providerDao().ids().single()
+        assertEquals("the child's, and in use", true, b.db.profileDao().all().single { it.active }.run { kids && limited })
+        assertEquals(listOf("6"), b.db.categoryDao().observeVisible(here, Kind.LIVE).first().map { it.remoteId })
+        assertEquals(1, b.db.favouriteDao().list(here, Kind.MOVIE).size)
+    }
 }

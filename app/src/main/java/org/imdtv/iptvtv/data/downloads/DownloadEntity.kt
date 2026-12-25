@@ -13,11 +13,11 @@ import org.imdtv.iptvtv.data.model.Kind
 enum class DownloadStatus { WAITING, RUNNING, PAUSED, DONE, FAILED }
 
 /** Why a download failed. */
-enum class DownloadFault { SPACE, REFUSED, LOST, UNSUPPORTED, WRITE }
+enum class DownloadFault { SPACE, REFUSED, LOST, UNSUPPORTED, WRITE, /** The drive is out, or the folder gone. */ PLACE }
 
 /**
  * A film or episode saved to watch without the internet. No foreign keys: the file is the user's, and stays when its playlist or title goes.
- * Every profile sees the same downloads.
+ * Every profile sees the same downloads, but a child only those from categories open to them ([DownloadDao.observe]).
  */
 @Entity(tableName = "download", indices = [Index(value = ["providerId", "kind", "itemId", "episode"], unique = true)])
 data class DownloadEntity(
@@ -28,7 +28,7 @@ data class DownloadEntity(
     val poster: String?,
     /** As saved in the playlist: the login is a placeholder. */
     val url: String,
-    /** The file's path; null = not started. */
+    /** The file's path, or its content:// address in a folder the user picked; null = not started. */
     val location: String? = null,
     val status: DownloadStatus = DownloadStatus.WAITING, val fault: DownloadFault? = null,
     val bytes: Long = 0, /** null = the server doesn't say. */ val total: Long? = null,
@@ -40,7 +40,9 @@ data class DownloadEntity(
 @Dao
 interface DownloadDao {
     /** Those still to come first, in their turn; then the finished ones, newest first. */
-    @Query("SELECT * FROM download ORDER BY status = 'DONE', CASE WHEN status = 'DONE' THEN -addedAt ELSE id END") fun observe(): Flow<List<DownloadEntity>>
+    @Query("""SELECT * FROM download d WHERE NOT EXISTS (SELECT 1 FROM profile WHERE active = 1 AND kids = 1) OR EXISTS (SELECT 1 FROM category c
+              WHERE c.id = CASE d.kind WHEN 'MOVIE' THEN (SELECT categoryId FROM movie WHERE id = d.itemId) ELSE (SELECT categoryId FROM series WHERE id = d.itemId) END
+                AND c.blocked = 0 AND c.parentalLock = 0) ORDER BY status = 'DONE', CASE WHEN status = 'DONE' THEN -addedAt ELSE id END""") fun observe(): Flow<List<DownloadEntity>>
     @Query("SELECT * FROM download WHERE id = :id") fun observeOne(id: Long): Flow<DownloadEntity?>
     @Query("SELECT * FROM download WHERE id = :id") suspend fun get(id: Long): DownloadEntity?
     @Query("SELECT * FROM download WHERE providerId = :providerId AND kind = :kind AND itemId = :itemId AND episode = :episode")

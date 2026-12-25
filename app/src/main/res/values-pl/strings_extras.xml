@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Dziecko: blokada rodzicielska pozostaje włączona</string>
     <string name="prof_kids_need">Najpierw włącz kontrolę rodzicielską. Profil dziecka jest blokowany tym kodem PIN.</string>
     <string name="prof_kids_parental">Profil dziecka jest blokowany tym kodem PIN. Najpierw zmień go w profil dorosłego.</string>
+    <string name="kids_cats_row">Wybierz kategorie</string>
+    <string name="kids_cats_title">Co może oglądać %1$s</string>
+    <string name="kids_cats_expl">W tym profilu widać tylko zaznaczone kategorie: w TV na żywo, filmach, serialach, wyszukiwaniu i pobranych. Nowe pozostają ukryte, dopóki ich nie zaznaczysz.</string>
+    <string name="kids_cats_all">Wszystko</string>
+    <string name="kids_cats_suggest">Tylko kategorie dziecięce (%1$d)</string>
+    <string name="prof_kids_row_limited">Dziecko · tylko wybrane kategorie</string>
+    <string name="dl_to">Zapisuj pobrane w</string>
+    <string name="dl_to_expl">Dla nowych pobrań. Dotychczasowe zostają na miejscu.</string>
+    <string name="dl_to_note">Na dysku lub karcie pamięci aplikacja ma własny folder, który znika po jej odinstalowaniu. Folder wybrany przez Ciebie zostaje.</string>
+    <string name="dl_to_folder">Twój folder</string>
+    <string name="dl_to_choose">Wybierz folder…</string>
+    <string name="dl_to_gone">%1$s (niepodłączony)</string>
+    <string name="dl_to_no_picker">To urządzenie nie ma wyboru folderów.</string>
+    <string name="dl_f_place">Brak dostępu do dysku lub folderu. Podłącz go ponownie albo wybierz inne miejsce.</string>
+    <string name="sound_title">Dźwięk w tle</string>
+    <string name="sound_expl">Dźwięk gra dalej po zablokowaniu telefonu lub otwarciu innej aplikacji</string>
+    <string name="sound_only">Tylko dźwięk</string>
+    <string name="sound_stop">Zatrzymaj</string>
+    <string name="multi_phone_hint">Dotknij obrazu, aby go słyszeć. Dotknij dwa razy, aby otworzyć pełny ekran.</string>
+    <string name="multi_none">Brak kanałów</string>
 </resources>

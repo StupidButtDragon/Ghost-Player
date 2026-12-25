@@ -112,8 +112,8 @@ class PlayerManager(private val context: Context) {
     private var swapped = false // this stream has had its second engine
     private var pinned = false // this stream stays with ExoPlayer or already left libmpv for a better picture
 
-    /** DRM, network shares and live pause are ExoPlayer's; a media server's file too, unless asked otherwise (it reads it over several connections). */
-    private fun mpvCan(address: String) = newMpv != null && drm == null && !address.startsWith("smb://") && (vod || timeshiftMinutes == 0)
+    /** DRM, network shares, folders the user picked and live pause are ExoPlayer's; a media server's file too, unless asked otherwise (it reads it over several connections). */
+    private fun mpvCan(address: String) = newMpv != null && drm == null && !address.startsWith("smb://") && !address.startsWith("content://") && (vod || timeshiftMinutes == 0)
     private fun wantsMpv(address: String): Boolean = engine != PlayerEngine.EXOPLAYER && mpvCan(address) &&
         (learned[url] ?: (engine == PlayerEngine.MPV || vod && !parallel)) && mpvMade.value != null
 
@@ -961,7 +961,7 @@ class PlayerManager(private val context: Context) {
             web -> androidx.media3.datasource.DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers).setAllowCrossProtocolRedirects(false)
             else -> DefaultDataSource.Factory(context)
         }
-        val uri = if (smb || web) android.net.Uri.parse(location) else android.net.Uri.fromFile(java.io.File(location))
+        val uri = if (smb || web || location.startsWith("content://")) android.net.Uri.parse(location) else android.net.Uri.fromFile(java.io.File(location))
         exo.setMediaSource(androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(uri)))
         player.prepare()
         if (startMs > 0) player.seekTo(startMs)

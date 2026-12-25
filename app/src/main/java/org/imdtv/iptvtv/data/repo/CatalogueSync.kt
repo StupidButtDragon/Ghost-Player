@@ -185,6 +185,7 @@ class CatalogueSync(
         }
         dao.upsert(rows)
         dao.deleteMissing(providerId, kind, unique.map { it.remoteId })
+        db.profileDao().applyLimits() // a new category waits for the parent
         return CatResult(dao.byRemoteIds(providerId, kind).associate { it.remoteId to it.id }, newlyHidden)
     }
 

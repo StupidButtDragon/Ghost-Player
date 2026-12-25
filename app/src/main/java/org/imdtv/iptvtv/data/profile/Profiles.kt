@@ -79,8 +79,13 @@ class Profiles(private val dao: ProfileDao, private val settings: SettingsReposi
         val p = all.find { it.id == id } ?: return false
         if (on && (!kidsAllowed(all, p) || !settings.settings.first().let { it.parentalOn && it.parentalPin != null })) return false
         dao.update(p.copy(kids = on))
+        dao.applyLimits()
         return true
     }
+
+    /** The categories the child's profile [id] may see; null = all of them. */
+    suspend fun allowed(id: Long): Set<Long>? = if (dao.all().find { it.id == id }?.limited == true) dao.allowed(id).toSet() else null
+    suspend fun setAllowed(id: Long, categories: Collection<Long>?) = dao.setAllowed(id, categories)
 
     suspend fun kidsInUse(): Boolean = dao.all().any { it.active && it.kids }
 

@@ -172,6 +172,8 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val upNextPopup = booleanPreferencesKey("up_next_popup")
     private val stillWatching = intPreferencesKey("still_watching")
     private val downloadWifiOnly = booleanPreferencesKey("download_wifi_only")
+    private val downloadTo = stringPreferencesKey("download_to")
+    private val backgroundSound = booleanPreferencesKey("background_sound")
     private val newEpisodeAlerts = booleanPreferencesKey("new_episode_alerts")
     private val backupChannel = booleanPreferencesKey("backup_channel")
     private val skipIntro = stringPreferencesKey("skip_intro")
@@ -347,6 +349,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             recordTo = org.imdtv.iptvtv.recording.RecStorage.entries.find { it.name == this[recordTo] } ?: d.recordTo,
             shiftTo = org.imdtv.iptvtv.recording.RecStorage.entries.find { it.name == this[shiftTo] } ?: d.shiftTo,
             recordUsbPath = this[recordUsbPath],
+            downloadTo = this[downloadTo], backgroundSound = this[backgroundSound] ?: d.backgroundSound,
             startEarlyMin = this[startEarly] ?: d.startEarlyMin,
             endLateMin = this[endLate] ?: d.endLateMin,
             keepAwake = this[keepAwake] ?: d.keepAwake,
@@ -491,6 +494,8 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[recordTo] = s.recordTo.name
         this[shiftTo] = s.shiftTo.name
         s.recordUsbPath?.let { this[recordUsbPath] = it } ?: remove(recordUsbPath)
+        s.downloadTo?.let { this[downloadTo] = it } ?: remove(downloadTo)
+        this[backgroundSound] = s.backgroundSound
         this[startEarly] = s.startEarlyMin
         this[endLate] = s.endLateMin
         this[keepAwake] = s.keepAwake

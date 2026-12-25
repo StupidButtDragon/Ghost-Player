@@ -33,7 +33,12 @@ data class Backup(val version: Int = BACKUP_VERSION, val playlists: List<BPlayli
 
 /** [pin] is a hash. The one [inUse] has its favourites, history and settings in the backup's own lists. */
 @Serializable
-data class BProfile(val name: String, val colour: Int, val pin: String? = null, val inUse: Boolean = false, val own: String? = null, val items: List<BOwnItems> = emptyList(), val kids: Boolean = false)
+data class BProfile(val name: String, val colour: Int, val pin: String? = null, val inUse: Boolean = false, val own: String? = null, val items: List<BOwnItems> = emptyList(), val kids: Boolean = false,
+                    /** The categories a child's profile may see; null = all (and in older backups). */ val allowed: List<BAllowed>? = null)
+
+/** A category of the backup's playlist number [playlist]. */
+@Serializable
+data class BAllowed(val playlist: Int, val kind: String, val remoteId: String)
 
 /** A profile's rows for the backup's playlist number [playlist]. */
 @Serializable
@@ -304,6 +309,7 @@ data class BSettings(
     val stillWatching: Int = DEFAULTS.stillWatching,
     val newEpisodeAlerts: Boolean = DEFAULTS.newEpisodeAlerts,
     val downloadWifiOnly: Boolean = DEFAULTS.downloadWifiOnly,
+    val backgroundSound: Boolean = DEFAULTS.backgroundSound,
     val backupChannel: Boolean = DEFAULTS.backupChannel,
 ) {
     fun toAppSettings(lastLiveChannelId: Long?): AppSettings {
@@ -313,7 +319,7 @@ data class BSettings(
             themeColour = ThemeColour.entries.find { it.name == themeColour } ?: d.themeColour,
             autoplayOnScroll = autoplayOnScroll,
             audioDecoder = AudioDecoder.entries.find { it.name == audioDecoder } ?: d.audioDecoder,
-            stillWatching = stillWatching.coerceIn(0, 10), newEpisodeAlerts = newEpisodeAlerts, downloadWifiOnly = downloadWifiOnly, backupChannel = backupChannel,
+            stillWatching = stillWatching.coerceIn(0, 10), newEpisodeAlerts = newEpisodeAlerts, downloadWifiOnly = downloadWifiOnly, backgroundSound = backgroundSound, backupChannel = backupChannel,
             playerEngine = PlayerEngine.entries.find { it.name == playerEngine } ?: d.playerEngine,
             lastChannelOnStart = lastChannelOnStart,
             confirmExit = confirmExit,
@@ -381,7 +387,7 @@ data class BSettings(
             guideRows = s.guideRows, multiLineGuide = s.multiLineGuide,
             zapLeftRight = s.zapLeftRight, dpadKeys = s.dpadKeys, backToFullScreen = s.backToFullScreen, backToCategories = s.backToCategories, showChannelNumbers = s.showChannelNumbers, clock24h = s.clock24h,
             playerClockMode = s.playerClock.name, showDate = s.showDate, themeLooks = s.themeLooks, guidesOff = s.guidesOff.toList(), topMenuOrder = s.topMenuOrder, topMenuNames = s.topMenuNames, topMenuHidden = s.topMenuHidden.toList(), topMenuStyle = s.topMenuStyle.name, topMenuDim = s.topMenuDim.name, topMenuOpenOnHighlight = s.topMenuOpenOnHighlight, homeHidden = s.homeHidden.toList(), homeOn = s.homeOn, homeOrder = s.homeOrder, logoCountries = s.logoCountries?.toList(), liveSubtitlesOn = s.liveSubtitlesOn, showRecent = s.showRecent, showOverlayRecents = s.showOverlayRecents, showLiveBadge = s.showLiveBadge, showCatchUpCategory = s.showCatchUpCategory, showNavHints = s.showNavHints, showCategoryCounts = s.showCategoryCounts, railHoldJump = s.railHoldJump, railHoldSides = s.railHoldSides, genreGroups = s.genreGroups, autoGuide = s.autoGuide, autoGuideCountry = s.autoGuideCountry, onlineSubs = s.onlineSubs, globalGroups = s.globalGroups, favouritesPerPlaylist = s.favouritesPerPlaylist, customColours = s.customColours, railOtherPlaylists = s.railOtherPlaylists, autoHideMenu = s.autoHideMenu, railOpenOnFocus = s.railOpenOnFocus, dateMonthFirst = s.dateFormat.monthFirst, dateFormat = s.dateFormat.name, clock12Colon = s.clock12Colon, categoriesAz = s.categoriesAz, wideGuideNames = s.channelWidth == org.imdtv.iptvtv.data.settings.ChannelWidth.XLARGE, channelWidth = s.channelWidth.name, markPlaying = s.markPlaying, playlistInPlayer = s.playlistInPlayer, playlistInGuide = s.playlistInGuide, railDocked = s.railDocked, multiPip = s.multiPip, multiFrame = s.multiFrame, autoplayNext = s.autoplayNext, upNextPopup = s.upNextPopup, askQuality = s.askQuality, skipIntro = s.skipIntro.name, askProfile = s.askProfile, externalPlayer = s.externalPlayer, videoAspect = s.videoAspect.name, vodTwoRows = s.vodTwoRows, titleSize = s.titleSize.name, logoSize = s.logoSize.name, vodTitleSize = s.vodTitleSize.name, epgTextSize = s.epgTextSize.name, guideDisplay = s.guideDisplay.name, vodSort = s.vodSort.name, parentalOn = s.parentalOn, parentalPin = s.parentalPin, parentalWord = s.parentalWord, ageLimit = s.ageLimit.name, unlockFor = s.unlockFor.name, lockUnrated = s.lockUnrated, lockSettings = s.lockSettings, catchUpOn = s.catchUpOn, holdBackOther = s.holdBackOther, holdBackToPlaying = s.holdBackToPlaying, guideTimeoutMin = s.guideTimeoutMin, descScrollSec = s.descScrollSec, favouritesSortBy = s.favouritesSortBy?.name,
-            stillWatching = s.stillWatching, newEpisodeAlerts = s.newEpisodeAlerts, downloadWifiOnly = s.downloadWifiOnly, backupChannel = s.backupChannel, playerEngine = s.playerEngine.name, updateSpeed = s.updateSpeed.name, leftHoldCatchUp = s.leftHoldCatchUp, wrapChannelList = s.wrapChannelList, reminderSwitch = s.reminderSwitch, headerSize = s.headerSize.name, previewFade = s.previewFade, themeDark = s.themeDark, guideKinds = s.guideOrder.map { it.name },
+            stillWatching = s.stillWatching, newEpisodeAlerts = s.newEpisodeAlerts, downloadWifiOnly = s.downloadWifiOnly, backgroundSound = s.backgroundSound, backupChannel = s.backupChannel, playerEngine = s.playerEngine.name, updateSpeed = s.updateSpeed.name, leftHoldCatchUp = s.leftHoldCatchUp, wrapChannelList = s.wrapChannelList, reminderSwitch = s.reminderSwitch, headerSize = s.headerSize.name, previewFade = s.previewFade, themeDark = s.themeDark, guideKinds = s.guideOrder.map { it.name },
             removeNameSymbols = s.removeNameSymbols, capitaliseNames = s.capitaliseNames, mergeChannels = s.mergeChannels, mergeAcross = s.mergeAcross, mergeBy = s.mergeBy.name,
             recordingOn = s.recordingOn, recordButtons = s.recordButtons, recordTo = s.recordTo.name, shiftTo = s.shiftTo.name, startEarlyMin = s.startEarlyMin, endLateMin = s.endLateMin,
             keepAwake = s.keepAwake, smbServer = s.smbServer, smbShare = s.smbShare, smbFolder = s.smbFolder, smbUser = s.smbUser, playlistUpdateHours = s.playlistUpdateHours, serverUpdateHours = s.serverUpdateHours, serverUpdateOnStart = s.serverUpdateOnStart, remoteButtons = s.remoteButtons, numberButtonsForChannels = s.numberButtonsForChannels,

@@ -134,7 +134,7 @@ internal fun downloadText(context: Context, d: DownloadEntity?, holding: Boolean
     DownloadStatus.WAITING -> context.getString(if (noWifi) R.string.dl_queue_wifi else if (holding) R.string.dl_queue_stream else R.string.dl_queue)
     DownloadStatus.FAILED -> context.getString(when (d.fault) {
         DownloadFault.SPACE -> R.string.dl_f_space; DownloadFault.LOST -> R.string.dl_f_lost; DownloadFault.UNSUPPORTED -> R.string.dl_f_unsupported
-        DownloadFault.WRITE -> R.string.dl_f_write; else -> R.string.dl_f_refused })
+        DownloadFault.WRITE -> R.string.dl_f_write; DownloadFault.PLACE -> R.string.dl_f_place; else -> R.string.dl_f_refused })
 }
 
 /** What can be done with a download; [onAll] opens the page with all of them (null = it is the page). */

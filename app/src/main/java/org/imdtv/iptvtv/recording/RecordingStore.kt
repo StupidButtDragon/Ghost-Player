@@ -58,5 +58,5 @@ fun freeSpaceText(context: Context, bytes: Long?): String {
     return context.getString(R.string.vod_rec_free_space, String.format(Locale.UK, "%.1f", bytes / 1e9), time)
 }
 
-/** A recording's file (path or smb://), as opposed to a provider stream the player is showing. */
-fun isRecordingLocation(url: String) = url.startsWith("/") || url.startsWith("smb://")
+/** A recording's or download's file (path, content:// or smb://), as opposed to a provider stream the player is showing. */
+fun isRecordingLocation(url: String) = url.startsWith("/") || url.startsWith("content://") || url.startsWith("smb://")

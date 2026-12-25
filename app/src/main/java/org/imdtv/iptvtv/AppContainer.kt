@@ -236,10 +236,9 @@ class AppContainer(context: Context) {
     val downloads: org.imdtv.iptvtv.data.downloads.Downloads by lazy {
         org.imdtv.iptvtv.data.downloads.Downloads(db, iptvHttp, start = { org.imdtv.iptvtv.work.DownloadWorker.start(appContext, settings.settings.first().downloadWifiOnly) },
             folder = { settings.settings.first().let { s ->
-                val usb = if (s.recordTo == org.imdtv.iptvtv.recording.RecStorage.USB) org.imdtv.iptvtv.recording.usbDirs(appContext).let { d -> d.firstOrNull { it.path == s.recordUsbPath } ?: d.firstOrNull() } else null
-                usb?.let { org.imdtv.iptvtv.recording.FileStore(org.imdtv.iptvtv.recording.RecStorage.USB, java.io.File(it.parentFile, "Downloads")) }
-                    ?: org.imdtv.iptvtv.recording.FileStore(org.imdtv.iptvtv.recording.RecStorage.INTERNAL, java.io.File(appContext.filesDir, "downloads"))
+                org.imdtv.iptvtv.data.downloads.downloadStore(appContext, s.downloadTo, if (s.recordTo == org.imdtv.iptvtv.recording.RecStorage.USB) org.imdtv.iptvtv.recording.usbDirs(appContext).let { d -> d.firstOrNull { it.path == s.recordUsbPath } ?: d.firstOrNull() } else null)
             } },
+            files = org.imdtv.iptvtv.data.downloads.SavedFiles(appContext),
             link = { p, url ->
                 val real = when {
                     url.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) -> (sourceFor(p) as? org.imdtv.iptvtv.data.source.StremioSource)?.stream(url)
@@ -254,7 +253,7 @@ class AppContainer(context: Context) {
     /** Downloads' Only on Wi-Fi; what is waiting or running goes by it from now. */
     fun setDownloadWifiOnly(on: Boolean) { background.launch {
         settings.update { it.copy(downloadWifiOnly = on) }
-        if (downloads.list.first().any { it.status == org.imdtv.iptvtv.data.downloads.DownloadStatus.WAITING || it.status == org.imdtv.iptvtv.data.downloads.DownloadStatus.RUNNING })
+        if (db.downloadDao().next() != null)
             org.imdtv.iptvtv.work.DownloadWorker.start(appContext, on, again = true)
     } }
     /** Multi-Watch's streams, each on its own player. */
@@ -269,8 +268,8 @@ class AppContainer(context: Context) {
             airings = { r ->
                 val cats = r.categories
                 // The search takes the soonest first and checks whole words after, so a common word needs a high cap.
-                search.guide(r.providerId, strip(r.providerId), r.text, System.currentTimeMillis(), cap = 5_000) { id, cat ->
-                    (r.anyChannel || id == r.channelId) && (cats.isEmpty() || cat in cats) }
+                search.guide(r.providerId, strip(r.providerId), r.text, System.currentTimeMillis(), cap = 5_000, blocked = true, keep = { id, cat ->
+                    (r.anyChannel || id == r.channelId) && (cats.isEmpty() || cat in cats) })
             },
             programmes = { ch, from, to -> guide.programmes(listOf(ch), from, to)[ch.id].orEmpty() },
             nameOf = { ch -> ch.displayName(strip(ch.providerId)) })

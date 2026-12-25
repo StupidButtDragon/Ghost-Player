@@ -41,7 +41,7 @@ class SearchRepository(private val db: AppDatabase) {
     private val writes = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     init {
-        db.invalidationTracker.addObserver(object : InvalidationTracker.Observer(arrayOf("provider", "category", "channel", "movie", "series")) {
+        db.invalidationTracker.addObserver(object : InvalidationTracker.Observer(arrayOf("provider", "category", "channel", "movie", "series", "profile")) {
             override fun onInvalidated(tables: Set<String>) {
                 tables.forEach { t -> writes.merge(t, 1L, Long::plus) }
                 version.update { it + 1 }
@@ -54,7 +54,7 @@ class SearchRepository(private val db: AppDatabase) {
 
     private fun tableOf(kind: Kind) = when (kind) { Kind.LIVE -> "channel"; Kind.MOVIE -> "movie"; Kind.SERIES -> "series" }
 
-    private class Entry(val id: Long, val folded: String, val number: Int?, val categoryId: Long?)
+    private class Entry(val id: Long, val folded: String, val number: Int?, val categoryId: Long?, val blocked: Boolean = false)
     private class Index(val key: String, val entries: List<Entry>)
 
     private val lock = Mutex()
@@ -86,10 +86,10 @@ class SearchRepository(private val db: AppDatabase) {
     suspend fun guide(providerId: Long, strip: List<String>, query: String, now: Long, cap: Int = 300,
                       /** SportsHub: descriptions count too, and only programmes starting by [startsBy] (and at most a day before). */
                       inDesc: Boolean = false, startsBy: Long = Long.MAX_VALUE / 2,
-                      /** Recording rules: only these channels (channel id, category id). */ keep: (Long, Long?) -> Boolean = { _, _ -> true }): List<GuideHit> = withContext(Dispatchers.Default) {
+                      /** Recording rules: only these channels (channel id, category id). */ keep: (Long, Long?) -> Boolean = { _, _ -> true }, /** Channels a child may not see too: a recording is the household's. */ blocked: Boolean = false): List<GuideHit> = withContext(Dispatchers.Default) {
         val words = queryWords(query)
         if (words.isEmpty()) return@withContext emptyList()
-        val order = index(providerId, Kind.LIVE, strip).filter { keep(it.id, it.categoryId) }.withIndex().associate { (i, e) -> e.id to i }
+        val order = index(providerId, Kind.LIVE, strip, blocked).filter { keep(it.id, it.categoryId) }.withIndex().associate { (i, e) -> e.id to i }
         val links = order.keys.chunked(SQL_CHUNK).flatMap { db.epgDao().linksFor(it) }
             .sortedBy { order[it.channelId] }.distinctBy { ProgrammeEntity.key(it.sourceId, it.xmltvId) }
         if (links.isEmpty()) return@withContext emptyList()
@@ -191,9 +191,13 @@ class SearchRepository(private val db: AppDatabase) {
         }
     }
 
-    private suspend fun index(providerId: Long, kind: Kind, strip: List<String>): List<Entry> = lock.withLock {
+    /** [blocked]: those the child whose profile is in use may not see, too. */
+    private suspend fun index(providerId: Long, kind: Kind, strip: List<String>, blocked: Boolean = false): List<Entry> =
+        whole(providerId, kind, strip).let { l -> if (blocked || l.none { it.blocked }) l else l.filter { !it.blocked } }
+
+    private suspend fun whole(providerId: Long, kind: Kind, strip: List<String>): List<Entry> = lock.withLock {
         // Read before loading: a write during the build bumps it again, so the next query rebuilds.
-        val key = listOf("provider", "category", tableOf(kind)).joinToString(",") { "${writes[it] ?: 0}" } + "|" + (if (kind == Kind.LIVE) strip.joinToString("\u001f") else "")
+        val key = listOf("provider", "category", "profile", tableOf(kind)).joinToString(",") { "${writes[it] ?: 0}" } + "|" + (if (kind == Kind.LIVE) strip.joinToString("\u001f") else "")
         cache[providerId to kind]?.takeIf { it.key == key }?.let { return it.entries }
         val rows: List<SearchRow> = when (kind) {
             Kind.LIVE -> db.channelDao().searchable(providerId)
@@ -206,7 +210,7 @@ class SearchRepository(private val db: AppDatabase) {
                     kind != Kind.LIVE -> Entry(r.id, foldForSearch(r.name), null, r.categoryId)
                     isHeaderChannel(r.name) -> null // "#### SKY CINEMA ####" divider rows are not channels
                     // Shown name first (ranking reads its start), then the provider name so a stripped tag still matches.
-                    else -> Entry(r.id, foldForSearch(displayName(r.name, r.customName, strip)) + " " + foldForSearch(r.name), r.number, r.categoryId)
+                    else -> Entry(r.id, foldForSearch(displayName(r.name, r.customName, strip)) + " " + foldForSearch(r.name), r.number, r.categoryId, r.blocked)
                 }
             }
         }

@@ -30,7 +30,20 @@ data class ProfileEntity(
     val own: String? = null,
     /** A child's: the parental lock can't be passed, or the profile left, without the parental PIN. */
     @androidx.room.ColumnInfo(defaultValue = "0") val kids: Boolean = false,
+    /** A child's: only the categories in kids_category are shown; one added by a playlist update waits to be allowed. */
+    @androidx.room.ColumnInfo(defaultValue = "0") val limited: Boolean = false,
 )
+
+/** A category the child's profile may see, while it is [ProfileEntity.limited]. */
+@Entity(
+    tableName = "kids_category", primaryKeys = ["profileId", "categoryId"],
+    foreignKeys = [
+        ForeignKey(entity = ProfileEntity::class, parentColumns = ["id"], childColumns = ["profileId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = CategoryEntity::class, parentColumns = ["id"], childColumns = ["categoryId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("categoryId")],
+)
+data class KidsCategory(val profileId: Long, val categoryId: Long)
 
 @Entity(
     tableName = "parked_favourite", primaryKeys = ["profileId", "providerId", "kind", "itemId"],
@@ -88,6 +101,22 @@ abstract class ProfileDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun parkFavourites(rows: List<ParkedFavourite>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) abstract suspend fun parkProgress(rows: List<ParkedProgress>)
 
+    @Query("SELECT categoryId FROM kids_category WHERE profileId = :id") abstract suspend fun allowed(id: Long): List<Long>
+    @Query("DELETE FROM kids_category WHERE profileId = :id") protected abstract suspend fun clearAllowed(id: Long)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) protected abstract suspend fun allow(rows: List<KidsCategory>)
+    @Query("UPDATE profile SET limited = :on WHERE id = :id") protected abstract suspend fun setLimited(id: Long, on: Boolean)
+    /** What the child's profile [id] may see; null = everything. */
+    @Transaction open suspend fun setAllowed(id: Long, categories: Collection<Long>?) {
+        clearAllowed(id)
+        setLimited(id, categories != null)
+        categories?.map { KidsCategory(id, it) }?.chunked(400)?.forEach { allow(it) }
+        applyLimits()
+    }
+    /** category.blocked as the profile in use has it: after a switch, a change of its limits, and new categories. Writes only what changes. */
+    @Query("""UPDATE category SET blocked = 1 - blocked WHERE blocked != (EXISTS (SELECT 1 FROM profile WHERE active = 1 AND kids = 1 AND limited = 1)
+              AND id NOT IN (SELECT k.categoryId FROM kids_category k JOIN profile p ON p.id = k.profileId WHERE p.active = 1))""")
+    abstract suspend fun applyLimits()
+
     // Rows of a playlist or channel that has gone are left behind (they have nothing to hang on to).
     @Query("""INSERT OR REPLACE INTO parked_favourite (profileId, providerId, kind, itemId, addedAt, sortOrder)
               SELECT :id, providerId, kind, itemId, addedAt, sortOrder FROM favourite WHERE providerId IN (SELECT id FROM provider)""")
@@ -131,5 +160,6 @@ abstract class ProfileDao {
         unparkFavourites(to); unparkProgress(to); unparkRecent(to)
         setOwn(from.id, own)
         setActive(to)
+        applyLimits()
     }
 }

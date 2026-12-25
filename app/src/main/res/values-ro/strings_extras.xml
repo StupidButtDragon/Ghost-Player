@@ -91,4 +91,24 @@
     <string name="prof_kids_row">Copii: controlul parental rămâne activ</string>
     <string name="prof_kids_need">Activează mai întâi controlul parental. Un profil pentru copii este blocat cu acel PIN.</string>
     <string name="prof_kids_parental">Un profil pentru copii este blocat cu acest PIN. Fă-l mai întâi profil pentru adulți.</string>
+    <string name="kids_cats_row">Alege categoriile</string>
+    <string name="kids_cats_title">Ce poate vedea %1$s</string>
+    <string name="kids_cats_expl">În acest profil apar doar categoriile bifate: la TV live, filme, seriale, căutare și descărcări. Cele noi rămân ascunse până le bifezi.</string>
+    <string name="kids_cats_all">Tot</string>
+    <string name="kids_cats_suggest">Doar categorii pentru copii (%1$d)</string>
+    <string name="prof_kids_row_limited">Copii · doar categoriile alese</string>
+    <string name="dl_to">Salvează descărcările în</string>
+    <string name="dl_to_expl">Pentru descărcări noi. Cele existente rămân unde sunt.</string>
+    <string name="dl_to_note">Pe o unitate sau un card de memorie aplicația are propriul dosar, care dispare dacă o dezinstalezi. Un dosar ales de tine rămâne.</string>
+    <string name="dl_to_folder">Dosarul tău</string>
+    <string name="dl_to_choose">Alege un dosar…</string>
+    <string name="dl_to_gone">%1$s (neconectat)</string>
+    <string name="dl_to_no_picker">Acest dispozitiv nu are selector de dosare.</string>
+    <string name="dl_f_place">Unitatea sau dosarul nu poate fi accesat. Conectează-l din nou sau alege alt loc.</string>
+    <string name="sound_title">Sunet în fundal</string>
+    <string name="sound_expl">Sunetul continuă când blochezi telefonul sau deschizi altă aplicație</string>
+    <string name="sound_only">Doar sunet</string>
+    <string name="sound_stop">Oprește</string>
+    <string name="multi_phone_hint">Atinge o imagine pentru sunetul ei. Atinge de două ori pentru ecran complet.</string>
+    <string name="multi_none">Niciun canal aici</string>
 </resources>
