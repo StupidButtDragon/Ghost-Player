@@ -200,6 +200,24 @@ class PhoneAppTest {
         tap(str(R.string.phone_full_screen)); wait("full screen") { (vm.stack.value.last() as? Screen.Player)?.live == true && vm.player.playingUrl.value == "http://h/5" }
     }
 
+    /** Someone looking through the row of buttons for longer than they normally stay. */
+    @Test @Config(qualifiers = "w891dp-h411dp-land-xhdpi") fun buttonsStayWhileScrolled() {
+        seed(); launch(DeviceMode.PHONE)
+        wait("home") { vm.stack.value == listOf(Screen.Home) }
+        s.onActivity { a -> val live = ViewModelProvider(a)[org.imdtv.iptvtv.ui.live.LiveViewModel::class.java]
+            val ch = runBlocking { app.container.db.channelDao().shownForGuide(app.container.providerRepository.activeProviderId.first()!!).first() }
+            live.startOn(ch); vm.playFullScreen(ch.name, live = true) }
+        val chip = hasText(str(R.string.live_sleep_title)) and hasClickAction()
+        wait("buttons") { shown(chip) }
+        val row = rule.onNode(hasScrollAction() and hasAnyDescendant(chip))
+        fun move(by: Float) = row.performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(by, 0f)) }
+        row.performTouchInput { down(center) }; move(-60f)
+        repeat(20) { i -> move(if (i % 2 == 0) -20f else 20f); rule.mainClock.advanceTimeBy(500) }
+        assertTrue("still there after ten seconds of scrolling", shown(chip))
+        row.performTouchInput { up() }
+        wait("gone once left alone") { !shown(chip) }
+    }
+
     @Test fun leavingThePlayerTheSoundGoesOn() {
         seed(); launch(DeviceMode.PHONE)
         wait("home") { vm.stack.value == listOf(Screen.Home) }

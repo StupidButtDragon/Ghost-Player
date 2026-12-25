@@ -86,4 +86,4 @@ fun downloadStore(context: Context, to: String?, asRecordings: File?): Recording
 }
 
 /** A picked folder's name: "Films" of "primary:Movies/Films", or null at the top of a drive. */
-internal fun pickedName(treeId: String): String? = treeId.substringAfter(':', treeId).trimEnd('/').substringAfterLast('/').ifEmpty { null }
+internal fun pickedName(treeId: String): String? = treeId.substringAfter(':', treeId).trimEnd('/').substringAfterLast('/').ifEmpty { null }?.let { if (it == "downloads") "Downloads" else it } // the phone's own Download folder

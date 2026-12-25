@@ -107,7 +107,7 @@
     <string name="dl_f_place">Disku ose dosja nuk arrihet. Lidhe përsëri ose zgjidh një vend tjetër.</string>
     <string name="sound_title">Zëri në sfond</string>
     <string name="sound_expl">Zëri vazhdon kur kyç telefonin ose hap një aplikacion tjetër</string>
-    <string name="sound_only">Vetëm zë</string>
+    <string name="sound_only">Luaj në sfond</string>
     <string name="sound_stop">Ndalo</string>
     <string name="multi_phone_hint">Prek një pamje për zërin e saj. Prek dy herë për ekran të plotë.</string>
     <string name="multi_none">Asnjë kanal këtu</string>

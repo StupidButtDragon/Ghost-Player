@@ -107,7 +107,7 @@
     <string name="dl_f_place">Disque ou dossier inaccessible. Reconnectez-le ou choisissez un autre emplacement.</string>
     <string name="sound_title">Son en arrière-plan</string>
     <string name="sound_expl">Le son continue quand vous verrouillez le téléphone ou ouvrez une autre app</string>
-    <string name="sound_only">Son seul</string>
+    <string name="sound_only">Lire en arrière-plan</string>
     <string name="sound_stop">Arrêter</string>
     <string name="multi_phone_hint">Touchez une image pour l\'entendre. Touchez deux fois pour le plein écran.</string>
     <string name="multi_none">Aucune chaîne ici</string>

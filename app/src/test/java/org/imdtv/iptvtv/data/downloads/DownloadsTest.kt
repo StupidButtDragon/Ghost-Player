@@ -136,7 +136,7 @@ class DownloadsTest {
         val here = File(c.filesDir, "downloads").path; val usb = File(tmp.newFolder(), "Recordings")
         assertTrue(dir(null)!!.startsWith(here)); assertTrue("as recordings do", dir(null, usb)!!.startsWith(usb.parent!! + "/Downloads")); assertTrue(dir(HERE, usb)!!.startsWith(here))
         assertNull("a drive that is out", downloadStore(c, "/storage/GONE/Downloads", usb)); assertNull("a folder never allowed", downloadStore(c, "content://x/tree/primary%3AFilms", null))
-        assertEquals("Films", pickedName("primary:Movies/Films")); assertNull(pickedName("1234-ABCD:"))
+        assertEquals("Films", pickedName("primary:Movies/Films")); assertNull(pickedName("1234-ABCD:")); assertEquals("Downloads", pickedName("downloads"))
         val f = SavedFiles(c); assertTrue(f.own(here + "/a")); assertFalse(f.own(usb.path)); assertEquals(0L, f.length("content://gone/1")); assertFalse(f.exists("content://gone/1"))
         assertTrue(org.imdtv.iptvtv.recording.isRecordingLocation("content://x/1"))
     }

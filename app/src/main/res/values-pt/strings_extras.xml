@@ -107,7 +107,7 @@
     <string name="dl_f_place">Não é possível aceder à unidade ou pasta. Ligue-a de novo ou escolha outro local.</string>
     <string name="sound_title">Som em segundo plano</string>
     <string name="sound_expl">O som continua ao bloquear o telemóvel ou abrir outra app</string>
-    <string name="sound_only">Só som</string>
+    <string name="sound_only">Reproduzir em segundo plano</string>
     <string name="sound_stop">Parar</string>
     <string name="multi_phone_hint">Toque numa imagem para a ouvir. Toque duas vezes para ecrã inteiro.</string>
     <string name="multi_none">Não há canais aqui</string>

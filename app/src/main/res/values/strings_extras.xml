@@ -107,7 +107,7 @@
     <string name="dl_f_place">Can\'t reach the drive or folder. Connect it again, or choose another place.</string>
     <string name="sound_title">Background Sound</string>
     <string name="sound_expl">The sound goes on when you lock the phone or open another app</string>
-    <string name="sound_only">Sound Only</string>
+    <string name="sound_only">Play in Background</string>
     <string name="sound_stop">Stop</string>
     <string name="multi_phone_hint">Tap a picture for its sound. Tap twice for the full screen.</string>
     <string name="multi_none">No channels here</string>

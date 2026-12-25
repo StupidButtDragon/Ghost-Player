@@ -4,10 +4,11 @@ The section for a version becomes its release notes, which the app shows after u
 
 ## 1.14.0
 
-- **Background Sound (phones):** the sound goes on when you lock the phone or open another app, with pause, stop and next channel on the lock screen. **Sound Only** in the player does it straight away. Settings › Playback turns it off
+- **Background Sound (phones):** the sound goes on when you lock the phone or open another app, with pause, stop and next channel on the lock screen. **Play in Background** in the player does it straight away. Settings › Playback turns it off
 - **Multi-Watch on phones:** up to four live channels at once, upright or sideways. Tap a picture for its sound, tap it twice for the full screen. Open it from Home, from the player, or by holding a channel
 - **Kids categories:** choose which categories of Live TV, Movies and Series a kids profile can see. Everything else is gone from its lists, search and downloads, and new categories stay hidden until you tick them. Settings › Profiles, then the kids profile, **Choose Categories**
 - **Save Downloads To:** put new downloads on this device, a USB drive, a memory card or a folder you choose. On the Downloads page and in Settings
+- Fixed on phones: the player's buttons could disappear while you were still scrolling through them
 
 ## 1.13.0
 
