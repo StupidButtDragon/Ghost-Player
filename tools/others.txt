@@ -1,0 +1,8 @@
+# Other open-source players we compare with and take ideas from: address, and the last commit we have looked at.
+# tools/check-others.sh lists what is newer; tools/check-others.sh --seen moves these on once it has been looked through.
+https://github.com/ahXN00/OwnTV fcbea647788d5ecb46c97b0c90c0edda70be66b7
+https://github.com/ahXN00/OwnTV_Core d248530438ec4809928b3272c78b6c80c653e9a5
+https://github.com/ahXN00/OwnTV_Mobile 224a3278272fad19ca389ed4560cda9331193de3
+https://github.com/Amitk2108/tiviate 49f083d0824b50f69f297f35ea9d28d7b683061c
+https://github.com/NoXqc/VesperTV 99c00e3112adceb4b1ddbfca51560e358313fda2
+https://github.com/4gray/iptvnator 14460bca2cd1e53fb2aefccf094d40a69eb05873

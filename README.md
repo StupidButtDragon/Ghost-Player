@@ -91,7 +91,8 @@ Never commit the key.
 
 ### Every update
 
-`tools/check-upstream.sh` shows what is new in the original app, and `tools/bump-version.sh` gives this one its next version
+`tools/check-upstream.sh` shows what is new in the original app, `tools/check-others.sh` what is new in the other open-source
+players we compare with, and `tools/bump-version.sh` gives this one its next version
 number. The version is shown in Settings › About.
 
 ## Changing the look
