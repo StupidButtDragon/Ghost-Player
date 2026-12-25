@@ -20,13 +20,19 @@ Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV
 |:---:|:---:|
 | <img src="docs/screenshots/tv-movies.webp" width="100%" alt="Movies in rows by category"> | <img src="docs/screenshots/tv-quality.webp" width="100%" alt="A pop-up asking which quality to play"> |
 | **Series** | **On Soon** |
-| <img src="docs/screenshots/tv-series.webp" width="100%" alt="A series page with seasons and episodes"> | <img src="docs/screenshots/tv-on-soon.webp" width="100%" alt="What just started or starts soon, by kind"> |
+| <img src="docs/screenshots/tv-series.webp" width="100%" alt="A series page with seasons and episodes, and buttons for Shuffle, Trailer and Download"> | <img src="docs/screenshots/tv-on-soon.webp" width="100%" alt="What just started or starts soon, by kind"> |
+| **Save an episode or a season** | **Downloads** |
+| <img src="docs/screenshots/tv-download.webp" width="100%" alt="A menu to download one episode or the whole season"> | <img src="docs/screenshots/tv-downloads.webp" width="100%" alt="The Downloads page, with one episode downloading and others waiting"> |
+| **Your own lists** | **Profiles, with one for kids** |
+| <img src="docs/screenshots/tv-lists.webp" width="100%" alt="A list called For the weekend at the top of Movies"> | <img src="docs/screenshots/tv-profiles.webp" width="100%" alt="Choosing who is watching: Main or Kids"> |
 
 ### On a phone
 
 | Live TV | TV guide | Movies and series |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/phone-live.webp" width="100%" alt="Live TV on a phone"> | <img src="docs/screenshots/phone-guide.webp" width="100%" alt="The TV guide on a phone"> | <img src="docs/screenshots/phone-movies.webp" width="100%" alt="Movies on a phone"> |
+| **Home** | **Film page** | **Downloads** |
+| <img src="docs/screenshots/phone-home.webp" width="100%" alt="Home on a phone, with the watchlist, a list and downloads"> | <img src="docs/screenshots/phone-film.webp" width="100%" alt="A film page on a phone, with Play and Download"> | <img src="docs/screenshots/phone-downloads.webp" width="100%" alt="Downloads on a phone"> |
 
 The channels, films and artwork shown are made up for these pictures. The app comes with no content.
 
