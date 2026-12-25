@@ -55,6 +55,8 @@ data class Episode(
     val thumb: String?,
     val durationSecs: Int?,
     val streamUrl: String,
+    /** False: listed, but not released yet (Stremio). */
+    val out: Boolean = true,
 )
 
 data class SeriesDetail(
@@ -65,6 +67,8 @@ data class SeriesDetail(
     val episodes: List<Episode>,
     /** The TMDB number, when the provider sends it. */
     val tmdbId: Long? = null,
+    /** The trailer's YouTube number, when the provider sends it. */
+    val trailer: String? = null,
 )
 
 data class MovieDetail(
@@ -78,4 +82,5 @@ data class MovieDetail(
     /** Picture height from the provider's info, when it gives one. */
     val height: Int? = null,
     val tmdbId: Long? = null,
+    val trailer: String? = null,
 )

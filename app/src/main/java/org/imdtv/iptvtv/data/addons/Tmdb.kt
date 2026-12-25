@@ -122,17 +122,54 @@ class TmdbClient(private val http: OkHttpClient, private val base: HttpUrl = "ht
         return TmdbTitle(k, genreIds(first), first["popularity"]?.jsonPrimitive?.doubleOrNull ?: 0.0)
     }
 
+    /** The trailer and the cast of title [id], in [language] (ISO 639-1) where TMDB has it. */
+    suspend fun extras(key: String, series: Boolean, id: Long, language: String): TitleExtras {
+        // A series' cast over all its seasons, not the last one's only.
+        val credits = if (series) "aggregate_credits" else "credits"
+        val o = json.parseToJsonElement(get(key, base.newBuilder().addPathSegments(if (series) "3/tv/$id" else "3/movie/$id").addQueryParameter("language", language)
+            .addQueryParameter("append_to_response", "videos,$credits").addQueryParameter("include_video_language", "$language,en,null").build())).jsonObject
+        val videos = o.objects("videos", "results").filter { it.text("site") == "YouTube" && youtubeId(it.text("key")) != null }
+        // The user's language before English, a trailer before a teaser, the studio's own before a fan's.
+        val best = videos.filter { it.text("type") == "Trailer" || it.text("type") == "Teaser" }.minWithOrNull(compareBy(
+            { it.text("iso_639_1") != language }, { it.text("type") != "Trailer" }, { it["official"]?.jsonPrimitive?.contentOrNull != "true" }))
+        val cast = o.objects(credits, "cast").mapNotNull { p ->
+            val name = p.text("name") ?: return@mapNotNull null
+            CastMember(p["id"]?.jsonPrimitive?.longOrNull ?: return@mapNotNull null, name,
+                p.text("character") ?: (p["roles"] as? kotlinx.serialization.json.JsonArray)?.firstOrNull()?.jsonObject?.text("character"), photo(p.text("profile_path")))
+        }.distinctBy { it.id }.take(CAST_SHOWN)
+        return TitleExtras(best?.text("key"), cast)
+    }
+
+    suspend fun person(key: String, id: Long, language: String): Person {
+        suspend fun ask(lang: String, more: Boolean) = json.parseToJsonElement(get(key, base.newBuilder().addPathSegments("3/person/$id").addQueryParameter("language", lang)
+            .apply { if (more) addQueryParameter("append_to_response", "combined_credits") }.build())).jsonObject
+        val o = ask(language, true)
+        val roles = o.objects("combined_credits", "cast").sortedByDescending { it["popularity"]?.jsonPrimitive?.doubleOrNull ?: 0.0 }
+        fun keys(series: Boolean) = roles.filter { it.text("media_type") == if (series) "tv" else "movie" }.mapNotNull { r -> title(series, r)?.key }.distinct()
+        return Person(id, o.text("name").orEmpty(), photo(o.text("profile_path"), "h632"),
+            o.text("biography") ?: if (language == "en") null else runCatching { ask("en", false).text("biography") }.getOrNull(), // written in few languages
+            o.text("birthday"), o.text("deathday"), o.text("place_of_birth"), keys(false), keys(true))
+    }
+
+    private fun kotlinx.serialization.json.JsonObject.text(name: String): String? = (this[name] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+    private fun kotlinx.serialization.json.JsonObject.objects(vararg path: String): List<kotlinx.serialization.json.JsonObject> {
+        var at: kotlinx.serialization.json.JsonElement? = this
+        path.forEach { at = (at as? kotlinx.serialization.json.JsonObject)?.get(it) }
+        return (at as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? kotlinx.serialization.json.JsonObject }
+    }
+    private fun photo(path: String?, size: String = "w185") = path?.let { "https://image.tmdb.org/t/p/$size$it" }
+
     private fun genreIds(o: kotlinx.serialization.json.JsonObject) =
         o["genre_ids"]?.jsonArray.orEmpty().mapNotNull { it.jsonPrimitive.longOrNull?.toInt() }
 
     private fun titles(series: Boolean, body: String): List<TmdbTitle> =
-        json.parseToJsonElement(body).jsonObject["results"]?.jsonArray.orEmpty().mapNotNull { r ->
-            val o = r.jsonObject
-            val name = o[if (series) "name" else "title"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-            val year = o[if (series) "first_air_date" else "release_date"]?.jsonPrimitive?.contentOrNull?.take(4)?.toIntOrNull()
-            val k = tmdbKey(series, name, year) ?: return@mapNotNull null
-            TmdbTitle(k, genreIds(o), o["popularity"]?.jsonPrimitive?.doubleOrNull ?: 0.0)
-        }
+        json.parseToJsonElement(body).jsonObject["results"]?.jsonArray.orEmpty().mapNotNull { title(series, it.jsonObject) }
+
+    private fun title(series: Boolean, o: kotlinx.serialization.json.JsonObject): TmdbTitle? {
+        val name = o[if (series) "name" else "title"]?.jsonPrimitive?.contentOrNull ?: return null
+        val year = o[if (series) "first_air_date" else "release_date"]?.jsonPrimitive?.contentOrNull?.take(4)?.toIntOrNull()
+        return TmdbTitle(tmdbKey(series, name, year) ?: return null, genreIds(o), o["popularity"]?.jsonPrimitive?.doubleOrNull ?: 0.0)
+    }
 
     /** Whether TMDB takes the key (the settings status row). */
     suspend fun check(key: String): TmdbStatus =
@@ -155,7 +192,7 @@ class TmdbClient(private val http: OkHttpClient, private val base: HttpUrl = "ht
         }
     }
 
-    companion object { const val MIN_VOTES = 10L }
+    companion object { const val MIN_VOTES = 10L; const val CAST_SHOWN = 20 }
 }
 
 /** Scores with a cache: a score is kept 7 days, a miss 1 day. Never throws; [status] keeps the last answer about the key. */
@@ -192,6 +229,27 @@ class TmdbRatings(private val client: TmdbClient, private val dao: TmdbDao,
         score(key, series, name, year) // looks it up, or finds it kept
         return tmdbKey(series, name, year)?.let { dao.get(it)?.tmdbId }
     }
+
+    // Kept until the app closes: a page is often opened again on the way back.
+    private val extras = java.util.concurrent.ConcurrentHashMap<Triple<Boolean, Long, String>, TitleExtras>()
+    private val people = java.util.concurrent.ConcurrentHashMap<Pair<Long, String>, Person>()
+
+    /** The trailer and cast of a title; null = no key, no match, or TMDB can't be reached. [id]: its TMDB number if the provider sent it. */
+    suspend fun extras(key: String, series: Boolean, name: String, year: Int?, id: Long?, language: String): TitleExtras? {
+        if (key.isBlank() || key == refused) return null
+        val number = id ?: id(key, series, name, year) ?: return null
+        val k = Triple(series, number, language)
+        return extras[k] ?: ask(key) { client.extras(key, series, number, language) }?.also { extras[k] = it }
+    }
+
+    suspend fun person(key: String, id: Long, language: String): Person? =
+        if (key.isBlank() || key == refused) null else people[id to language] ?: ask(key) { client.person(key, id, language) }?.also { people[id to language] = it }
+
+    private suspend fun <T> ask(key: String, what: suspend () -> T): T? = runCatching { what() }.onFailure {
+        if (it is kotlinx.coroutines.CancellationException) throw it
+        if ((it as? TmdbRefused)?.status == TmdbStatus.REFUSED) { refused = key; status.value = TmdbStatus.REFUSED }
+        android.util.Log.i("IptvTmdb", "No TMDB answer: ${it.javaClass.simpleName}")
+    }.getOrNull()
 
     companion object {
         const val HIT_MS = 7 * 86_400_000L

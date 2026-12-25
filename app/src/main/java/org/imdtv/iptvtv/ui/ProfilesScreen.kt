@@ -82,7 +82,7 @@ fun ProfileGhost(colour: Int, modifier: Modifier) = Canvas(modifier) {
 fun ProfilesScreen(app: AppViewModel) {
     val list by app.profiles.collectAsState()
     val busy by app.switching.collectAsState()
-    if (list.isNotEmpty()) ProfilePicker(list, busy, app::useProfile)
+    if (list.isNotEmpty()) ProfilePicker(list, busy, app::chooseProfile)
 }
 
 @Composable

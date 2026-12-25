@@ -45,12 +45,16 @@ private val TAG = Regex(
  * quality tags, number words as digits, letters and digits only, lower case. Empty = never merged.
  */
 fun mergeKey(name: String, strip: List<String> = emptyList()): String =
-    TAG.replace(plain(displayName(name, null, strip)), " ").lowercase().split(Regex("""[^\p{L}\p{N}]+"""))
+    TAG.replace(plain(displayName(name, null, strip)), " ").lowercase().split(NOT_WORD)
         .filter { it.isNotEmpty() }.joinToString(" ") { NUMBER_WORDS[it] ?: it }
+
+private val EMPTY_BRACKETS = Regex("""\(\s*\)|\[\s*\]""")
+private val SPACES = Regex("""\s+""")
+private val NOT_WORD = Regex("""[^\p{L}\p{N}]+""")
 
 /** The shown name of a merged channel: [name] without its quality tags (or [name] itself if nothing would be left). */
 fun baseName(name: String): String = TAG.replace(plain(name), "")
-    .replace(Regex("""\(\s*\)|\[\s*\]"""), "").replace(Regex("""\s+"""), " ")
+    .replace(EMPTY_BRACKETS, "").replace(SPACES, " ")
     .trim().trim('-', '|', ':', '_', '/', ' ').ifBlank { name }
 
 /** 4 = 4K / HDR, 3 = 1080 / HEVC / RAW, 2 = HD / 720, 1 = no tag, 0 = SD; the best tag in the name counts. */

@@ -14,4 +14,6 @@
     <string name="sports_sport_skating">Καλλιτεχνικό πατινάζ</string>
     <string name="sports_sport_curling">Κέρλινγκ</string>
     <string name="sports_sport_water_polo">Υδατοσφαίριση</string>
+    <string name="sports_sport_field_hockey">Χόκεϊ επί χόρτου</string>
+    <string name="sports_sport_esports">Ηλεκτρονικά αθλήματα</string>
 </resources>

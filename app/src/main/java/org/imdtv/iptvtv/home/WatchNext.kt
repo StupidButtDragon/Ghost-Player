@@ -192,6 +192,8 @@ class WatchNext(private val context: Context, private val db: AppDatabase, priva
         const val ACTION = "org.imdtv.iptvtv.HOME_CARD"
         const val EXTRA = "card"
         const val LIVE = "live"
+        /** The Downloads page. */
+        const val DOWNLOADS = "downloads"
 
         /** A card's movie or series: (kind, id), or null. */
         fun vodTarget(key: String?): Pair<Kind, Long>? {

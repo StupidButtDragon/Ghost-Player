@@ -5,10 +5,36 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml` or `.xml.gz`, matched to channels automatically
-- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, profiles, skip intro, search, parental locks
+- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
 - **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes (Ghost Glass is the default), 14 languages
 
-Android 7.1 or newer. It is made for a TV remote; on a phone it runs in landscape with touch.
+Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.
+
+## Screenshots
+
+### On the TV
+
+<img src="docs/screenshots/tv-guide.webp" width="100%" alt="The TV guide, with the channel playing behind it">
+
+| Movies | Choose the quality |
+|:---:|:---:|
+| <img src="docs/screenshots/tv-movies.webp" width="100%" alt="Movies in rows by category"> | <img src="docs/screenshots/tv-quality.webp" width="100%" alt="A pop-up asking which quality to play"> |
+| **Series** | **On Soon** |
+| <img src="docs/screenshots/tv-series.webp" width="100%" alt="A series page with seasons and episodes, and buttons for Shuffle, Trailer and Download"> | <img src="docs/screenshots/tv-on-soon.webp" width="100%" alt="What just started or starts soon, by kind"> |
+| **Save an episode or a season** | **Downloads** |
+| <img src="docs/screenshots/tv-download.webp" width="100%" alt="A menu to download one episode or the whole season"> | <img src="docs/screenshots/tv-downloads.webp" width="100%" alt="The Downloads page, with one episode downloading and others waiting"> |
+| **Your own lists** | **Profiles, with one for kids** |
+| <img src="docs/screenshots/tv-lists.webp" width="100%" alt="A list called For the weekend at the top of Movies"> | <img src="docs/screenshots/tv-profiles.webp" width="100%" alt="Choosing who is watching: Main or Kids"> |
+
+### On a phone
+
+| Live TV | TV guide | Movies and series |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/phone-live.webp" width="100%" alt="Live TV on a phone"> | <img src="docs/screenshots/phone-guide.webp" width="100%" alt="The TV guide on a phone"> | <img src="docs/screenshots/phone-movies.webp" width="100%" alt="Movies on a phone"> |
+| **Home** | **Film page** | **Downloads** |
+| <img src="docs/screenshots/phone-home.webp" width="100%" alt="Home on a phone, with the watchlist, a list and downloads"> | <img src="docs/screenshots/phone-film.webp" width="100%" alt="A film page on a phone, with Play and Download"> | <img src="docs/screenshots/phone-downloads.webp" width="100%" alt="Downloads on a phone"> |
+
+The channels, films and artwork shown are made up for these pictures. The app comes with no content.
 
 ## Install
 
@@ -79,4 +105,12 @@ Ghost Cable TV is a modified version of [IMD TV](https://github.com/majorleeevil
 Copyright (C) 2026 Jonathan Whittall. Licensed under [GPL-3.0](LICENSE); see [NOTICE](NOTICE). You may use, change and
 share it, even for money, but anyone you give the APK to must be able to get its source code under the same licence.
 
-Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts), Skip Intro and the layout of the TV guide's buttons and settings come from [OwnTV](https://github.com/ahXN00/OwnTV) by ahXN00, also GPL-3.0.
+Parts of SportsHub (calendar, team pages, On Now, likely channels, score alerts), Skip Intro and the layout of the TV guide's buttons and settings come from [OwnTV](https://github.com/ahXN00/OwnTV); the phone version's layout follows OwnTV Mobile. Both are by ahXN00, also GPL-3.0.
+
+The idea for the automatic backup channel comes from [VesperTV](https://github.com/NoXqc/VesperTV) by NoXqc, also GPL-3.0; no code was copied.
+
+The ideas for sound with the phone locked, Multi-Watch on a phone and choosing the download folder come from OwnTV Mobile; no code was copied for them.
+
+The ideas for downloads, named lists, kids profiles, trailers with a cast, and Shuffle come from [IPTVnator](https://github.com/4gray/iptvnator) by 4gray, under the MIT License; no code was copied.
+
+Playback: [ExoPlayer (Media3)](https://github.com/androidx/media) and [mpv](https://mpv.io) with [FFmpeg](https://ffmpeg.org), in the build [libmpv-android](https://github.com/jarnedemeulemeester/libmpv-android).

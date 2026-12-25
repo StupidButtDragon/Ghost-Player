@@ -235,7 +235,7 @@ private fun ProviderForm(vm: AppViewModel, settingsVm: org.imdtv.iptvtv.ui.setti
             Column(Modifier.width(240.dp).padding(top = 56.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 phoneForm(Modifier.fillMaxWidth())
-                if (editing == null) ServicesHint()
+                if (editing == null) { ServicesHint(); org.imdtv.iptvtv.ui.settings.SupportHint() }
             }
         }
     }
@@ -328,10 +328,10 @@ fun Field(
     }
 }
 
-private fun typeName(t: ProviderType) = if (t == ProviderType.M3U) t.name else t.name.lowercase().replaceFirstChar { it.uppercase() }
+internal fun typeName(t: ProviderType) = if (t == ProviderType.M3U) t.name else t.name.lowercase().replaceFirstChar { it.uppercase() }
 
 /** First run's pages. */
 private enum class SetupPage { WELCOME, FORM, RESTORE, FOLLOWER }
 
 /** The types this form adds (Plex and Jellyfin are added under Settings › Media servers). */
-private val FORM_TYPES = listOf(ProviderType.XTREAM, ProviderType.M3U, ProviderType.DISPATCHARR, ProviderType.STALKER)
+internal val FORM_TYPES = listOf(ProviderType.XTREAM, ProviderType.M3U, ProviderType.DISPATCHARR, ProviderType.STALKER)

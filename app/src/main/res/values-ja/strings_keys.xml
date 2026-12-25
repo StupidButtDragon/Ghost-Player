@@ -14,4 +14,6 @@
     <string name="sports_sport_skating">フィギュアスケート</string>
     <string name="sports_sport_curling">カーリング</string>
     <string name="sports_sport_water_polo">水球</string>
+    <string name="sports_sport_field_hockey">フィールドホッケー</string>
+    <string name="sports_sport_esports">eスポーツ</string>
 </resources>

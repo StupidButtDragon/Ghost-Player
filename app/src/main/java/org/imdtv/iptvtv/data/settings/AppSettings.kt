@@ -53,6 +53,9 @@ data class CustomColours(val accent: Long?, val background: Long?, val text: Lon
 
 enum class AudioDecoder { HARDWARE, SOFTWARE }
 
+/** What plays the streams. AUTO: ExoPlayer for live TV, libmpv for movies and series, and each for what the other can't play. */
+enum class PlayerEngine(@StringRes val labelRes: Int) { AUTO(R.string.set_b_automatic), EXOPLAYER(R.string.engine_exo), MPV(R.string.engine_mpv) }
+
 /** Where a channel logo can come from; the setting is an order of these (first available wins). */
 enum class LogoKind(val label: String, @StringRes val labelRes: Int) {
     PLAYLIST("Playlist", R.string.set_a_logo_playlist), OPEN_SOURCE("Open-source logos", R.string.set_a_logo_open_source), PACK("My logo pack", R.string.set_a_logo_pack),
@@ -124,11 +127,11 @@ enum class TopMenuStyle(@StringRes val labelRes: Int) { ICON_NAME(R.string.set_a
 /** Home's rows, in their order on the page: key and title. */
 val HOME_ROWS = listOf("movies" to R.string.home_row_movies, "series" to R.string.home_row_series, "favourites" to R.string.home_row_favourites,
     "soon" to R.string.home_row_soon, "tonight" to R.string.home_row_tonight,
-    "sport" to R.string.home_row_sport, "recent" to R.string.home_row_recent, "multiview" to R.string.home_row_multiview)
+    "newep" to R.string.newep_row, "watchlist" to R.string.watchlist_title, "lists" to R.string.lists_title, "downloads" to R.string.dl_title, "sport" to R.string.home_row_sport, "recent" to R.string.home_row_recent, "multiview" to R.string.home_row_multiview)
 
 /** Home's content rows top to bottom: the saved order ([AppSettings.homeOrder]), unknown keys dropped and any missing row added at the end. */
 fun homeRowOrder(saved: List<String>): List<String> {
-    val all = listOf("sport", "favourites", "soon", "tonight", "recent", "movies", "series") // the default: sport first, then favourites and recently watched
+    val all = listOf("sport", "favourites", "soon", "tonight", "recent", "newep", "movies", "series", "watchlist", "lists", "downloads") // the default: sport first, then favourites and recently watched
     return saved.filter { it in all }.distinct() + all.filter { it !in saved }
 }
 
@@ -476,6 +479,19 @@ data class AppSettings(
     val wrapChannelList: Boolean = false,
     /** A reminder nobody answered switches to its channel when the programme starts. */
     val reminderSwitch: Boolean = false,
+    val playerEngine: PlayerEngine = PlayerEngine.AUTO,
+    /** Episodes in a row with nothing pressed before Still Watching? asks; 0 = never. */
+    val stillWatching: Int = 3,
+    /** A line, or a notification, when a series in Watchlist or Favourites gets an episode. */
+    val newEpisodeAlerts: Boolean = true,
+    /** Downloads wait for Wi-Fi (or a cable): never on mobile data. */
+    val downloadWifiOnly: Boolean = true,
+    /** Where new downloads go: null, HERE, a drive's folder or a picked folder (data.downloads.downloadStore). This device's own: never in a backup. */
+    val downloadTo: String? = null,
+    /** Phone: what plays goes on as sound with the screen locked or another app in front. */
+    val backgroundSound: Boolean = true,
+    /** A live channel that won't play is swapped for another copy of it, merged or not. */
+    val backupChannel: Boolean = true,
 ) {
     /** The theme has a Home page and it's on. */
     val homePage get() = theme.hasHome && homeOn

@@ -44,7 +44,8 @@ object AppLanguage {
 
     private fun localized(base: Context, tag: String): Context {
         val locale = if (tag.isEmpty()) LocaleList.getDefault()[0] ?: Locale.getDefault() else Locale.forLanguageTag(tag)
-        return base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) })
+        // The language alone: a copy of the whole configuration would also hold on to the screen's size, which changes as a phone is turned.
+        return base.createConfigurationContext(Configuration().apply { fontScale = 0f; setLocale(locale) })
     }
 
     /** "Deutsch", "Ελληνικά", … */

@@ -9,7 +9,12 @@ SportsHub's calendar, team pages, On Now, likely channels, score alerts and some
 parts of their code were adapted in December 2026 (data/sports/CompetitionNames.kt, GuideSports.kt, ScoreAlerts.kt).
 Skip Intro and the profiles follow them too; Skip Intro's code was adapted in December 2026 (data/addons/IntroDb.kt).
 The TV guide's buttons and the layout of the TV guide settings follow OwnTV's too (ui/live/LiveGuideScreen.kt, ui/settings/EpgSettings.kt); no code was copied.
+The phone version's bottom bar, live preview and player gestures follow the ideas of OwnTV Mobile (ui/phone); no code was copied.
 Intro, recap and credits times come from TheIntroDB (https://theintrodb.org) while a title plays.
+
+The second playback engine is mpv (https://mpv.io, GPL version 2 or later, here with its GPL parts) with FFmpeg (https://ffmpeg.org) and libass, in the
+build libmpv-android 0.5.1 (https://github.com/jarnedemeulemeester/libmpv-android, MIT License). That project has the build scripts and names its sources.
+Having two engines follows the idea of OwnTV; no code was copied.
 
 The original notice:
 

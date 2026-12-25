@@ -68,7 +68,8 @@ internal fun remindable(g: Game, keys: Set<String>) = g.state == GameState.PRE &
 
 class SportsViewModel(app: Application) : AndroidViewModel(app) {
     private val c = (app as IptvApp).container
-    private val espn by lazy { EspnClient(c.http, c.json, java.io.File(app.cacheDir, "espn")) { settings.value.sportsDbInUse } }
+    private val espn by lazy { EspnClient(c.http, c.json, java.io.File(app.cacheDir, "espn"), sportsDbKey = { settings.value.sportsDbInUse },
+        teamFile = { app.assets.open("sports_teams.txt").bufferedReader().use { it.readText() } }, favourites = { settings.value.sportsTeams.map { org.imdtv.iptvtv.data.sports.favouriteTeamKey(it) }.toSet() }) }
     val settings: StateFlow<AppSettings> = c.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     // Kept here, so Back from a match page returns to the same page, day and card.
@@ -95,6 +96,14 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Today's games from SportsHub's last saved fetch: no network, no channel lookups (Home's event check). */
     suspend fun savedToday(): List<Game> = espn.day(dayLeagues(gameSports()), LocalDate.now(), cacheOnly = true)?.value.orEmpty()
+
+    fun follow(l: League, on: Boolean) = update { it.copy(sportsLeagues = if (on) it.sportsLeagues + l.id else it.sportsLeagues - l.id) }
+    /** A followed-only competition has no games to show until it's followed: its team's star does both. */
+    fun star(l: League, t: Side, on: Boolean) = update { st ->
+        val key = org.imdtv.iptvtv.data.sports.teamKey(l, t.id)
+        st.copy(sportsTeams = if (on) st.sportsTeams + org.imdtv.iptvtv.data.sports.favouriteKey(l, t.id, t.name) else st.sportsTeams.filterNot { org.imdtv.iptvtv.data.sports.favouriteTeamKey(it) == key }.toSet(),
+            sportsLeagues = if (on && l.optIn) st.sportsLeagues + l.id else st.sportsLeagues)
+    }
 
     fun leagues(s: Sport) = LEAGUES.filter { it.sport == s }
 
@@ -244,6 +253,21 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
      * Cached 5 min per game: auto-play asks for every favourite on each live poll.
      */
     private val ENDED_EVENT = Regex("""^\W*(ended|end)\b""", RegexOption.IGNORE_CASE)
+
+    /** This Game: the game [p] on [ch] shows. SportsHub's saved games first, else the one the guide names; null = not a game. */
+    suspend fun gameOn(ch: ChannelEntity, p: GuideProgramme): Game? {
+        val now = System.currentTimeMillis()
+        val games = savedToday().filter { it.state != GameState.POST && it.start - 60 * 60_000L <= now && now - it.start < 5 * 3_600_000L }
+        val text = p.title + ". " + p.desc.orEmpty()
+        val live = org.imdtv.iptvtv.ui.home.isSportEvent(p, games)
+        return (if (live) games.mapNotNull { g -> gameMatch(text, g.home, g.away)?.let { g to it } }.minByOrNull { it.second }?.first else null) ?: org.imdtv.iptvtv.data.sports.gameFromGuide(p, ch.name)
+    }
+
+    /** The other channels showing [g] now, best first. */
+    suspend fun othersShowing(g: Game, ch: ChannelEntity, strip: List<String>): List<OnTv> {
+        val now = System.currentTimeMillis()
+        return whereToWatch(g, strip).filter { it.ch.id != ch.id && it.ch.mergedInto != ch.id && it.ch.streamUrl != ch.streamUrl && !isRadio(it.ch.name) && it.p.start <= now + 10 * 60_000L }
+    }
 
     suspend fun onTv(g: Game, strip: List<String>): OnTv? = whereToWatch(g, strip).firstOrNull()
 
@@ -436,9 +460,10 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         val key = org.imdtv.iptvtv.data.sports.favouriteTeamKey(fav)
         val all = LEAGUES.filter { it.sport == sp && org.imdtv.iptvtv.data.sports.hasTeams(it) }
         all.find { it.ownIds && key.startsWith("${sp.key}:${it.slug}-") }?.let { return it }
+        espn.sdbLeagueOf(sp, key.substringAfter(':'), org.imdtv.iptvtv.data.sports.favouriteName(fav))?.let { return it }
         // Football's schedule is asked for across all competitions: any league will do.
         if (sp == Sport.FOOTBALL) return all.first()
-        val likely = all.filter { !it.ownIds && (it.id in settings.value.sportsLeagues || !it.optIn) }
+        val likely = all.filter { !it.ownIds && !it.sdb && (it.id in settings.value.sportsLeagues || !it.optIn) }
         if (likely.size < 2) return likely.firstOrNull()
         return likely.firstOrNull { l -> teams(l)?.any { org.imdtv.iptvtv.data.sports.teamKey(l, it.id) == key && it.name == org.imdtv.iptvtv.data.sports.favouriteName(fav) } == true } ?: likely.first()
     }

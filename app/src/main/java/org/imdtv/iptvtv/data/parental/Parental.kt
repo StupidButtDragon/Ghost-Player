@@ -65,7 +65,8 @@ fun AppSettings.parentalLocked(categoryLocked: Boolean, age: Int?): Boolean =
     parentalOn && parentalPin != null && (categoryLocked || if (age == null) lockUnrated else age >= ageLimit.age)
 
 /** Asks for the PIN (a dialog at the app's root shows [request]) and remembers unlocks per Ask for the PIN. */
-class ParentalGate(private val settings: SettingsRepository) {
+class ParentalGate(private val settings: SettingsRepository,
+                   /** A child's profile is in use: one unlock is for one title, whatever Ask for the PIN says. */ private val kids: suspend () -> Boolean = { false }) {
     val request = MutableStateFlow<CompletableDeferred<Boolean>?>(null)
     private var appOpen = false
     private val openUntil = HashMap<String, Long>()
@@ -81,13 +82,14 @@ class ParentalGate(private val settings: SettingsRepository) {
     suspend fun allow(locked: Boolean, key: String, until: Long, ask: Boolean): Boolean {
         if (!locked) return true
         val s = settings.settings.first()
-        when (s.unlockFor) {
+        val unlockFor = if (s.unlockFor == UnlockFor.APP && kids()) UnlockFor.EVERY_TIME else s.unlockFor
+        when (unlockFor) {
             UnlockFor.APP -> if (appOpen) return true
             UnlockFor.PROGRAMME -> if ((openUntil[key] ?: 0) > System.currentTimeMillis()) return true
             UnlockFor.EVERY_TIME -> Unit
         }
         if (!ask || !askPin()) return false
-        when (s.unlockFor) { UnlockFor.APP -> appOpen = true; UnlockFor.PROGRAMME -> openUntil[key] = until; UnlockFor.EVERY_TIME -> Unit }
+        when (unlockFor) { UnlockFor.APP -> appOpen = true; UnlockFor.PROGRAMME -> openUntil[key] = until; UnlockFor.EVERY_TIME -> Unit }
         return true
     }
 

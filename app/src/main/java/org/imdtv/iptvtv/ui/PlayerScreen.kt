@@ -303,6 +303,7 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
                 color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).background(Color(0xCC000000), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).padding(24.dp))
         }
+        ScreenOff(player) // over everything else
     }
 }
 
@@ -505,6 +506,8 @@ fun keepFocusWhenControlsHide(view: PlayerView, onShown: (Boolean) -> Unit = {})
 
 /** OK presses [skip] while it's offered and the controls are hidden: the view keeps the focus, which the D-pad needs to bring the controls back. */
 private class VodPlayerView(context: android.content.Context, private val skip: () -> (() -> Unit)?) : PlayerView(context) {
+    /** Android lays a faint white over whatever has the focus: over the film it made black grey. */
+    init { if (android.os.Build.VERSION.SDK_INT >= 26) defaultFocusHighlightEnabled = false }
     private var swallowUp = false
     private var backHid = false
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {

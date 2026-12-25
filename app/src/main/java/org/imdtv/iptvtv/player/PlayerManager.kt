@@ -44,6 +44,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import org.imdtv.iptvtv.data.settings.AudioDecoder
 import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import org.imdtv.iptvtv.data.settings.PlayerEngine
 import kotlinx.coroutines.flow.StateFlow
 
 /** #52 Audio sync: the audio clock reported [delayMs] ahead, so video keeps that far in front of the sound. */
@@ -74,7 +77,7 @@ private val LIVE_CAPTIONS = listOf(
  */
 internal fun readAheadFor(availRam: Long, maxHeap: Long): Long = minOf(availRam / 4, maxHeap - (256L shl 20)).coerceIn(16L shl 20, 256L shl 20)
 
-/** The app's single ExoPlayer. Create and use on the main thread. */
+/** The app's player: ExoPlayer, or libmpv where [engine] says so. Create and use on the main thread. */
 @OptIn(UnstableApi::class)
 class PlayerManager(private val context: Context) {
     /** The mode [player] was built with. A change waits until the player is idle (spec §4.4). */
@@ -90,9 +93,76 @@ class PlayerManager(private val context: Context) {
     @Volatile private var channelDelayMs: Int? = null
     private val effectiveDelayMs get() = channelDelayMs ?: audioDelayMs
 
-    /** Rebuilt when the audio decoder changes: read it at use time, don't keep a reference. */
-    var player: ExoPlayer = build(audioDecoder, bufferSeconds)
+    private var exo: ExoPlayer = build(audioDecoder, bufferSeconds)
+
+    /** The engine in use: another one when the engine or the audio decoder changes. Read it at use time (Compose hears of a change), don't keep a reference. */
+    var player: Player by androidx.compose.runtime.mutableStateOf(exo)
         private set
+
+    /** Makes the libmpv player, null where it can't run. Not set (Multi-Watch's tiles): ExoPlayer only. */
+    internal var newMpv: (() -> MpvPlayer?)? = null
+    private val mpvMade = lazy { newMpv?.invoke()?.also { m -> m.onPicture = ::pictureKnown } }
+    private val mpv: MpvPlayer? get() = player as? MpvPlayer
+
+    /** Settings › Playback › Playback Engine. Applies from the next stream. */
+    var engine: PlayerEngine = PlayerEngine.AUTO
+        set(v) { if (v != field) learned.clear(); field = v }
+    /** Links found to need the other engine, for this run of the app. */
+    private val learned = HashMap<String, Boolean>() // true = libmpv
+    private var swapped = false // this stream has had its second engine
+    private var pinned = false // this stream stays with ExoPlayer or already left libmpv for a better picture
+
+    /** DRM, network shares, folders the user picked and live pause are ExoPlayer's; a media server's file too, unless asked otherwise (it reads it over several connections). */
+    private fun mpvCan(address: String) = newMpv != null && drm == null && !address.startsWith("smb://") && !address.startsWith("content://") && (vod || timeshiftMinutes == 0)
+    private fun wantsMpv(address: String): Boolean = engine != PlayerEngine.EXOPLAYER && mpvCan(address) &&
+        (learned[url] ?: (engine == PlayerEngine.MPV || vod && !parallel)) && mpvMade.value != null
+
+    /** Makes [next] the player, with the volume and the choices of the one before, which lets its stream go. */
+    private fun use(next: Player) {
+        val old = player
+        if (old === next) return
+        old.removeListener(listener)
+        val (volume, on, params) = Triple(old.volume, old.playWhenReady, old.trackSelectionParameters.buildUpon().clearOverrides().build())
+        if (old is MpvPlayer) old.unload()?.let { closing = it } else { old.stop(); old.clearMediaItems(); closeLive() }
+        next.volume = volume; next.playWhenReady = on; next.trackSelectionParameters = params
+        next.addListener(listener)
+        player = next
+        view?.let { show(it, it) }
+        Log.i(TAG, "engine ${if (next is MpvPlayer) "libmpv" else "ExoPlayer"} ${tail(url)}")
+    }
+
+    /** The other engine takes this stream over, where it was. False: it can't, or already had its turn. */
+    private fun swapEngine(why: String): Boolean {
+        val u = url ?: return false
+        if (swapped || engine == PlayerEngine.EXOPLAYER || org.imdtv.iptvtv.recording.isRecordingLocation(u) || serverRecording?.first == u) return false
+        val toMpv = mpv == null
+        if (toMpv && (!mpvCan(u) || mpvMade.value == null)) return false
+        Log.i(TAG, "$why: trying ${if (toMpv) "libmpv" else "ExoPlayer"} ${tail(u)}")
+        swapped = true; pinned = true
+        learned[u] = toMpv
+        moveOn()
+        return true
+    }
+    private fun moveOn() {
+        if (vod) startAt = player.currentPosition
+        handler.removeCallbacks(retry); retries = 0
+        stall.reset(); frames.reset()
+        start()
+    }
+
+    /** ExoPlayer hands a film's picture straight to the TV; libmpv draws it at the menus' size, in SDR. So 4K and HDR go to ExoPlayer where the screen shows them. */
+    private fun pictureKnown(width: Int, hdr: Boolean) {
+        val m = mpv ?: return
+        val u = url ?: return
+        if (engine != PlayerEngine.AUTO || !vod || pinned) return
+        val d = (context.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).getDisplay(android.view.Display.DEFAULT_DISPLAY) ?: return
+        @Suppress("DEPRECATION") val screenHdr = d.hdrCapabilities?.supportedHdrTypes?.isNotEmpty() == true
+        if (!straightIsBetter(width, hdr, m.surfaceWidth, d.supportedModes.maxOfOrNull { maxOf(it.physicalWidth, it.physicalHeight) } ?: 0, screenHdr)) return
+        Log.i(TAG, "a ${width} wide${if (hdr) " HDR" else ""} picture: ExoPlayer shows it better ${tail(u)}")
+        pinned = true
+        learned[u] = false
+        moveOn()
+    }
 
     private fun build(d: AudioDecoder, bufferS: Int): ExoPlayer = ExoPlayer.Builder(
         context,
@@ -131,10 +201,10 @@ class PlayerManager(private val context: Context) {
     fun setBufferSeconds(s: Int) { wantedBufferSeconds = s; rebuildIfIdle() }
 
     private fun rebuildIfIdle() {
-        if (player.playbackState != Player.STATE_IDLE || wantedDecoder == audioDecoder && wantedBufferSeconds == bufferSeconds) return
+        if (exo.playbackState != Player.STATE_IDLE || wantedDecoder == audioDecoder && wantedBufferSeconds == bufferSeconds) return
         // Idle with a stream (a failed one waiting to retry): the new player must load it again, or it stays empty.
         val u = url
-        if (u != null) { this.url = null; reload(u, userAgent, login, vod, drm, null) } else applyDecoder()
+        if (u != null && player === exo) { this.url = null; reload(u, userAgent, login, vod, drm, null) } else applyDecoder()
     }
 
     /** Media3 1.5's subtitle renderer never forgets a network error, and from then on can keep the player buffering for good,
@@ -147,13 +217,14 @@ class PlayerManager(private val context: Context) {
     private fun applyDecoder() {
         if (!stale && wantedDecoder == audioDecoder && wantedBufferSeconds == bufferSeconds) return
         stale = false
-        val old = player
+        val old = exo
+        val used = player === old
         old.removeListener(listener)
-        player = build(wantedDecoder, wantedBufferSeconds).also { it.addListener(listener); it.addAnalyticsListener(diagnostics); it.setVideoFrameMetadataListener(fpsMeter)
+        exo = build(wantedDecoder, wantedBufferSeconds).also { if (used) it.addListener(listener); it.addAnalyticsListener(diagnostics); it.setVideoFrameMetadataListener(fpsMeter)
             it.trackSelectionParameters = old.trackSelectionParameters; it.volume = old.volume; it.playWhenReady = old.playWhenReady }
         audioDecoder = wantedDecoder
         bufferSeconds = wantedBufferSeconds
-        view?.let { show(null, it) }
+        if (used) { player = exo; view?.let { show(null, it) } }
         old.release()
         Log.i(TAG, "audio decoder $audioDecoder, buffer ${bufferSeconds}s")
     }
@@ -171,7 +242,7 @@ class PlayerManager(private val context: Context) {
     }
 
     /** Movies and series follow the Subtitles setting, live channels "Subtitles › Live TV". */
-    private fun applySubtitles(p: ExoPlayer) {
+    private fun applySubtitles(p: Player) {
         p.trackSelectionParameters = if (vod) subtitleParams(p.trackSelectionParameters, subtitlesOn, subtitleLanguage)
             else if (liveSubtitlesOn) liveSubtitleParams(p.trackSelectionParameters, subtitleLanguage)
             else liveOffParams(p.trackSelectionParameters)
@@ -249,6 +320,8 @@ class PlayerManager(private val context: Context) {
             override fun onIsPlayingChanged(isPlaying: Boolean) = onPlayingChanged(isPlaying)
 
             override fun onTracksChanged(tracks: Tracks) {
+                // Tracks there are, but this box plays none of them: libmpv decodes almost anything.
+                for (t in listOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO)) if (tracks.containsType(t) && !tracks.isTypeSupported(t) && swapEngine("a format this box can't play")) return
                 readFormats() // Rich (Dispatcharr): a TS stream starting with a sound-only table is handled in VideoPmtWait
             }
 
@@ -268,7 +341,7 @@ class PlayerManager(private val context: Context) {
 
     @androidx.annotation.VisibleForTesting
     internal fun streamError(error: PlaybackException) {
-        markStale()
+        markStale(); lastError = error
         Log.w(TAG, "error ${error.errorCodeName} ${tail(url)} (retry ${minOf(retries + 1, MAX_RETRIES)}/$MAX_RETRIES)", error)
         fallback?.let { f -> fallback = null; Log.i(TAG, "trying the other link form"); return play(f, userAgent, login, vod, drm, guarded = false) }
         // A .ts address that sends text instead of video: a playlist plays as HLS, else the link's .m3u8 form is tried, once.
@@ -279,6 +352,7 @@ class PlayerManager(private val context: Context) {
             hlsForm = if (e.isPlaylist) HlsForm.SAME_LINK else if (url?.let { isStalkerLink(it) } == false) HlsForm.M3U8_LINK else HlsForm.NONE
             if (hlsForm != HlsForm.NONE) { Log.i(TAG, "trying HLS ($hlsForm)"); return start() }
         }
+        if (error.errorCode in PLAYS_NOT && causes.none { it is RepeatingStreamException } && swapEngine(error.errorCodeName)) return
         if (waiting) { if (waitForConnection(error)) return; waiting = false } // connected again but refused: the usual retries
         // #234: a dead source won't come back on a retry; a merged channel moves on at once.
         if (causes.any { it is RepeatingStreamException } && giveUp?.invoke() == true) { retries = 0; return }
@@ -293,6 +367,15 @@ class PlayerManager(private val context: Context) {
 
     /** Asked when the retries are used up; true = handled (another source plays), so no error is shown. */
     var giveUp: (() -> Boolean)? = null
+    /** What [giveUp] is asked about. */
+    var lastError: PlaybackException? = null
+        private set
+    /** The stream didn't answer at all: no connection to its server, or no server. */
+    val noAnswer: Boolean get() = generateSequence<Throwable>(lastError) { it.cause }.any { it is java.net.UnknownHostException || it is java.net.ConnectException || it is java.net.NoRouteToHostException || it is java.net.SocketTimeoutException }
+    /** [giveUp] said it was handled, but nothing else was found to play: the error shows after all. */
+    fun nothingElse() { lastError?.let { if (!waitForConnection(it)) _errors.tryEmit(it) } }
+    /** A backup copy just started: one more try is enough before the next. */
+    fun fewerRetries() { retries = MAX_RETRIES - 1 }
 
     /** Queues the next retry (1s, 2s, 4s); false once they are used up. */
     private fun scheduleRetry(): Boolean {
@@ -330,7 +413,7 @@ class PlayerManager(private val context: Context) {
         override fun onVideoDecoderInitialized(t: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime, decoderName: String,
             initializedTimestampMs: Long, initializationDurationMs: Long) { videoDecoderName = decoderName }
     }
-    init { player.addAnalyticsListener(diagnostics) }
+    init { exo.addAnalyticsListener(diagnostics) }
     private var audioDecoderName: String? = null
     private var videoDecoderName: String? = null
     /**
@@ -347,14 +430,19 @@ class PlayerManager(private val context: Context) {
     /** #139 Stats for geeks (the live player's menu): shown over full screen until the app closes or it's turned off. */
     val showStats = MutableStateFlow(false)
 
+    /** Screen Off: the player is drawn black while the sound goes on (ui/ScreenOff). */
+    val screenOff = MutableStateFlow(false)
+
     /** #139: what the stats panel shows, read every second. Technical terms, so English like other players' panels. */
     fun stats(): List<String> {
-        val p = player
+        mpv?.let { return it.stats() }
+        val p = exo
         val v = p.videoFormat
         val a = p.audioFormat
         fun mime(f: Format) = f.sampleMimeType?.substringAfter('/').orEmpty() + (f.codecs?.let { " ($it)" } ?: "")
         fun mbit(bps: Long) = "%.1f Mbit/s".format(java.util.Locale.ROOT, bps / 1_000_000.0)
         return listOfNotNull(
+            "Player ExoPlayer",
             v?.let { "Video ${it.width}x${it.height} ${mime(it)}" + (it.frameRate.takeIf { r -> r > 0 } ?: measuredFps)?.let { r -> " %.2f fps".format(java.util.Locale.ROOT, r) }.orEmpty() },
             v?.bitrate?.takeIf { it > 0 }?.let { "Video bitrate ${mbit(it.toLong())}" } ?: v?.let { measuredRate()?.takeIf { it > 0 }?.let { "Stream bitrate ${mbit(it)} (measured)" } },
             videoDecoderName?.takeIf { v != null }?.let { "Video decoder $it" },
@@ -425,7 +513,7 @@ class PlayerManager(private val context: Context) {
             frameRateFrom(seen)?.let { fps -> handler.post { measuredFps = fps; readFormats() } }
     }
     private fun resetFormats() { frameCount = 0; measuredFps = null; _formats.value = StreamFormats.UNKNOWN }
-    init { player.setVideoFrameMetadataListener(fpsMeter) }
+    init { exo.setVideoFrameMetadataListener(fpsMeter) }
 
     /** [login] fills the Xtream placeholders in [url] (saved links hold no login); [url] itself stays the key for comparisons. */
     /** [startMs]: a movie/episode starts there (resume), applied when the stream loads, also after the guard or a portal link. */
@@ -456,6 +544,7 @@ class PlayerManager(private val context: Context) {
     /** The playing channel's audio sync changed in the Player menu: applies now (the sink takes it when flushed). */
     fun setChannelAudioDelay(ms: Int?) {
         channelDelayMs = ms
+        mpv?.let { return it.setAudioDelay(effectiveDelayMs) }
         if (player.isCurrentMediaItemSeekable) player.seekTo(player.currentPosition) else start()
     }
 
@@ -466,8 +555,10 @@ class PlayerManager(private val context: Context) {
     private fun play(url: String, userAgent: String?, login: Login?, vod: Boolean, drm: Drm?, guarded: Boolean, startMs: Long = 0) {
         if (url == this.url && player.playbackState != Player.STATE_IDLE && !shiftChanged) { player.playWhenReady = true; return }
         shiftChanged = false
-        if (guarded && guard?.invoke { play(url, userAgent, login, vod, drm, guarded = false, startMs) } == true) return
+        if (guarded && !org.imdtv.iptvtv.recording.isRecordingLocation(url) && guard?.invoke { play(url, userAgent, login, vod, drm, guarded = false, startMs) } == true) return
         startAt = startMs
+        swapped = false; pinned = url in learned
+        serverRecording = null
         handler.removeCallbacks(retry)
         retries = 0; waiting = false
         shiftBroken = false
@@ -507,12 +598,18 @@ class PlayerManager(private val context: Context) {
             if (player.playbackState == Player.STATE_IDLE || !player.playWhenReady) { frames.reset(); return stall.reset() }
             // Only up to what playing again waits for: a full buffer that doesn't play is a freeze.
             val loaded = if (player.playbackState == Player.STATE_BUFFERING) player.totalBufferedDuration.coerceAtMost(bufferMs(bufferSeconds).second.toLong()) else 0
+            mpv?.let { m ->
+                if (!stall.update(m.currentPosition, android.os.SystemClock.elapsedRealtime(), loaded)) return
+                Log.w(TAG, "stalled in libmpv, reloading ${tail(url)}: at ${m.currentPosition} ms, ${m.totalBufferedDuration} ms loaded")
+                stall.reset()
+                return start()
+            }
             if (stall.update(player.currentPosition, android.os.SystemClock.elapsedRealtime(), loaded)) {
                 Log.w(TAG, "stalled in ${arrayOf("?", "IDLE", "BUFFERING", "READY", "ENDED")[player.playbackState]}, reloading ${tail(url)}: at ${player.currentPosition} ms, ${player.totalBufferedDuration} ms loaded, " +
-                    "${player.currentLiveOffset} ms behind live, loading ${player.isLoading}, sound in ${player.audioDecoderCounters?.queuedInputBufferCount} out ${player.audioDecoderCounters?.renderedOutputBufferCount}, " +
-                    "pictures in ${player.videoDecoderCounters?.queuedInputBufferCount} out ${player.videoDecoderCounters?.renderedOutputBufferCount}, not ready: " +
-                    (0 until player.rendererCount).map(player::getRenderer).filter { it.state != Renderer.STATE_DISABLED && runCatching { !it.isReady }.getOrDefault(true) }.joinToString { it.name })
-                val counters = player.videoDecoderCounters
+                    "${exo.currentLiveOffset} ms behind live, loading ${player.isLoading}, sound in ${exo.audioDecoderCounters?.queuedInputBufferCount} out ${exo.audioDecoderCounters?.renderedOutputBufferCount}, " +
+                    "pictures in ${exo.videoDecoderCounters?.queuedInputBufferCount} out ${exo.videoDecoderCounters?.renderedOutputBufferCount}, not ready: " +
+                    (0 until exo.rendererCount).map(exo::getRenderer).filter { it.state != Renderer.STATE_DISABLED && runCatching { !it.isReady }.getOrDefault(true) }.joinToString { it.name })
+                val counters = exo.videoDecoderCounters
                 if (startedAt > 0 && counters != null && counters.queuedInputBufferCount >= 8 && counters.renderedOutputBufferCount == 0 && counters.skippedOutputBufferCount == 0)
                     videoDecoderName?.let { d -> if (skipUrl != url) skipVideo = emptySet(); skipUrl = url; skipVideo = skipVideo + d; Log.w(TAG, "video decoder $d gave no picture: trying the next one")
                         player.stop() } // releases the decoder: a reload with the same format would keep it
@@ -525,9 +622,9 @@ class PlayerManager(private val context: Context) {
             logSync()
             // A decoder can stop giving pictures while the sound (and so the position) goes on: black or still for good (MediaTek
             // Google TV Streamer, 18 Dec). Only while it plays video onto a live surface; the start limit covers a slow first frame.
-            val shown = player.videoDecoderCounters?.renderedOutputBufferCount
+            val shown = exo.videoDecoderCounters?.renderedOutputBufferCount
             val surface = (view?.videoSurfaceView as? android.view.SurfaceView)?.holder?.surface?.isValid == true
-            if (shown == null || player.videoFormat == null || !surface || player.playbackState != Player.STATE_READY) return frames.reset()
+            if (shown == null || exo.videoFormat == null || !surface || player.playbackState != Player.STATE_READY) return frames.reset()
             // Once this load has shown a picture it has started: a still picture then gets the freeze limit, not the start one.
             if (frames.update(shown.toLong(), android.os.SystemClock.elapsedRealtime(), started = lastFrame != null)) {
                 Log.w(TAG, "no new picture for ${STALL_MS / 1000} s with sound playing, reloading ${tail(url)}")
@@ -580,6 +677,13 @@ class PlayerManager(private val context: Context) {
         closeShift()
         closeLive()
         if (!vod) applyDecoder()
+        if (wantsMpv(req.url)) mpvMade.value?.let { m ->
+            use(m)
+            val at = startAt; startAt = 0
+            return m.load(MpvRequest(req.url, req.headers, live = !vod, startMs = at, lengthMs = clipMs, bufferMs = bufferSeconds * 1000, audioDelayMs = effectiveDelayMs,
+                subtitles = if (vod) sideSubs.map { MpvRequest.Subtitle(withLogin(it.url, login), it.label, it.language) } else emptyList()), closing)
+        }
+        use(exo)
         val last = closing
         fun afterLast(f: androidx.media3.datasource.DataSource.Factory) = if (last == null) f else androidx.media3.datasource.DataSource.Factory { AfterClose(f.createDataSource(), last) }
         // Stalker portals' usual link (live.php?…&extension=ts) is one too, for live pause only.
@@ -632,7 +736,7 @@ class PlayerManager(private val context: Context) {
         }
         if (shift is Timeshift) shiftSource = { factory.createMediaSource(mediaItem(req.url, spec)) }
         val at = startAt; startAt = 0 // once: a later reload of this stream (retry) is not a resume
-        if (at > 0) player.setMediaSource(source, at) else player.setMediaSource(source)
+        if (at > 0) exo.setMediaSource(source, at) else exo.setMediaSource(source)
         player.prepare()
     }
     private var startAt = 0L
@@ -785,7 +889,7 @@ class PlayerManager(private val context: Context) {
         val (offset, at) = s.at(time.coerceAtMost(live)) ?: return
         shiftFrom = offset; shiftBase = at
         Log.i(TAG, "live pause: ${(System.currentTimeMillis() - at) / 1000} s behind ${tail(url)}")
-        player.setMediaSource((shiftSource ?: return)())
+        exo.setMediaSource((shiftSource ?: return)())
         player.prepare()
         stall.reset(); frames.reset()
     }
@@ -795,6 +899,7 @@ class PlayerManager(private val context: Context) {
         url = null
         closeShift()
         player.stop(); player.clearMediaItems()
+        mpv?.unload()?.let { closing = it }
         _errors.tryEmit(PlaybackException(message, StreamProblem(message, cause), code))
     }
 
@@ -836,6 +941,7 @@ class PlayerManager(private val context: Context) {
         resolving?.cancel()
         retries = 0; waiting = false
         applyDecoder()
+        use(exo)
         player.playWhenReady = true
         this.vod = true
         applySubtitles(player)
@@ -855,8 +961,8 @@ class PlayerManager(private val context: Context) {
             web -> androidx.media3.datasource.DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers).setAllowCrossProtocolRedirects(false)
             else -> DefaultDataSource.Factory(context)
         }
-        val uri = if (smb || web) android.net.Uri.parse(location) else android.net.Uri.fromFile(java.io.File(location))
-        player.setMediaSource(androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(uri)))
+        val uri = if (smb || web || location.startsWith("content://")) android.net.Uri.parse(location) else android.net.Uri.fromFile(java.io.File(location))
+        exo.setMediaSource(androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(uri)))
         player.prepare()
         if (startMs > 0) player.seekTo(startMs)
     }
@@ -885,19 +991,21 @@ class PlayerManager(private val context: Context) {
     private var moving: MovableSurface? = null
     private fun show(old: PlayerView?, new: PlayerView) {
         val target = new.videoSurfaceView as? android.view.SurfaceView
-        if (!MovableSurface.needed || target == null) return PlayerView.switchTargetView(player, old, new)
+        if (player !== exo) moving?.let { exo.clearVideoSurface(); it.release(); moving = null } // it would cover libmpv's picture
+        if (old === new) { new.player = null; return show(null, new) } // the view stays, the player is another
+        if (player !== exo || !MovableSurface.needed || target == null) return PlayerView.switchTargetView(player, old, new)
         val m = moving ?: MovableSurface().also { moving = it }
         new.player = KeepsSurface(player)
         old?.player = null
         m.moveTo(target)
-        player.setVideoSurface(m.surface) // also when it's the same one: the new view then hears of the picture and opens
+        exo.setVideoSurface(m.surface) // also when it's the same one: the new view then hears of the picture and opens
     }
 
     fun detach(view: PlayerView) {
         Log.i(TAG, "detach ${view.hashCode()} (current ${this.view?.hashCode()})")
         if (this.view !== view) return
         view.player = null
-        if (moving != null) player.clearVideoSurface()
+        if (moving != null) exo.clearVideoSurface()
         view.keepScreenOn = false
         this.view = null
     }
@@ -932,7 +1040,7 @@ class PlayerManager(private val context: Context) {
     var beforeStop: () -> Unit = {}
 
     /** #65: a Multi-Watch tile's player goes with its tile. */
-    fun release() { stop(); scope.cancel(); player.release(); moving?.release(); moving = null; holdGuide(false) }
+    fun release() { stop(); scope.cancel(); mpv?.release(); exo.release(); moving?.release(); moving = null; holdGuide(false) }
     private var holdsGuide = false
     private fun holdGuide(on: Boolean) { if (on != holdsGuide) { holdsGuide = on; org.imdtv.iptvtv.data.epg.guidePlayer(if (on) 1 else -1) } }
 
@@ -951,12 +1059,15 @@ class PlayerManager(private val context: Context) {
         resetFormats()
         player.stop()
         player.clearMediaItems()
+        mpv?.unload()?.let { closing = it }
         closeLive()
         applyDecoder()
     }
 
     private companion object {
         const val MAX_RETRIES = 3
+        /** Error codes the other engine may not have: reading the file, decoding it, the sound. Not the network, a refusal or DRM. */
+        val PLAYS_NOT = 3000..5999
         const val WAIT_MS = 5_000L
         /** Longer than the gaps of providers that send in bursts, short enough that a dead stream is retried within the buffer. */
         const val READ_TIMEOUT_MS = 20_000
@@ -1079,3 +1190,7 @@ sealed interface ShiftPlace {
     data class Smb(val settings: org.imdtv.iptvtv.recording.SmbSettings, val box: String) : ShiftPlace
 }
 
+
+/** True when a film shown straight by the TV's own video layer beats one drawn at the surface's size in SDR. */
+internal fun straightIsBetter(video: Int, hdr: Boolean, surface: Int, screen: Int, screenHdr: Boolean): Boolean =
+    hdr && screenHdr || surface > 0 && screen > surface && video > surface * 11 / 10

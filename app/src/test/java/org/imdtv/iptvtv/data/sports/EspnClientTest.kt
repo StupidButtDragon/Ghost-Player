@@ -8,6 +8,7 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
@@ -107,5 +108,56 @@ class EspnClientTest {
         fun use(own: Boolean, key: String, default: String) = org.imdtv.iptvtv.data.settings.keyInUse(own, key, default)
         assertEquals("app", use(false, "mine", "app")); assertEquals("mine", use(true, " mine ", "app")); assertEquals("app", use(true, "", "app"))
         assertEquals("mine", use(false, "mine", "")); assertEquals("", use(false, "", ""))
+    }
+
+    // --- Team lists ---
+    private val file = java.io.File("src/main/assets/sports_teams.txt").readText()
+    private val lists = parseTeamFile(file)
+    private fun client(favourites: Set<String> = emptySet(), key: String? = null) =
+        EspnClient(http, Json, kotlin.io.path.createTempDirectory("espn").toFile(), { file }, { favourites }) { key }
+
+    @Test fun everyTeamSportsLeagueHasItsTeams() = runBlocking {
+        val missing = LEAGUES.filter { it.sdb && hasTeams(it) && lists[it.id].orEmpty().size < 2 }
+        assertEquals(emptyList<String>(), missing.map { "${it.id} ${it.name}" })
+        assertEquals("lists of leagues the app hasn't got", emptyList<String>(), lists.keys.filter { leagueById(it) == null })
+        assertEquals(setOf("BC Lions", "Calgary Stampeders", "Edmonton Elks", "Hamilton Tiger-Cats", "Montreal Alouettes", "Ottawa Redblacks", "Saskatchewan Roughriders", "Toronto Argonauts", "Winnipeg Blue Bombers"),
+            client().teams(leagueById("football/4405")!!).map { it.name }.toSet())
+        assertEquals(20, client().teams(leagueById("hockey/5159")!!).size)
+        assertTrue(client().teams(leagueById("hockey/5643")!!).size > 50) // the Memorial Cup: any of the three leagues'
+        assertEquals(0, asked.size) // the lists come with the app
+        assertTrue(lists.values.flatten().all { it.logo == null || it.logo!!.startsWith("https://") })
+        assertFalse(hasTeams(leagueById("wrestling/4444")!!)); assertFalse(hasTeams(leagueById("motorsport/4407")!!))
+    }
+
+    @Test fun aPaidKeyAsksForTheLeaguesTeamsButNotAnothers() = runBlocking {
+        val cfl = leagueById("football/4405")!!
+        fun teams(league: String) = """{"teams":[${(1..9).joinToString(",") { """{"idTeam":"$it","strTeam":"T$it","idLeague":"$league","strBadge":"https://x/$it.png"}""" }}]}"""
+        answer = { teams("4405") }
+        assertEquals("T1", client(key = "555777").teams(cfl).first().name)
+        answer = { teams("4396") }
+        assertEquals("BC Lions", client(key = "555777").teams(cfl).first().name)
+    }
+
+    @Test fun espnsEmptyListFallsBackToTheAppsOwn() = runBlocking {
+        answer = { """{"sports":[{"leagues":[{"teams":[]}]}]}""" }
+        assertTrue(client().teams(leagueById("lacrosse/mens-college-lacrosse")!!).size > 60)
+        assertEquals(0, client().teams(pl).size)
+    }
+
+    @Test fun aFavouriteTeamsLeagueIsFound() {
+        val c = client()
+        assertEquals("football/4405", c.sdbLeagueOf(Sport.AMERICAN_FOOTBALL, "135006", "BC Lions")?.id)
+        assertEquals("hockey/5159", c.sdbLeagueOf(Sport.HOCKEY, "144344", "Ottawa 67's")?.id) // not the Memorial Cup
+        assertEquals(null, c.sdbLeagueOf(Sport.AMERICAN_FOOTBALL, "12", "Kansas City Chiefs"))
+    }
+
+    @Test fun aFavouriteTeamsGameIsInADayTheSharedKeyCutsShort() = runBlocking {
+        val day = LocalDate.now(); val ohl = leagueById("hockey/5159")!!
+        fun game(n: Int, home: String) = event(n, day).replace("\"intRound\":\"1\"", "\"intRound\":\"0\",\"idHomeTeam\":\"$home\",\"idAwayTeam\":\"9\",\"idLeague\":\"5159\",\"strHomeTeamBadge\":\"https://x/b.png\"")
+        answer = { u -> if ("eventslast" in u) """{"results":[${game(50, "144354")}]}""" else if ("eventsnext" in u) """{"events":null}""" else """{"events":[${(1..3).joinToString(",") { game(it, "$it") }}]}""" }
+        assertEquals(3, client().day(listOf(ohl), day)!!.value.size)
+        val games = client(setOf("hockey:144354")).day(listOf(ohl), day)!!.value
+        assertEquals(4, games.size); assertTrue(games.any { it.has("hockey:144354") }); assertEquals("https://x/b.png", games.first().home.logo)
+        assertEquals(listOf("sdb50"), client().teamGames(ohl, "144354")!!.map { it.id })
     }
 }

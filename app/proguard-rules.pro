@@ -8,3 +8,6 @@
 # mbassador creates its handler invocations (ReflectiveHandlerInvocation etc.) by reflection on their (SubscriptionContext) constructors;
 # R8 stripped them in release builds, so every SMB connection failed ("did not specify the necessary constructor").
 -keep class net.engio.mbassy.** { *; }
+
+# libmpv's native code finds these by name.
+-keep class dev.jdtech.mpv.** { *; }

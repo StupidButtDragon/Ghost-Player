@@ -103,4 +103,30 @@ class TmdbTest {
         server.enqueue(MockResponse().setResponseCode(401))
         assertEquals(TmdbStatus.REFUSED, client.check("k"))
     }
+
+    @Test fun trailerInTheUsersLanguageAndTheCast() = runTest {
+        server.enqueue(MockResponse().setBody("""{"id":1,"videos":{"results":[
+            {"site":"YouTube","type":"Trailer","iso_639_1":"en","official":true,"key":"aaaaaaaaaaa"},{"site":"Vimeo","type":"Trailer","iso_639_1":"de","key":"bbbbbbbbbbb"},
+            {"site":"YouTube","type":"Teaser","iso_639_1":"de","key":"ccccccccccc"},{"site":"YouTube","type":"Trailer","iso_639_1":"de","key":"ddddddddddd"},{"site":"YouTube","type":"Clip","iso_639_1":"de","key":"eeeeeeeeeee"}]},
+            "credits":{"cast":[{"id":7,"name":"Al Pacino","character":"Vincent","profile_path":"/a.jpg"},{"id":8,"name":"Someone"},{"name":"No number"}]}}"""))
+        val e = client.extras("K", false, 1, "de")
+        assertEquals("ddddddddddd", e.trailer); assertEquals(listOf("Al Pacino", "Someone"), e.cast.map { it.name }); assertEquals("Vincent", e.cast[0].role)
+        assertTrue(e.cast[0].photo!!.endsWith("/a.jpg")); assertNull(e.cast[1].photo)
+        assertTrue(server.takeRequest().path!!.startsWith("/3/movie/1?"))
+        server.enqueue(MockResponse().setBody("""{"id":2,"aggregate_credits":{"cast":[{"id":9,"name":"Jo","roles":[{"character":"Kate"}]}]}}"""))
+        client.extras("K", true, 2, "en").let { assertNull(it.trailer); assertEquals("Kate", it.cast.single().role) }
+    }
+
+    @Test fun anActorsTitlesBestKnownFirst() = runTest {
+        server.enqueue(MockResponse().setBody("""{"id":7,"name":"Al Pacino","birthday":"1940-04-25","biography":"","combined_credits":{"cast":[
+            {"id":1,"media_type":"movie","title":"Heat","release_date":"1995-12-15","popularity":5},{"id":2,"media_type":"movie","title":"Scarface","release_date":"1983-12-09","popularity":9},{"id":3,"media_type":"tv","name":"Hunters","first_air_date":"2020-02-21","popularity":2}]}}"""))
+        server.enqueue(MockResponse().setBody("""{"id":7,"name":"Al Pacino","biography":"An actor."}"""))
+        val p = client.person("K", 7, "de")
+        assertEquals("An actor.", p.biography); assertEquals("1940-04-25", p.born); assertEquals(2, p.films.size); assertTrue(p.films[0].contains("scarface", ignoreCase = true)); assertEquals(1, p.series.size)
+    }
+
+    @Test fun youtubeNumbersInAnyForm() {
+        for (s in listOf("dQw4w9WgXcQ", "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3", "https://youtu.be/dQw4w9WgXcQ", " https://www.youtube.com/embed/dQw4w9WgXcQ ")) assertEquals("dQw4w9WgXcQ", youtubeId(s))
+        for (s in listOf(null, "", "n/a", "https://vimeo.com/1")) assertNull(youtubeId(s))
+    }
 }

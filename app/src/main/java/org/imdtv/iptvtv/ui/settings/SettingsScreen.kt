@@ -351,6 +351,9 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         if (s.vodAutoLibrary) SwitchRow(stringResource(R.string.set_b_auto_library_all), stringResource(R.string.set_b_auto_library_all_expl), s.vodAutoLibraryAll) { on -> vm.update { it.copy(vodAutoLibraryAll = on) } }
                         SettingsHeading(R.string.set_h_vod_playing)
                         SwitchRow(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), s.autoplayNext) { on -> vm.update { it.copy(autoplayNext = on) } }
+                        if (s.autoplayNext) StillWatchingRow(vm, s)
+                        NewEpisodesRow(vm, s)
+                        DownloadsRow(vm, s)
                         ChoiceRow(stringResource(R.string.skip_title), stringResource(if (noKey) R.string.skip_expl_no_key else R.string.skip_expl), org.imdtv.iptvtv.data.addons.SkipMode.entries, s.skipIntro,
                             { stringResource(when (it) { org.imdtv.iptvtv.data.addons.SkipMode.OFF -> R.string.set_b_off; org.imdtv.iptvtv.data.addons.SkipMode.BUTTON -> R.string.skip_button; org.imdtv.iptvtv.data.addons.SkipMode.AUTO -> R.string.skip_auto }) },
                             default = AppSettings().skipIntro) { v -> vm.update { it.copy(skipIntro = v) } }
@@ -375,6 +378,8 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                             { if (it == 0) stringResource(R.string.set_b_audio_sync_off) else stringResource(R.string.set_b_audio_sync_ms, (if (it > 0) "+" else "") + it) },
                             default = AppSettings().audioDelayMs) { v -> vm.update { it.copy(audioDelayMs = v) } }
                         SettingsHeading(R.string.set_h_playback)
+                        if (org.imdtv.iptvtv.player.LibMpv.available) ChoiceRow(stringResource(R.string.engine), stringResource(R.string.engine_expl), org.imdtv.iptvtv.data.settings.PlayerEngine.entries, s.playerEngine,
+                            { stringResource(it.labelRes) }, default = AppSettings().playerEngine) { v -> vm.update { it.copy(playerEngine = v) } }
                         ChoiceRow(stringResource(R.string.set_b_buffer), stringResource(R.string.set_b_buffer_expl), listOf(0, 5, 10, 15, 30), s.bufferSeconds,
                             { if (it == 0) stringResource(R.string.set_b_buffer_default) else stringResource(R.string.set_b_buffer_s, it) },
                             ) { v -> vm.update { it.copy(bufferSeconds = v) } } // no "(Default)" tag: the option is already called Default
@@ -427,6 +432,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                         SwitchRow(stringResource(R.string.set_b_home_vod), stringResource(R.string.set_b_home_vod_expl), s.homeVod) { on -> vm.update { it.copy(homeVod = on) } }
                         SettingsHeading(R.string.set_h_general)
                         LanguageChoiceRow()
+                        DeviceRow()
                         var confirmHistory by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                         val historyCleared = stringResource(R.string.set_b_clear_history)
                         val cleared = stringResource(R.string.set_b_history_cleared)
@@ -604,3 +610,21 @@ fun WatchingRows(vm: SettingsViewModel, first: FocusRequester) {
     }
 }
 
+/** Still Watching?: episodes in a row before it asks; 0 = off. */
+internal val STILL_CHOICES = listOf(0, 2, 3, 4, 5, 6)
+
+@Composable
+private fun DownloadsRow(vm: SettingsViewModel, s: AppSettings) {
+    SwitchRow(stringResource(R.string.dl_title) + ": " + stringResource(R.string.dl_wifi), stringResource(R.string.dl_wifi_expl), s.downloadWifiOnly) { on -> vm.setDownloadWifiOnly(on) }
+    org.imdtv.iptvtv.ui.vod.DownloadPlaceChoice { place, open -> SettingRow(stringResource(R.string.dl_to), stringResource(R.string.dl_to_expl), place, onClick = open) }
+}
+
+@Composable
+private fun NewEpisodesRow(vm: SettingsViewModel, s: AppSettings) =
+    SwitchRow(stringResource(R.string.newep_title), stringResource(R.string.newep_expl), s.newEpisodeAlerts) { on -> vm.update { it.copy(newEpisodeAlerts = on) } }
+
+/** Its own function, as new rows should be: SettingsScreen is at the size where the compiled code no longer loads (Android rejects it: the app closes when Settings or the playlist form opens). */
+@Composable
+private fun StillWatchingRow(vm: SettingsViewModel, s: AppSettings) =
+    ChoiceRow(stringResource(R.string.still_title), stringResource(R.string.still_expl), STILL_CHOICES, s.stillWatching,
+        { if (it == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, it) }, default = AppSettings().stillWatching) { v -> vm.update { it.copy(stillWatching = v) } }

@@ -56,11 +56,31 @@ const val UPSTREAM_LABEL = "github.com/majorleeevil/imd-tv"
 /** Parts of SportsHub come from here (see NOTICE): keep this row too. */
 const val OWNTV_LABEL = "github.com/ahXN00/OwnTV"
 
+/** The support chat, for suggestions, playlists and help. */
+const val SUPPORT_LABEL = "cipherline.chat/invite/9FinayOsUBw"
+
+/** The support chat's QR code with its address under it. */
+@Composable
+internal fun SupportQr(modifier: Modifier = Modifier) = androidx.compose.foundation.layout.Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Image(remember { qrImage("https://$SUPPORT_LABEL") }, contentDescription = stringResource(R.string.set_b_qr_for, SUPPORT_LABEL), filterQuality = FilterQuality.None,
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White).padding(12.dp).size(200.dp))
+    Text(stringResource(R.string.set_b_scan_visit, SUPPORT_LABEL), fontSize = 15.sp, color = Color.White, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
+}
+
+/** Beside the add-playlist form: the same code, small, to scan without leaving the form. */
+@Composable
+internal fun SupportHint(modifier: Modifier = Modifier) = androidx.compose.foundation.layout.Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+    Image(remember { qrImage("https://$SUPPORT_LABEL") }, contentDescription = stringResource(R.string.set_b_qr_for, SUPPORT_LABEL), filterQuality = FilterQuality.None,
+        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White).padding(6.dp).size(76.dp))
+    Text(stringResource(R.string.support_scan), fontSize = 13.sp, color = Color.White, modifier = Modifier.padding(start = 12.dp))
+}
+
 /** Settings › About: version, source, licence, credit and logs. */
 @Composable
 fun AboutRows(first: Modifier) {
     SettingsHeading(R.string.app_name, top = false)
     VersionRow(first)
+    QrRow(stringResource(R.string.support_title), stringResource(R.string.support_expl), null, SUPPORT_LABEL)
     // The GPL gives everyone who gets the APK a right to this version's source: set UPDATE_REPO before sharing it.
     if (BuildConfig.UPDATE_REPO.isNotEmpty()) "github.com/${BuildConfig.UPDATE_REPO}".let {
         QrRow(stringResource(R.string.set_b_source), stringResource(R.string.set_b_source_expl), it, it)

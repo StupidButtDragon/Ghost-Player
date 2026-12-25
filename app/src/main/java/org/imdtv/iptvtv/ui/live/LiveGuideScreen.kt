@@ -163,6 +163,7 @@ private fun GuideButtons(vm: LiveViewModel, state: GuideState, entry: org.imdtv.
         GuideButton("${entry?.titleText().orEmpty()} ▾") { state.railOpen = true }
         GuideButton("${label(start)} ▾") { picking = true }
         GuideButton(stringResource(R.string.epg_now)) { vm.leavePast(); toGuide() }
+        GuideButton(stringResource(R.string.soon_title)) { vm.openSoon.tryEmit(Unit) }
         // Recently watched, Catch-up and the automatic guide have an order of their own.
         if (entry != null && railMenu(entry) != null) GuideButton(stringResource(R.string.live_menu_sort_by).trimEnd('…') + " ▾") { sorting = true }
     }

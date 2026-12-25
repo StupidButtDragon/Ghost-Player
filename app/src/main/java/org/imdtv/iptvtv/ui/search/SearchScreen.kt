@@ -125,6 +125,17 @@ fun SearchScreen(
     val focus = LocalFocusManager.current
     val interaction = remember { MutableInteractionSource() }
     OpenOnTap(interaction) { opens++; if (!editing) { editing = true; keyboard?.show() } }
+    val mic = remember { FocusRequester() }
+    // Said: the first result takes the highlight once it is found, as after the keyboard's Search key.
+    var said by remember { mutableStateOf<Pair<Any?, Int>?>(null) }
+    val speak = rememberVoice { text -> said = results to (said?.second ?: 0) + 1; vm.query.value = text }
+    LaunchedEffect(results, said) {
+        val s = said ?: return@LaunchedEffect
+        if (results == null || results === s.first) return@LaunchedEffect
+        said = null
+        withFrameNanos { }; withFrameNanos { }
+        runCatching { firstResult.requestFocus() }
+    }
     LaunchedEffect(Unit) { vm.warm() }
     LaunchedEffect(Unit) {
         withFrameNanos { }
@@ -166,11 +177,22 @@ fun SearchScreen(
                         when (e.key) {
                             Key.DirectionDown -> { if (runCatching { firstResult.requestFocus() }.isFailure) focus.moveFocus(FocusDirection.Down); true }
                             Key.DirectionUp -> { focus.moveFocus(FocusDirection.Up); true }
+                            // Right past the end of the text: the microphone.
+                            Key.DirectionRight -> speak != null && (!editing || tfv.selection.end >= tfv.text.length) && runCatching { mic.requestFocus() }.isSuccess
                             Key.DirectionCenter, Key.Enter -> { opens++; if (editing) false else { editing = true; keyboard?.show(); true } }
                             else -> false
                         }
                     },
                 )
+            }
+            if (speak != null) FocusBox(onClick = { keyboard?.hide(); speak() }, modifier = Modifier.padding(start = 10.dp).focusRequester(mic).onPreviewKeyEvent { e ->
+                val to = when (e.key) { Key.DirectionLeft -> field; Key.DirectionDown -> firstResult; else -> return@onPreviewKeyEvent false }
+                if (e.type == KeyEventType.KeyDown) runCatching { to.requestFocus() }
+                true
+            }) { f ->
+                Box(Modifier.size(30.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (f) Color.White else Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.voice_search), tint = if (f) Color.Black else Color.White, modifier = Modifier.size(18.dp))
+                }
             }
         }
         val r = results

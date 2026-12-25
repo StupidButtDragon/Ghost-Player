@@ -27,7 +27,9 @@ class FakeSource(
     override suspend fun movieDetail(id: String): MovieDetail = error("unused")
     override suspend fun seriesCategories() = seriesCats
     override suspend fun series() = seriesList
-    override suspend fun seriesDetail(id: String): SeriesDetail = error("unused")
+    /** Per series; one not in here fails to load. */
+    var episodes: Map<String, List<org.imdtv.iptvtv.data.model.Episode>> = emptyMap()
+    override suspend fun seriesDetail(id: String) = SeriesDetail(Series(id, null, id, null, null, null), null, null, null, episodes[id] ?: throw java.io.IOException("no answer"))
     override fun epgUrls() = epg
 }
 

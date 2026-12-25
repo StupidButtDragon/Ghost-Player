@@ -32,7 +32,13 @@ data class OwnSettings(
 fun pinAllowed(all: List<ProfileEntity>, p: ProfileEntity) = p.pin != null || all.any { it.id != p.id && it.pin == null }
 
 /** The one in use stays, and so does the last one without a PIN (as [pinAllowed]). */
-fun deleteAllowed(all: List<ProfileEntity>, p: ProfileEntity) = !p.active && (p.pin != null || all.any { it.id != p.id && it.pin == null })
+fun deleteAllowed(all: List<ProfileEntity>, p: ProfileEntity) = !p.active && (p.pin != null || all.any { it.id != p.id && it.pin == null }) && (p.kids || grownUp(all, p))
+
+private fun grownUp(all: List<ProfileEntity>, but: ProfileEntity) = all.any { it.id != but.id && !it.kids }
+/** Somebody has to stay a grown-up. */
+fun kidsAllowed(all: List<ProfileEntity>, p: ProfileEntity) = p.kids || grownUp(all, p)
+/** Out of a child's profile into [to] takes the parental PIN, unless [to] has one of its own (asked for instead) or is a child's too. */
+fun leavingNeedsPin(all: List<ProfileEntity>, to: ProfileEntity) = !to.kids && to.pin == null && all.any { it.active && it.kids }
 
 /**
  * Profiles (after OwnTV's): each has its own favourites, watch history, recently watched channels, SportsHub teams and competitions.
@@ -66,6 +72,22 @@ class Profiles(private val dao: ProfileDao, private val settings: SettingsReposi
         dao.update(p.copy(pin = pin?.let(Pin::hash)))
         return true
     }
+
+    /** False: nobody else is a grown-up, or there is no parental PIN to lock it with. */
+    suspend fun setKids(id: Long, on: Boolean): Boolean {
+        val all = dao.all()
+        val p = all.find { it.id == id } ?: return false
+        if (on && (!kidsAllowed(all, p) || !settings.settings.first().let { it.parentalOn && it.parentalPin != null })) return false
+        dao.update(p.copy(kids = on))
+        dao.applyLimits()
+        return true
+    }
+
+    /** The categories the child's profile [id] may see; null = all of them. */
+    suspend fun allowed(id: Long): Set<Long>? = if (dao.all().find { it.id == id }?.limited == true) dao.allowed(id).toSet() else null
+    suspend fun setAllowed(id: Long, categories: Collection<Long>?) = dao.setAllowed(id, categories)
+
+    suspend fun kidsInUse(): Boolean = dao.all().any { it.active && it.kids }
 
     suspend fun delete(id: Long): Boolean {
         val all = dao.all()

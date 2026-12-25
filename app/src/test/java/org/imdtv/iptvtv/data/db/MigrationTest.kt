@@ -189,6 +189,22 @@ class MigrationTest {
         }
     }
 
+    @Test fun v37ToV38AddsListsDownloadsAndKidsProfiles() {
+        helper.createDatabase(DB, 37).use { db -> db.execSQL("INSERT INTO profile (id,name,colour,active) VALUES (1,'Me',0,1)") }
+        helper.runMigrationsAndValidate(DB, 38, true).use { db ->
+            for (t in listOf("title_list", "title_list_item", "download")) db.query("SELECT count(*) FROM $t").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+            db.query("SELECT kids FROM profile").use { it.moveToFirst(); assertEquals("nobody becomes a child", 0, it.getInt(0)) }
+        }
+    }
+
+    @Test fun v36ToV37AddsTheWatchlist() {
+        helper.createDatabase(DB, 36).close()
+        helper.runMigrationsAndValidate(DB, 37, true).use { db ->
+            db.query("SELECT count(*) FROM watchlist").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+            db.query("SELECT count(*) FROM series_check").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+        }
+    }
+
     @Test fun v35ToV36AddsProfilesAndKeepsWhatIsInUse() {
         helper.createDatabase(DB, 35).use { db ->
             db.execSQL("INSERT INTO favourite (providerId,kind,itemId,addedAt,sortOrder) VALUES (1,'MOVIE',7,9,3)")
@@ -196,6 +212,14 @@ class MigrationTest {
         helper.runMigrationsAndValidate(DB, 36, true).use { db ->
             db.query("SELECT itemId FROM favourite").use { c -> c.moveToFirst(); assertEquals(7, c.getInt(0)) }
             db.query("SELECT * FROM profile").use { c -> assertEquals(0, c.count) }
+        }
+    }
+
+    @Test fun v38ToV39AddsAChildsCategoriesAndHidesNothing() {
+        helper.createDatabase(DB, 38).use { db -> db.execSQL("INSERT INTO profile (id,name,colour,active,kids) VALUES (1,'Kim',0,1,1)") }
+        helper.runMigrationsAndValidate(DB, 39, true).use { db ->
+            db.query("SELECT limited FROM profile").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
+            db.query("SELECT count(*) FROM kids_category").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) }
         }
     }
 }

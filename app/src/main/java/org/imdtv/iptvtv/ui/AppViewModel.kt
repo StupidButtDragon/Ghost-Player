@@ -50,7 +50,13 @@ sealed interface Screen {
     data object Home : Screen
     data object Vod : Screen
     data object Search : Screen
+    /** What just started or starts soon, on every channel. */
+    data object OnSoon : Screen
     data class Detail(val item: VodItem) : Screen
+    /** An actor, from a title's cast: what else they are in here. */
+    data class Actor(val id: Long, val name: String) : Screen
+    /** What was saved to watch without the internet. */
+    data object Downloads : Screen
     /** [recordingId]: a recording is playing; its position is saved on Back. */
     data class Player(val title: String, val live: Boolean, val recordingId: Long? = null) : Screen
     data object Recordings : Screen
@@ -74,8 +80,9 @@ fun rootBack(top: Screen, menuFocused: Boolean, hintShowing: Boolean, confirmExi
 }
 
 /** The screens at launch; the Player's title is filled in once the channel has loaded. */
-fun startStack(hasProvider: Boolean, s: AppSettings, lastChannelExists: Boolean): List<Screen> = when {
+fun startStack(hasProvider: Boolean, s: AppSettings, lastChannelExists: Boolean, /** A phone opens on Home, never on a channel playing by itself. */ phone: Boolean = false): List<Screen> = when {
     !hasProvider -> listOf(Screen.Setup())
+    phone -> listOf(Screen.Home)
     s.lastChannelOnStart && s.lastLiveChannelId != null && lastChannelExists -> listOf(Screen.Live, Screen.Player("", live = true))
     s.homePage -> listOf(Screen.Home)
     else -> listOf(Screen.Live)
@@ -146,6 +153,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The activity makes everything anew: what is loaded belongs to the profile before. */
     val restart = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
+    /** From Who's watching?: out of a child's profile the parental PIN comes first. */
+    fun chooseProfile(p: org.imdtv.iptvtv.data.db.ProfileEntity) {
+        if (!org.imdtv.iptvtv.data.profile.leavingNeedsPin(profiles.value, p)) useProfile(p)
+        else viewModelScope.launch { if (c.parental.askPin()) useProfile(p) }
+    }
+
     /** [p] is watching now; its PIN has been asked for already. */
     fun useProfile(p: org.imdtv.iptvtv.data.db.ProfileEntity) {
         if (switching.value) return
@@ -155,9 +168,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             player.stop() // saves where the film was left, for the one who watched it
             c.watchProgress.saved?.join()
             c.profiles.switchTo(p.id)
+            c.parental.relock() // what one person unlocked isn't open to the next
             restart.emit(Unit)
         }
     }
+
+    /** From a line about its new episode: any player closes first. */
+    fun openSeries(id: Long) { viewModelScope.launch {
+        val item = c.db.seriesDao().byIds(listOf(id)).firstOrNull()?.item() ?: return@launch
+        while (stack.value.last() is Screen.Player && back()) Unit
+        if ((stack.value.last() as? Screen.Detail)?.item?.id != id) open(item)
+    } }
 
     private suspend fun begin(link: String?) {
             val active = c.providerRepository.activeProviderId.first()
@@ -166,7 +187,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val s = c.settings.settings.first().let { if (link == org.imdtv.iptvtv.home.WatchNext.LIVE) it.copy(lastChannelOnStart = true) else it }
             // Must belong to the active playlist: the id may be left over from one since switched or deleted.
             val last = s.lastLiveChannelId?.let { c.db.channelDao().get(it) }?.takeIf { it.providerId == active }
-            val start = startStack(hasProvider, s, last != null)
+            val start = startStack(hasProvider, s, last != null, phone)
             if (start.last() is Screen.Player && last != null) {
                 startChannel.value = last
                 stack.value = listOf(Screen.Live, Screen.Player(last.displayName(org.imdtv.iptvtv.data.catalogue.channelStrip(c.db.providerDao().get(last.providerId)?.nameStrip, s.removeNameSymbols, s.capitaliseNames)), live = true))
@@ -174,6 +195,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (start == listOf(Screen.Home)) tab.value = Tab.HOME
                 stack.value = start
             }
+            if (link == org.imdtv.iptvtv.home.WatchNext.DOWNLOADS && hasProvider) { tab.value = Tab.MOVIES; stack.value = listOf(Screen.Vod, Screen.Downloads) }
             val (kind, id) = org.imdtv.iptvtv.home.WatchNext.vodTarget(link) ?: return
             val item = (if (kind == Kind.MOVIE) c.db.movieDao().byIds(listOf(id)).firstOrNull()?.item() else c.db.seriesDao().byIds(listOf(id)).firstOrNull()?.item())
             if (item != null && hasProvider) { tab.value = if (kind == Kind.MOVIE) Tab.MOVIES else Tab.SERIES; stack.value = listOf(Screen.Vod, Screen.Detail(item)) }
@@ -196,10 +218,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         /** The home screen card the app was opened from, set by MainActivity before this is created. */
         @Volatile var homeCard: String? = null
+        /** The phone layout is in use (DeviceChoice), set by MainActivity before this is created. */
+        @Volatile var phone = false
     }
 
     private fun push(s: Screen) {
         if (stack.value.last() == Screen.Profiles) return
+        // A child's profile: settings and playlists take the parental PIN every time.
+        if ((s is Screen.Settings || s is Screen.Setup) && profiles.value.any { it.active && it.kids }) viewModelScope.launch {
+            if (c.parental.askPin()) stack.value = stack.value + s
+        } else
         // #142 Lock settings: the PIN first, remembered like a locked channel's (Ask for the PIN).
         if (s is Screen.Settings && settings.value.let { it.lockSettings && it.parentalOn && it.parentalPin != null }) viewModelScope.launch {
             if (c.parental.allow(true, "settings", 0, ask = true)) stack.value = stack.value + s
@@ -226,6 +254,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun provider(id: Long): ProviderEntity? = c.db.providerDao().get(id)
 
     fun open(item: VodItem) = push(Screen.Detail(item))
+    fun openActor(id: Long, name: String) = push(Screen.Actor(id, name))
+    fun openDownloads() { if (stack.value.last() != Screen.Downloads) push(Screen.Downloads) }
 
     /** Gamestation: an XMB Settings item opens Settings on that group. */
     fun openSettings(group: org.imdtv.iptvtv.ui.settings.SettingsGroup) = push(Screen.Settings(group))
@@ -238,6 +268,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun openMatch(g: org.imdtv.iptvtv.data.sports.Game) = push(Screen.SportsMatch(g))
     /** #144: channel search over the match page, so Back returns to it. */
     fun openSearch() = push(Screen.Search)
+
+    /** On Soon over the page it was asked from (any player closes first), so Back returns there. */
+    fun openSoon() {
+        if (stack.value.first().let { it is Screen.Setup || it == Screen.Loading } || stack.value.any { it == Screen.Profiles }) return
+        if (stack.value.last() == Screen.MultiWatch) back()
+        while (stack.value.last() is Screen.Player && back()) Unit
+        if (stack.value.last() == Screen.OnSoon) return
+        soonFromPreview = stack.value.last() == Screen.Live && player.playingUrl.value != null
+        player.stop() // the guide's preview: this page has none to show it in
+        push(Screen.OnSoon)
+    }
+    /** The guide On Soon was opened from had a channel in its preview: it comes back with it. */
+    private var soonFromPreview = false
 
     /** A finished (or stopped) recording, from where it was left. */
     fun playRecording(r: org.imdtv.iptvtv.recording.RecordingEntity) {
@@ -252,9 +295,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** #138 Multi-Watch tiles' players by channel: they outlive the screen while a channel is picked to add, so the others don't reconnect. */
     private val tiles = HashMap<Long, org.imdtv.iptvtv.player.PlayerManager>()
-    fun tilePlayer(id: Long, make: () -> org.imdtv.iptvtv.player.PlayerManager) = tiles.getOrPut(id, make)
+    fun tilePlayer(id: Long, make: () -> org.imdtv.iptvtv.player.PlayerManager) = tiles.getOrPut(id) { c.downloads.makeWay(); make() }.also { c.tilesPlaying = tiles.size }
     /** Releases the tile players of channels not in [keep]. */
-    fun dropTiles(keep: Set<Long> = emptySet()) { tiles.keys.filter { it !in keep }.forEach { tiles.remove(it)?.release() } }
+    fun dropTiles(keep: Set<Long> = emptySet()) { tiles.keys.filter { it !in keep }.forEach { tiles.remove(it)?.release() }; c.tilesPlaying = tiles.size }
     override fun onCleared() = dropTiles()
 
     /** Adds [ch] (a fifth replaces the last) and opens Multi-Watch; the main player lets go of its stream until it closes. */
@@ -339,7 +382,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         stack.value = stack.value.dropLast(1)
         if (top == Screen.MultiWatch) { multiPickerOpen = false; dropTiles(); player.toForeground() } // the stream it paused
         // A channel played from search: there is no preview to return to.
-        if (top is Screen.Player && stack.value.last() == Screen.Search) player.stop()
+        if (top is Screen.Player && (stack.value.last() == Screen.Search || stack.value.last() == Screen.OnSoon)) player.stop()
+        if (top == Screen.OnSoon && stack.value.last() == Screen.Live && soonFromPreview) resumeLive()
         // Catch-up opened from live full screen: back to the live stream.
         if (top is Screen.Player && !top.live && (stack.value.last() as? Screen.Player)?.live == true) resumeLive()
         // Back from Settings on the first-run form: a restore there has added playlists, so go on to the guide (#37).
@@ -587,7 +631,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (wasActive) {
                 importRun++
                 form.value = FormState() // first-run setup must not show the last add/edit result
-                stack.value = startStack(hasProvider, settings.value, lastChannelExists = false)
+                stack.value = startStack(hasProvider, settings.value, lastChannelExists = false, phone)
                 tab.value = if (stack.value == listOf(Screen.Home)) Tab.HOME else Tab.LIVE
             }
         }

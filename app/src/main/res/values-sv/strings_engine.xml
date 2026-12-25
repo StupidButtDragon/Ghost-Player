@@ -1,0 +1,6 @@
+<resources>
+    <string name="engine">Uppspelningsmotor</string>
+    <string name="engine_expl">Automatiskt: ExoPlayer startar live-tv snabbt, libmpv spelar filmer och serier i nästan alla format, och om den ena inte kan spela något försöker den andra. Gäller från nästa kanal eller titel.</string>
+    <string name="engine_exo">Bara ExoPlayer</string>
+    <string name="engine_mpv">libmpv först</string>
+</resources>

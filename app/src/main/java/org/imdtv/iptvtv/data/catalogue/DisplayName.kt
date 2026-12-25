@@ -34,10 +34,11 @@ private val KEEP_CAPS = setOf("ITV", "STV", "UTV", "HBO", "ESPN", "AMC", "ABC", 
     "PBS", "EWTN", "BEIN", "TUDN", "NOS", "RAW", "UEFA", "FIFA", "AFC", "NCAA", "ATP", "WTA", "TNT", "TV", "HD", "SD", "UK", "US", "EU")
 private val SMALL = setOf("OF", "IN", "ON", "AT", "TO", "BY", "MY", "GO", "IS", "IT", "AN", "OR")
 
+private val WORD = Regex("\\p{L}+")
 private val SIZE = Regex("\\p{L}*\\d[\\p{L}\\d]*")
 
 /** #216: "SKY MOVIES ACTION" → "Sky Movies Action". Only a name with no small letters, sizes (1080p, 50fps, x265) aside; initials (BBC, ITV, HD) stay. */
-fun capitalise(name: String): String = if (SIZE.replace(name, "").any { it.isLowerCase() }) name else Regex("\\p{L}+").replace(name) { m ->
+fun capitalise(name: String): String = if (SIZE.replace(name, "").any { it.isLowerCase() }) name else WORD.replace(name) { m ->
     val w = m.value
     val initials = w.length <= 2 && w !in SMALL || w in KEEP_CAPS || w.none { it in "AEIOUYÁÉÍÓÚÀÈÌÒÙÄËÏÖÜ" }
     if (initials) w else w.first() + w.substring(1).lowercase()
@@ -45,12 +46,14 @@ fun capitalise(name: String): String = if (SIZE.replace(name, "").any { it.isLow
 
 // Superscript and small letters (ᴿᴬᵂ, ⁴ᴷ, ᵛᶦᵖ), circled and boxed letters (ⓋⒾⓅ, 🅷🅳), symbols and emoji (◉, ★); a "/" between two runs goes too.
 private const val SYM = """[\u00B2\u00B3\u00B9\u02B0-\u02FF\u1D00-\u1DBF\u2070-\u209F\u2460-\u24FF\x{1F100}-\x{1F1FF}\p{So}]"""
+private val SPACES = Regex(" {2,}")
 private val SYMBOLS = Regex("$SYM+(?:/$SYM+)*")
 
-fun removeSymbols(name: String): String = SYMBOLS.replace(name, " ").replace(Regex(" {2,}"), " ").trim { it in SEP }
+fun removeSymbols(name: String): String = SYMBOLS.replace(name, " ").replace(SPACES, " ").trim { it in SEP }
 
 fun displayName(name: String, customName: String?, strip: List<String>): String {
     if (!customName.isNullOrBlank()) return customName
+    if (strip.isEmpty()) return name.trim().ifEmpty { name } // no clean-up set: every row of every list comes through here
     val (renames, removes) = strip.filter { it != STRIP_SYMBOLS && it != STRIP_CAPS }.partition { '=' in it }
     var s = (if (STRIP_SYMBOLS in strip) removeSymbols(name) else name).trim()
     var f = fold(s)

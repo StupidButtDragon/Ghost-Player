@@ -41,7 +41,7 @@ class IptvApp : Application(), coil.ImageLoaderFactory {
             val login = plexLogins(r.url.host)
             chain.proceed(r.newBuilder().url(org.imdtv.iptvtv.data.security.withLogin(r.url.toString(), login)).build())
         }.build()
-    }.build()
+    }.respectCacheHeaders(false).build() // many logo servers forbid saving: every scroll downloaded the same logos again
 
     @Volatile private var plexByHost: Map<String, org.imdtv.iptvtv.data.security.Login> = emptyMap()
     /** On Coil's IO thread; re-reads the Plex playlists when a host is new (a server just added). */

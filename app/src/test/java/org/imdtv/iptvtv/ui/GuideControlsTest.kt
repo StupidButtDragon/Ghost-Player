@@ -63,6 +63,8 @@ class GuideControlsTest {
     private fun start(openSource: Int = 5) {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         app = androidx.test.core.app.ApplicationProvider.getApplicationContext()
+        // A TV box that had the app before it could ask TV or phone: it stays a TV, without a question.
+        org.robolectric.Shadows.shadowOf(app.packageManager).setSystemFeature("android.hardware.touchscreen", false)
         runCatching { androidx.work.WorkManager.initialize(app, androidx.work.Configuration.Builder().build()) }
         val c = app.container
         runBlocking {

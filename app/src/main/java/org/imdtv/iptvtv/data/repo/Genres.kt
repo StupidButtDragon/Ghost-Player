@@ -56,6 +56,12 @@ fun mainGenre(counts: IntArray): Genre? {
 /** A channel for the automatic guide: [guideGenre] from its guide's programmes, [category] and [country] from its playlist category. */
 data class AutoRow(val id: Long, val name: String, val category: String?, val country: String?, val guideGenre: String?)
 
+/** The genre [r]'s own name tells, else what its guide mostly shows, else its playlist category's ([byCategory] remembers those). */
+fun channelGenre(r: AutoRow, byCategory: MutableMap<String, Genre?>): Genre? {
+    val guide = r.guideGenre?.let { g -> Genre.entries.find { it.name == g } }
+    return genreOf(r.name) ?: guide?.takeIf { it != Genre.ENTERTAINMENT } ?: r.category?.let { c -> byCategory.getOrPut(c) { genreOf(c) } } ?: guide
+}
+
 /**
  * The automatic guide: every channel under the genre its own name tells, else what its guide mostly shows, else its playlist
  * category's. A channel none of them tells stays out (its own category still has it). [country] "" = all, the TV's own first.
@@ -66,8 +72,7 @@ fun autoGenres(rows: List<AutoRow>, country: String, home: String?): List<RailIt
     for (r in rows) {
         val from = r.country ?: org.imdtv.iptvtv.data.catalogue.detectCountry(r.name)
         if (country.isNotEmpty() && from != country) continue
-        val guide = r.guideGenre?.let { g -> Genre.entries.find { it.name == g } }
-        val genre = genreOf(r.name) ?: guide?.takeIf { it != Genre.ENTERTAINMENT } ?: r.category?.let { c -> byCategory.getOrPut(c) { genreOf(c) } } ?: guide ?: continue
+        val genre = channelGenre(r, byCategory) ?: continue
         found.getOrPut(genre) { ArrayList() } += r.id to from
     }
     return Genre.entries.mapNotNull { g -> found[g]?.let { l -> l.sortedBy { it.second != home }.map { it.first } }?.let { RailItem(RailEntry.Genres(g, emptyList(), it), it.size) } }

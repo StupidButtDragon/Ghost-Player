@@ -76,6 +76,9 @@ import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import org.imdtv.iptvtv.data.db.CategoryEntity
 import org.imdtv.iptvtv.data.model.Episode
+import org.imdtv.iptvtv.data.downloads.canDownload
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.widthIn
 import org.imdtv.iptvtv.data.model.Kind
 import org.imdtv.iptvtv.player.nextEpisode
 import org.imdtv.iptvtv.player.resumeAt
@@ -120,7 +123,8 @@ private fun rememberRailLeft(openRail: () -> Unit): (androidx.compose.ui.input.k
 /** [twoRows]: Appearance › Movies & Series rows = 2 rows (smaller posters). [onUsePlaylist]: a category of another
  *  playlist was picked in the rail; switch to that playlist. */
 fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodItem) -> Unit, twoRows: Boolean = false,
-                  onUsePlaylist: (CategoryEntity) -> Unit = {}) {
+                  onUsePlaylist: (CategoryEntity) -> Unit = {}, /** The Downloads page; null = its films as a grid. */ onDownloads: (() -> Unit)? = null) {
+    val openCategory = { c: CategoryEntity? -> if (c?.id == VodViewModel.DOWNLOADS_ID && onDownloads != null) onDownloads() else vm.gridCategory.value = c }
     val kind by vm.kind.collectAsState()
     val cats by vm.categories.collectAsState()
     val favs by vm.favourites.collectAsState()
@@ -245,13 +249,14 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
                     }
                     itemsIndexed(cats, key = { _, c -> c.category.id }) { i, rc ->
                         val cont = rc.category.id == VodViewModel.CONTINUE_ID
-                        val items by if (cont) vm.continueWatching.collectAsState()
+                        val own = vm.ownList(rc.category.id)
+                        val items by if (own != null) own.collectAsState()
                             else produceState<List<VodItem>?>(null, rc) { value = vm.inCategory(rc.category.id, ROW_SHOWN + 1) }
                         val rows by vm.progress.collectAsState()
                         PosterRow(rc.category.name.ifEmpty { stringResource(R.string.vod_uncategorised) }, items, firstItem.takeIf { back == null && i == 0 && favs.isEmpty() }, vm, onOpen, openRail, claim,
                             progress = { if (cont) progressFraction(it, rows) else null }, poster = poster, gap = gap, sideways = sideways,
                             back = back?.takeIf { it.row == rc.category.id }?.index?.let { it to firstItem }, onOpened = { opened(rc.category.id, it, rows = true) },
-                            onMore = { vm.gridCategory.value = rc.category })
+                            onMore = { openCategory(rc.category) })
                     }
                     // All covers every playlist in use: the other playlists' categories follow, "Plex (Home) › Films".
                     others.forEach { o ->
@@ -269,7 +274,8 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
         var catMenu by remember { mutableStateOf<CategoryEntity?>(null) }
         var renaming by remember { mutableStateOf<CategoryEntity?>(null) }
         val parentalOn by vm.parentalOn.collectAsState()
-        catMenu?.let { cat -> org.imdtv.iptvtv.ui.ContextMenu(cat.name, listOfNotNull(
+        catMenu?.takeIf { it.ownListId() != null }?.let { l -> ListManager(vm, false, l.ownListId()!!, l.name) { catMenu = null } }
+        catMenu?.takeIf { it.ownListId() == null }?.let { cat -> org.imdtv.iptvtv.ui.ContextMenu(cat.name, listOfNotNull(
             stringResource(R.string.live_menu_rename) to { renaming = cat; catMenu = null },
             if (!parentalOn) null else
                 stringResource(if (cat.parentalLock) R.string.live_menu_parental_off else R.string.live_menu_parental_on) to { vm.setParentalLock(cat, !cat.parentalLock); catMenu = null })) { catMenu = null } }
@@ -279,7 +285,7 @@ fun VodHomeScreen(vm: VodViewModel, nav: @Composable () -> Unit, onOpen: (VodIte
         val activeTitle = vm.activeProvider.collectAsState().value?.railTitle()
         val rail = @Composable { inColumn: Boolean ->
             VodRail(cats, gridCat?.id, railFocus, onLongPress = { c -> catMenu = c },
-                onPick = { vm.gridCategory.value = it; railOpen = false },
+                onPick = { openCategory(it); railOpen = false },
                 // Celestial Q: Left/Back fold the list back into the menu, as in its guide.
                 onClose = { if (inColumn) toMenu = true; railOpen = false; refocus++ },
                 others = others, expanded = expanded,
@@ -483,7 +489,7 @@ private fun VodRail(cats: List<RailCategory>, selectedId: Long?, focus: FocusReq
         fun CatRow(rc: RailCategory?, nested: Boolean) {
             // Right picks, as on the Live rail; unhandled it moved focus behind the rail and left the rail open.
             FocusBox(onClick = { onPick(rc?.category) }, modifier = (if (key(rc) == selectedKey) Modifier.focusRequester(focus) else Modifier).then(railKeys.track(key(rc)))
-                .then(rc?.category?.takeIf { it.id >= 0 }?.let { c -> Modifier.onLongOk { onLongPress(c) } } ?: Modifier)
+                .then(rc?.category?.takeIf { it.id >= 0 || it.ownListId() != null }?.let { c -> Modifier.onLongOk { onLongPress(c) } } ?: Modifier)
                 .onPreviewKeyEvent { e -> if (e.railSide(Key.DirectionRight, sides)) { onPick(rc?.category); true } else false }) { f ->
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(5.dp)).background(if (f) Color.White else Color.Transparent)
                     .padding(start = if (nested) 25.dp else 11.dp, end = 11.dp, top = 8.dp, bottom = 8.dp)) {
@@ -527,21 +533,28 @@ internal fun Btn(text: String, modifier: Modifier = Modifier, onClick: () -> Uni
     }
 }
 
+@Composable
+private fun WatchlistBtn(vm: VodViewModel, item: VodItem) {
+    val on = item.kind to item.id in vm.savedKeys.collectAsState().value
+    Btn(stringResource(if (on) R.string.watchlist_in else R.string.watchlist_add)) { vm.toggleWatchlist(item) }
+}
+
 /** Movie detail (mockup 02 screen 3) and series detail with season tabs and episode cards (screen 2). */
 @Composable
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, url: String, title: String, episode: String, startMs: Long) -> Unit, onOpen: (VodItem) -> Unit) {
+fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, url: String, title: String, episode: String, startMs: Long) -> Unit, onOpen: (VodItem) -> Unit,
+                    onActor: (org.imdtv.iptvtv.data.addons.CastMember) -> Unit = {}, onDownloads: () -> Unit = {}) {
     val details by vm.details.collectAsState()
-    val favs by vm.favourites.collectAsState()
     val allRows by vm.progress.collectAsState()
     val d = details[item.detailKey]
+    LaunchedEffect(item.id, d) { vm.opened(item, d) }
     val versions = vm.versions.collectAsState().value[item.detailKey].orEmpty()
     // Watched in one quality counts for the others.
     val rows = if (versions.size < 2) allRows else remember(allRows, versions, details) { sharedProgress(item, d?.episodes.orEmpty(), versions, allRows) { details[it.detailKey] } }
     val context = androidx.compose.ui.platform.LocalContext.current
     fun episodeTitle(ep: Episode) = context.getString(R.string.vod_episode_title, item.name, ep.season, ep.number)
     val play = remember { FocusRequester() }
-    LaunchedEffect(item.id) { vm.loadDetail(item); vm.loadTmdb(item); vm.loadVersions(item); withFrameNanos { }; runCatching { play.requestFocus() } }
+    LaunchedEffect(item.id) { vm.loadDetail(item); vm.loadTmdb(item); vm.loadVersions(item); vm.loadExtras(item); withFrameNanos { }; runCatching { play.requestFocus() } }
     val tmdb = vm.tmdb.collectAsState().value[item.detailKey]
     // #41 Stremio: Choose source lists every link the add-ons give (Play keeps taking the first); (title, episode, start, links).
     var sources by remember { mutableStateOf<SourcePick?>(null) }
@@ -575,8 +588,9 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
             if (allRows.any { it.kind == item.kind && it.itemId == v.item.id && it.episode == theirs }) vm.setWatched(v.item, false, theirs)
         }
     }
+    val more = rememberTitleButtons(vm, item)
     val stremio = item.streamUrl?.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) == true || item.kind == Kind.SERIES && d?.episodes?.firstOrNull()?.streamUrl?.startsWith(org.imdtv.iptvtv.data.source.STREMIO_PLAY) == true
-    val fav = favs.any { it.id == item.id }
+    val fav = item.kind to item.id in vm.favouriteKeys.collectAsState().value
     vm.learnedHeights.collectAsState().value // recompose when a height is learned
     val resolution = (d?.height ?: vm.learnedHeight(item))?.let { org.imdtv.iptvtv.player.resolutionLabel(it) }
 
@@ -588,16 +602,19 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                 listOfNotNull(d?.director?.let { stringResource(R.string.vod_director, it) }, d?.cast?.let { stringResource(R.string.vod_cast, it) }).takeIf { it.isNotEmpty() }?.let {
                     Text(it.joinToString("  ·  "), fontSize = 10.5.sp, color = LocalTheme.current.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp).wrapContentWidth(Alignment.Start, unbounded = true)) { // four buttons may run past the column
+                ButtonRow {
                     val row = rows.find { it.kind == item.kind && it.itemId == item.id && it.episode == "" }
                     val at = resumeAt(row)
                     PlayButtons(if (at > 0) stringResource(R.string.vod_btn_resume_from, duration(at)) else stringResource(R.string.vod_btn_play), play,
                         onFromStart = if (at > 0) ({ item.streamUrl?.let { onPlay(it, item.name, "", 0) } }) else null) { item.streamUrl?.let { onPlay(it, item.name, "", at) } }
                     if (stremio) Btn(stringResource(R.string.vod_btn_choose_source)) { item.streamUrl?.let { chooseSource(it, item.name, "", at) } }
                     Btn(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
+                    WatchlistBtn(vm, item)
                     Btn(stringResource(if (row?.completed == true) R.string.vod_btn_watched else R.string.vod_btn_mark_watched)) { setWatched(row?.completed != true) }
+                    more.Buttons(canDownload(item.streamUrl), downloadText(context, vm.downloads.collectAsState().value.let { more.saved.of(null) })) { more.saved.press(null, item.name) }
                 }
             }
+            DownloadMenus(vm, more.saved, item, null, emptyList(), phone = false, onAll = onDownloads)
             item.categoryId?.let { catId ->
                 val more by produceState(emptyList<VodItem>(), catId) { value = vm.inCategory(catId).filter { it.id != item.id } }
                 // Bottom-anchored inside the TV-safe area; padding leaves room for the focused poster's scale and outline.
@@ -619,7 +636,7 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
             var menuFor by remember(item.id) { mutableStateOf<Episode?>(null) }
             Column(Modifier.padding(start = 50.dp, top = 55.dp).width(430.dp)) {
                 Hero(item, d, Modifier, extra = seasons.size.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.vod_seasons, it, it) }, resolution = resolution, tmdb = tmdb)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp).wrapContentWidth(Alignment.Start, unbounded = true)) { // four buttons may run past the column
+                ButtonRow {
                     val ne = next?.episode
                     val ntitle = ne?.let { episodeTitle(it) }
                     PlayButtons(when {
@@ -630,7 +647,10 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                         if (ne != null) onPlay(ne.streamUrl, ntitle!!, ne.remoteId, if (next.resume) next.startMs else 0)
                     }
                     Btn(stringResource(if (fav) R.string.vod_btn_favourited else R.string.vod_btn_favourite)) { vm.toggleFavourite(item) }
+                    WatchlistBtn(vm, item)
                     if (ne != null) Btn(stringResource(R.string.vod_btn_mark_episode_watched, ne.number)) { setWatched(true, ne.remoteId) }
+                    if (eps.size > 1) Btn(stringResource(R.string.shuffle_btn)) { vm.shuffle(item)?.let { onPlay(it.streamUrl, episodeTitle(it), it.remoteId, 0) } }
+                    more.Buttons(canDownload(eps.firstOrNull()?.streamUrl), stringResource(R.string.dl_add)) { more.saved.series = true }
                 }
             }
             Column(Modifier.padding(start = 50.dp, top = 300.dp)) {
@@ -669,6 +689,7 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                                     if (r != null && !r.completed && r.durationMs > 0) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(3.dp).background(Color(0x66FFFFFF))) {
                                         Box(Modifier.fillMaxHeight().fillMaxWidth((r.positionMs.toFloat() / r.durationMs).coerceIn(0f, 1f)).background(LocalTheme.current.colors.accent))
                                     }
+                                    if (vm.downloads.collectAsState().value.let { more.saved.of(ep)?.status } == org.imdtv.iptvtv.data.downloads.DownloadStatus.DONE) Chip("⬇", Modifier.align(Alignment.TopStart))
                                     if (r?.completed == true) Chip("✓", Modifier.align(Alignment.TopEnd))
                                 }
                                 Text(ep.title, fontSize = 12.sp * org.imdtv.iptvtv.ui.LocalVodTitleScale.current, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
@@ -679,6 +700,7 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                     }
                 }
             }
+            DownloadMenus(vm, more.saved, item, next?.episode, eps.filter { it.season == sel }, phone = false, onAll = onDownloads)
             menuFor?.let { ep ->
                 val r = seriesRows.find { it.episode == ep.remoteId }
                 val items = listOfNotNull<Pair<String, () -> Unit>>(
@@ -686,16 +708,42 @@ fun VodDetailScreen(vm: VodViewModel, item: VodItem, onStart: (item: VodItem, ur
                     if (stremio) stringResource(R.string.vod_btn_choose_source) to { menuFor = null; chooseSource(ep.streamUrl, episodeTitle(ep), ep.remoteId, resumeAt(r)) } else null,
                     if (r?.completed == true) stringResource(R.string.vod_menu_mark_unwatched) to { menuFor = null; setWatched(false, ep.remoteId) }
                     else stringResource(R.string.vod_btn_mark_watched) to { menuFor = null; setWatched(true, ep.remoteId) },
+                    if (canDownload(ep.streamUrl)) downloadText(context, more.saved.of(ep)) to { menuFor = null; more.saved.press(ep, episodeTitle(ep)) } else null,
                 )
                 ContextMenu(stringResource(R.string.vod_season_episode, ep.season, ep.number), items) { menuFor = null }
             }
         }
+        if (more.lists) ListsMenu(vm, item, phone = false) { more.lists = false }
+        if (more.cast) CastPanel(vm.extras.collectAsState().value[item.detailKey]?.cast.orEmpty(), { more.cast = false }) { more.cast = false; onActor(it) }
         sources?.let { pick ->
             ContextMenu(stringResource(R.string.vod_btn_choose_source), pick.links.map { (label, url) -> label to { sources = null; onStart(item, url, pick.title, pick.episode, pick.startMs) } }) { sources = null }
         }
         qualities?.let { pick -> QualityMenu(pick.title, item.poster, pick.choices, pick.focus, onDismiss = { qualities = null }) { c -> qualities = null; onStart(c.item, c.url, pick.title, c.episode, pick.startMs) } }
     }
 }
+
+/** The title page's buttons: they run past the text's column, and scroll where a language needs more than the screen. */
+@Composable
+private fun ButtonRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) = Row(horizontalArrangement = Arrangement.spacedBy(8.dp),
+    modifier = Modifier.padding(top = 16.dp).wrapContentWidth(Alignment.Start, unbounded = true).widthIn(max = 890.dp).horizontalScroll(androidx.compose.foundation.rememberScrollState()), content = content)
+
+/** The trailer, the cast, saving and lists: the same on a film's and a series' page. */
+private class TitleButtons(val vm: VodViewModel, val item: VodItem, val saved: DownloadActions) {
+    var lists by mutableStateOf(false)
+    var cast by mutableStateOf(false)
+
+    @Composable
+    fun Buttons(download: Boolean, downloadLabel: String, onDownload: () -> Unit) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        if (!vm.kidsInUse.collectAsState().value) Btn(stringResource(R.string.trailer_btn)) { playTrailer(context, vm, item) }
+        if (!vm.extras.collectAsState().value[item.detailKey]?.cast.isNullOrEmpty()) Btn(stringResource(R.string.cast_btn)) { cast = true }
+        if (download) Btn(downloadLabel, onClick = onDownload)
+        Btn(stringResource(R.string.lists_add)) { lists = true }
+    }
+}
+
+@Composable
+private fun rememberTitleButtons(vm: VodViewModel, item: VodItem): TitleButtons { val a = rememberDownloadActions(vm, item); return remember(a) { TitleButtons(vm, item, a) } }
 
 private class QualityPick(val title: String, val startMs: Long, val choices: List<VersionChoice>, val focus: Int)
 

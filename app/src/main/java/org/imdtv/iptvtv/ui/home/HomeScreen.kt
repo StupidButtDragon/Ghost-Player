@@ -90,6 +90,14 @@ internal fun isSportEvent(p: GuideProgramme, playing: List<org.imdtv.iptvtv.data
     return playing.any { g -> org.imdtv.iptvtv.data.sports.gameMatch(text, g.home, g.away) != null }
 }
 
+/** Sport On Now's cards: at most 20 of [channels] with an event on, stopping at the 20th rather than checking every channel. */
+internal fun sportOnNow(channels: List<ChannelEntity>, progs: Map<Long, List<GuideProgramme>>?, games: List<org.imdtv.iptvtv.data.sports.Game>, now: Long): List<Pair<ChannelEntity, GuideProgramme>> {
+    if (progs == null) return emptyList()
+    // Saved states go stale: started, not finished, within 4 hours.
+    val playing = games.filter { it.state != org.imdtv.iptvtv.data.sports.GameState.POST && it.start <= now && now - it.start < 4 * HOUR }
+    return channels.asSequence().mapNotNull { ch -> onNow(progs, ch, now)?.takeIf { isSportEvent(it, playing) }?.let { ch to it } }.take(20).toList()
+}
+
 /** The programme on [ch] at [now], from now-and-next [progs]. */
 internal fun onNow(progs: Map<Long, List<GuideProgramme>>, ch: ChannelEntity, now: Long) = progs[ch.id]?.firstOrNull { it.start <= now && now < it.stop }
 
@@ -106,7 +114,7 @@ internal fun evening(now: Long, zone: java.time.ZoneId = java.time.ZoneId.system
 internal fun progressOf(p: GuideProgramme, now: Long): Float = if (p.stop <= p.start) 0f else ((now - p.start).toFloat() / (p.stop - p.start)).coerceIn(0f, 1f)
 
 /** A Home row: its settings key, title and cards (channels, games on a channel, or posters). [later]: the programmes haven't started. */
-private class HomeRow(val key: String, val title: Int, val channels: List<Pair<ChannelEntity, GuideProgramme?>> = emptyList(), val posters: List<VodItem> = emptyList(), val later: Boolean = false)
+private class HomeRow(val key: String, val title: Int, /** One of the user's lists: its own name. */ val name: String? = null, val sort: String = key, val channels: List<Pair<ChannelEntity, GuideProgramme?>> = emptyList(), val posters: List<VodItem> = emptyList(), val later: Boolean = false)
 
 /**
  * 1.3 Home (Celestial Glass, Liquid Glass, TV Friend): the guide's own preview top right with the highlighted channel's programme beside it,
@@ -114,11 +122,15 @@ private class HomeRow(val key: String, val title: Int, val channels: List<Pair<C
  */
 @Composable
 fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.ui.sports.SportsViewModel, nav: @Composable () -> Unit,
-               onFullScreen: (ChannelEntity) -> Unit, onOpen: (VodItem) -> Unit, onMultiWatch: () -> Unit) {
+               onFullScreen: (ChannelEntity) -> Unit, onOpen: (VodItem) -> Unit, onMultiWatch: () -> Unit, onSoon: () -> Unit) {
     val settings by live.settings.collectAsState()
     val hidden = settings.homeHidden
     val movies by remember { vod.continueWatchingOf(Kind.MOVIE) }.collectAsState(null)
     val series by remember { vod.continueWatchingOf(Kind.SERIES) }.collectAsState(null)
+    val fresh by vod.newEpisodes.collectAsState()
+    val later by remember { vod.watchlistAll }.collectAsState(emptyList())
+    val named by vod.lists.collectAsState()
+    val saved by vod.downloadedAll.collectAsState()
     val progress by vod.progress.collectAsState()
     val favourites by live.favouriteChannels.collectAsState()
     val recents by live.recents.collectAsState()
@@ -135,22 +147,22 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val sportNow by live.homeSportNow.collectAsState()
     // shortcut: saved games only (SportsHub's full poll made the app crawl); a game shows here once SportsHub has fetched it.
     val games by produceState(emptyList<org.imdtv.iptvtv.data.sports.Game>(), sportOn, settings.sportsTab) { if (sportOn && settings.sportsTab) value = sports.savedToday() }
-    val sport = remember(sportOn, sportChannels, sportNow, games, now) {
-        val playing = games.filter { it.state != org.imdtv.iptvtv.data.sports.GameState.POST && it.start <= now && now - it.start < 4 * 3_600_000L } // saved states go stale: started, not finished, within 4 h
-        if (!sportOn) emptyList() else sportChannels.mapNotNull { ch -> sportNow?.let { onNow(it, ch, now) }?.takeIf { isSportEvent(it, playing) }?.let { ch to it } }.take(20)
-    }
+    val sport = remember(sportOn, sportChannels, sportNow, games, now) { if (sportOn) sportOnNow(sportChannels, sportNow, games, now) else emptyList() }
 
-    val rows = listOfNotNull(
+    val rows = remember(movies, series, fresh, later, named, saved, favourites, recents, sport, progs, now, hidden, settings.homeOrder) { listOfNotNull(
         movies?.takeIf { it.isNotEmpty() && "movies" !in hidden }?.let { HomeRow("movies", R.string.home_row_movies, posters = it) },
         series?.takeIf { it.isNotEmpty() && "series" !in hidden }?.let { HomeRow("series", R.string.home_row_series, posters = it) },
-        favourites.takeIf { it.isNotEmpty() && "favourites" !in hidden }?.let { l -> HomeRow("favourites", R.string.home_row_favourites, l.map { it to onNow(progs, it, now) }) },
-        sport.takeIf { it.isNotEmpty() }?.let { l -> HomeRow("sport", R.string.home_row_sport, l) },
+        fresh.takeIf { it.isNotEmpty() && "newep" !in hidden }?.let { HomeRow("newep", R.string.newep_row, posters = it) },
+        later.takeIf { it.isNotEmpty() && "watchlist" !in hidden }?.let { HomeRow("watchlist", R.string.watchlist_title, posters = it.take(30)) },
+        saved.takeIf { it.isNotEmpty() && "downloads" !in hidden }?.let { HomeRow("downloads", R.string.dl_title, posters = it.take(30)) },
+        favourites.takeIf { it.isNotEmpty() && "favourites" !in hidden }?.let { l -> HomeRow("favourites", R.string.home_row_favourites, channels = l.map { it to onNow(progs, it, now) }) },
+        sport.takeIf { it.isNotEmpty() }?.let { l -> HomeRow("sport", R.string.home_row_sport, channels = l) },
         // From the guide already loaded for these two rows' channels.
-        startingIn(progs, favourites + recents, now + 1, now + HOUR).takeIf { it.isNotEmpty() && "soon" !in hidden }?.let { l -> HomeRow("soon", R.string.home_row_soon, l.map { it.ch to it.p }, later = true) },
+        startingIn(progs, favourites + recents, now + 1, now + HOUR).takeIf { it.isNotEmpty() && "soon" !in hidden }?.let { l -> HomeRow("soon", R.string.home_row_soon, channels = l.map { it.ch to it.p }, later = true) },
         evening(now).let { (from, until) -> startingIn(progs, favourites + recents, maxOf(from, now + HOUR), until) }.takeIf { it.isNotEmpty() && "tonight" !in hidden }
-            ?.let { l -> HomeRow("tonight", R.string.home_row_tonight, l.map { it.ch to it.p }, later = true) },
-        recents.takeIf { it.isNotEmpty() && "recent" !in hidden }?.let { l -> HomeRow("recent", R.string.home_row_recent, l.map { it to onNow(progs, it, now) }) },
-    ).let { built -> val order = org.imdtv.iptvtv.data.settings.homeRowOrder(settings.homeOrder); built.sortedBy { order.indexOf(it.key) } }
+            ?.let { l -> HomeRow("tonight", R.string.home_row_tonight, channels = l.map { it.ch to it.p }, later = true) },
+        recents.takeIf { it.isNotEmpty() && "recent" !in hidden }?.let { l -> HomeRow("recent", R.string.home_row_recent, channels = l.map { it to onNow(progs, it, now) }) },
+    ).let { it + if ("lists" in hidden) emptyList() else named.filter { l -> l.items.isNotEmpty() }.map { l -> HomeRow("list${l.id}", R.string.lists_title, l.name, "lists", posters = l.items.take(30)) } }.let { built -> val order = org.imdtv.iptvtv.data.settings.homeRowOrder(settings.homeOrder); built.sortedBy { order.indexOf(it.sort) } } }
     val multi = "multiview" !in hidden
     // OK on a programme still to come offers Record and Remind me, as in the guide.
     val menus = remember(live) { org.imdtv.iptvtv.ui.live.GuideState(live, 0, androidx.compose.foundation.lazy.LazyListState(), false, previews = false) }
@@ -167,12 +179,12 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
     val keyOf = { r: HomeRow, i: Int -> r.key + ":" + (r.channels.getOrNull(i)?.first?.id ?: r.posters.getOrNull(i)?.id) }
     val back = remember { live.homeKey }
     val first = remember { FocusRequester() }
-    val target = back?.takeIf { k -> rows.any { r -> (0 until maxOf(r.channels.size, r.posters.size)).any { keyOf(r, it) == k } } || (k == "multiview" && multi) }
-        ?: rows.firstOrNull()?.let { keyOf(it, 0) } ?: "multiview".takeIf { multi }
+    val target = back?.takeIf { k -> rows.any { r -> (0 until maxOf(r.channels.size, r.posters.size)).any { keyOf(r, it) == k } } || k == "onsoon" || (k == "multiview" && multi) }
+        ?: rows.firstOrNull()?.let { keyOf(it, 0) } ?: "onsoon"
     val loaded = movies != null && series != null
     val col = rememberLazyListState()
     // The card's row is scrolled to first: a row off screen isn't composed, so its card can't take focus.
-    val targetRow = rows.indexOfFirst { r -> target?.startsWith(r.key + ":") == true }.takeIf { it >= 0 } ?: if (target == "multiview") rows.size else 0
+    val targetRow = rows.indexOfFirst { r -> target?.startsWith(r.key + ":") == true }.takeIf { it >= 0 } ?: when (target) { "onsoon" -> rows.size; "multiview" -> rows.size + 1; else -> 0 }
     // Rows arrive at different times (Sport On Now last): until a key is pressed, focus follows the target as they do,
     // so a fresh Home always starts on its top row (user, 18 Dec: it started on whichever row loaded first).
     // Rows show together once the guide's now-and-next is in (1 s at most: longer felt sluggish, user 18 Dec), and focus is
@@ -206,7 +218,7 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
             }
             if (settled) rows.forEach { r ->
                 item(r.key) {
-                    RowTitle(stringResource(r.title), start)
+                    RowTitle(r.name ?: stringResource(r.title), start)
                     val size = maxOf(r.channels.size, r.posters.size)
                     val firstCard = (0 until size).firstOrNull { keyOf(r, it) == target } ?: 0
                     LazyRow(state = rememberLazyListState(firstCard), horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -223,6 +235,16 @@ fun HomeScreen(live: LiveViewModel, vod: VodViewModel, sports: org.imdtv.iptvtv.
                                 if (r.later && p != null) menus.menu = org.imdtv.iptvtv.ui.live.GuideMenu.Programme(ch, p) else onFullScreen(ch)
                             }
                         }
+                    }
+                }
+            }
+            if (settled) item("onsoon") {
+                RowTitle(stringResource(R.string.soon_title), start)
+                FocusBox(onClick = { live.homeKey = "onsoon"; onSoon() }, onFocused = { hero = null },
+                    modifier = Modifier.padding(start = start, top = 6.dp, bottom = 6.dp).then(if (target == "onsoon") Modifier.focusRequester(first) else Modifier)) { f ->
+                    Row2(f) {
+                        Icon(painterResource(R.drawable.ic_soon), contentDescription = null, tint = if (f) Color.Black else Color.White, modifier = Modifier.size(22.dp))
+                        Text("  " + stringResource(R.string.soon_card), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = if (f) Color.Black else Color.White, maxLines = 2)
                     }
                 }
             }

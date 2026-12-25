@@ -185,6 +185,7 @@ class CatalogueSync(
         }
         dao.upsert(rows)
         dao.deleteMissing(providerId, kind, unique.map { it.remoteId })
+        db.profileDao().applyLimits() // a new category waits for the parent
         return CatResult(dao.byRemoteIds(providerId, kind).associate { it.remoteId to it.id }, newlyHidden)
     }
 
@@ -247,6 +248,8 @@ class CatalogueSync(
             db.withTransaction {
                 dao.deleteIds(ids)
                 db.favouriteDao().deleteForItems(providerId, Kind.MOVIE, ids)
+                db.watchlistDao().deleteForItems(providerId, Kind.MOVIE, ids)
+                db.titleListDao().deleteForItems(providerId, Kind.MOVIE, ids)
                 db.progressDao().deleteForItems(providerId, Kind.MOVIE, ids)
             }
         }
@@ -281,6 +284,8 @@ class CatalogueSync(
             db.withTransaction {
                 dao.deleteIds(ids)
                 db.favouriteDao().deleteForItems(providerId, Kind.SERIES, ids)
+                db.watchlistDao().deleteForItems(providerId, Kind.SERIES, ids)
+                db.titleListDao().deleteForItems(providerId, Kind.SERIES, ids)
                 db.progressDao().deleteForItems(providerId, Kind.SERIES, ids) // series progress rows are keyed by the series id
             }
         }

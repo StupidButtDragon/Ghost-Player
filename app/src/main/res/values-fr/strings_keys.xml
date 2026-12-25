@@ -14,4 +14,6 @@
     <string name="sports_sport_skating">Patinage artistique</string>
     <string name="sports_sport_curling">Curling</string>
     <string name="sports_sport_water_polo">Water-polo</string>
+    <string name="sports_sport_field_hockey">Hockey sur gazon</string>
+    <string name="sports_sport_esports">E-sport</string>
 </resources>

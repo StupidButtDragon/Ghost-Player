@@ -133,6 +133,8 @@ data class XSeriesInfoInfo(
     @SerialName("category_id") val categoryId: LString = null,
     val tmdb: LString = null,
     @SerialName("tmdb_id") val tmdbId: LString = null,
+    /** A YouTube number or address. */
+    @SerialName("youtube_trailer") val trailer: LString = null,
 )
 
 @Serializable
@@ -171,6 +173,8 @@ data class XVodInfoInfo(
     val video: JsonElement? = null,
     val tmdb: LString = null,
     @SerialName("tmdb_id") val tmdbId: LString = null,
+    /** A YouTube number or address. */
+    @SerialName("youtube_trailer") val trailer: LString = null,
 )
 
 /** Panels send "", "0" or nothing for a title they have no TMDB number for. */

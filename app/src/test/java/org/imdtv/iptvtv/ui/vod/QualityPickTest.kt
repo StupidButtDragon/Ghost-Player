@@ -74,4 +74,13 @@ class QualityPickTest {
         assertEquals(listOf<String?>("http://x/Dune (2021)"), started)
     }
 
+    /** Playing the copy without a quality in its name teaches the app its size; the next time it must ask all the same. */
+    @Test fun stillAsksAfterOneWasWatched() {
+        app.getSharedPreferences("vod_heights", 0).edit().putInt("1:MOVIE:0", 1080).commit()
+        open("Dune (2021)", "Dune (2021) FHD")
+        assertEquals(1L, runBlocking { app.container.providerRepository.activeProviderId.let { app.container.db.providerDao().get(1)!!.id } })
+        until { rule.onAllNodesWithText("Choose quality", ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Full HD").assertExists()
+        rule.onNodeWithText("Standard (quality not listed)").assertExists()
+    }
 }

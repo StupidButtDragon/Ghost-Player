@@ -80,6 +80,25 @@ class ProfilesTest {
         assertEquals(1, db.profileDao().all().count { it.active })
     }
 
+    @Test fun eachHasItsOwnWatchlist() = runTest {
+        open()
+        suspend fun list() = db.watchlistDao().observe(provider).first().map { it.itemId }
+        suspend fun add(m: String, at: Long) = db.watchlistDao().add(listOf(org.imdtv.iptvtv.data.db.WatchlistEntity(provider, Kind.MOVIE, movie(m), at)))
+        profiles.ensureMain("Main"); profiles.add("Sam", 1)
+        add("m1", 1); add("m2", 2)
+        assertEquals("last added first", listOf(movie("m2"), movie("m1")), list())
+        profiles.switchTo(id("Sam")); assertEquals(emptyList<Long>(), list())
+        add("m1", 3)
+        profiles.switchTo(id("Main")); assertEquals(listOf(movie("m2"), movie("m1")), list())
+        assertEquals(listOf(movie("m1")), db.watchlistDao().of(id("Sam")).map { it.itemId })
+        db.watchlistDao().deleteForItems(provider, Kind.MOVIE, listOf(movie("m1"))) // gone from the playlist: from everyone's
+        assertEquals(listOf(movie("m2")), list()); assertEquals(0, db.watchlistDao().of(id("Sam")).size)
+        profiles.switchTo(id("Sam")); add("m2", 4); profiles.switchTo(id("Main"))
+        val sam = id("Sam"); assertTrue(profiles.delete(sam)); assertEquals(0, db.watchlistDao().of(sam).size)
+        assertEquals(listOf(movie("m2")), list())
+        db.openHelper.writableDatabase.execSQL("DELETE FROM provider"); assertEquals(0, db.watchlistDao().of(0).size)
+    }
+
     @Test fun aTitleThatWentMeanwhileStaysOutAndSoDoesARemovedPlaylist() = runTest {
         open()
         db.favouriteDao().addAll(listOf(FavouriteEntity(provider, Kind.MOVIE, movie("m1"), 1), FavouriteEntity(provider, Kind.MOVIE, movie("m2"), 2)))
@@ -138,5 +157,65 @@ class ProfilesTest {
         profiles.switchTo(id("Sam"))
         assertFalse("just chosen", profiles.asks(settings.settings.first().copy(askProfile = true)))
         assertTrue(profiles.asks(settings.settings.first().copy(askProfile = true)))
+    }
+
+    @Test fun eachHasItsOwnLists() = runTest {
+        open(); val dao = db.titleListDao()
+        profiles.ensureMain("Main"); profiles.add("Sam", 1)
+        val weekend = dao.named("For the weekend"); assertEquals("one of each name", weekend, dao.named("for the WEEKEND"))
+        dao.add(listOf(org.imdtv.iptvtv.data.db.TitleListItemEntity(weekend, provider, Kind.MOVIE, movie("m1"), 1), org.imdtv.iptvtv.data.db.TitleListItemEntity(weekend, provider, Kind.MOVIE, movie("m2"), 2)))
+        assertEquals(listOf(movie("m2"), movie("m1")), dao.observeItems(provider).first().map { it.itemId })
+        profiles.switchTo(id("Sam")); assertEquals(0, dao.observe().first().size); assertEquals(0, dao.observeItems(provider).first().size)
+        profiles.switchTo(id("Main")); assertEquals("For the weekend", dao.observe().first().single().name); assertEquals(2, dao.observeItems(provider).first().size)
+        dao.deleteForItems(provider, Kind.MOVIE, listOf(movie("m1"))); assertEquals(1, dao.titles(0).size)
+        dao.delete(weekend); assertEquals(0, dao.titles(0).size)
+    }
+
+    @Test fun aChildStaysAChildUntilTheParentalPin() = runTest {
+        open(); profiles.ensureMain("Main"); profiles.add("Kim", 1); profiles.add("Sam", 2)
+        assertFalse("no PIN to lock it with", profiles.setKids(id("Kim"), true))
+        settings.update { it.copy(parentalOn = true, parentalPin = Pin.hash("1234")) }
+        assertTrue(profiles.setKids(id("Kim"), true)); assertFalse(profiles.kidsInUse())
+        profiles.switchTo(id("Kim")); assertTrue(profiles.kidsInUse())
+        val all = db.profileDao().all(); fun p(n: String) = all.first { it.name == n }
+        assertTrue(leavingNeedsPin(all, p("Main"))); assertFalse("its own page again", leavingNeedsPin(all, p("Kim")))
+        assertFalse("its own PIN is asked for instead", leavingNeedsPin(all, p("Main").copy(pin = "x")))
+        assertTrue(profiles.setKids(id("Sam"), true)); assertFalse("a grown-up is left", profiles.setKids(id("Main"), true)); assertFalse(profiles.delete(id("Main")))
+    }
+
+    @Test fun aChildSeesOnlyWhatTheParentTicked() = runTest {
+        open(); profiles.ensureMain("Main"); profiles.add("Kim", 1)
+        settings.update { it.copy(parentalOn = true, parentalPin = Pin.hash("1234")) }
+        fun cat(k: Kind, n: String) = CategoryEntity(providerId = provider, kind = k, remoteId = n, name = n)
+        db.categoryDao().upsert(listOf(cat(Kind.LIVE, "Kids TV"), cat(Kind.MOVIE, "Cartoons"), cat(Kind.MOVIE, "Horror")))
+        val ids = db.categoryDao().allKinds(provider).associate { it.name to it.id }
+        db.channelDao().upsert(listOf(ChannelEntity(providerId = provider, categoryId = ids["Kids TV"], remoteId = "k", name = "Kiddo", logo = null, number = 9, tvgId = null, streamUrl = "http://h/k")))
+        db.movieDao().upsert(listOf("Cartoons", "Horror").map { MovieEntity(providerId = provider, categoryId = ids[it], remoteId = "in$it", name = "in $it", poster = null, year = null, rating = null, streamUrl = "http://h/$it") })
+        fun download(n: String, item: Long) = org.imdtv.iptvtv.data.downloads.DownloadEntity(providerId = provider, kind = Kind.MOVIE, itemId = item, episode = "", name = n, poster = null, url = "http://h/$n", addedAt = item)
+        listOf("inCartoons", "inHorror", "m1").forEach { db.downloadDao().insert(download(it, movie(it))) }
+        db.favouriteDao().addAll(listOf(FavouriteEntity(provider, Kind.LIVE, channel("a"), 1), FavouriteEntity(provider, Kind.LIVE, channel("k"), 2)))
+        val all = listOf("m1", "m2", "inCartoons", "inHorror").map { movie(it) }
+        suspend fun live() = db.categoryDao().observeVisible(provider, Kind.LIVE).first().map { it.name }.sorted()
+        suspend fun films() = db.movieDao().byIds(all).map { it.name }.toSet()
+        suspend fun saved() = db.downloadDao().observe().first().map { it.name }.toSet()
+        suspend fun found() = db.channelDao().searchable(provider).filter { !it.blocked }.map { it.name }.toSet()
+
+        val choices = org.imdtv.iptvtv.ui.settings.kidsChoices(db)
+        assertEquals(setOf("Kids TV", "Cartoons"), choices.filter { it.forKids }.map { it.label }.toSet())
+        assertEquals("the first tick taken off", ids.values.toSet() - ids.getValue("Horror"), org.imdtv.iptvtv.ui.settings.ticked(choices, null, ids.getValue("Horror")))
+        profiles.setKids(id("Kim"), true)
+        profiles.setAllowed(id("Kim"), setOf(ids.getValue("Kids TV"), ids.getValue("Cartoons")))
+        assertEquals("the parent's own", listOf("Kids TV", "News"), live()); assertEquals(4, films().size); assertEquals(3, saved().size)
+
+        profiles.switchTo(id("Kim"))
+        assertEquals(listOf("Kids TV"), live()); assertEquals("nor what has no category", setOf("in Cartoons"), films()); assertEquals(setOf("inCartoons"), saved())
+        assertEquals(setOf("Kiddo"), found()); assertEquals("a backup has everything", 4, db.movieDao().anyByIds(all).size)
+        db.categoryDao().upsert(listOf(cat(Kind.LIVE, "Brand New"))); db.profileDao().applyLimits()
+        assertEquals("new ones wait for the parent", listOf("Kids TV"), live())
+        profiles.setAllowed(id("Kim"), null); assertEquals(3, live().size); assertNull(profiles.allowed(id("Kim")))
+        profiles.setAllowed(id("Kim"), emptySet()); assertEquals(0, live().size)
+        profiles.switchTo(id("Main")); assertEquals(3, live().size); assertEquals(4, films().size); assertEquals(3, saved().size)
+        profiles.switchTo(id("Kim")); assertEquals(0, live().size)
+        profiles.setKids(id("Kim"), false); assertEquals("a grown-up again", 3, live().size)
     }
 }

@@ -100,6 +100,43 @@ class SearchViewModel(app: Application) : AndroidViewModel(app) {
         .combine(c.settings.settings.map { it.removeNameSymbols to it.capitaliseNames }.distinctUntilChanged()) { p, (sym, caps) -> org.imdtv.iptvtv.data.catalogue.channelStrip(p?.nameStrip, sym, caps) }.distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** On Soon's rows; null until the guide has been read. */
+    val soon = MutableStateFlow<List<org.imdtv.iptvtv.data.search.SoonRow>?>(null)
+    private var soonFor: Long? = null
+    /** The card opened last, for coming back to it. */
+    var soonAt: String? = null
+
+    /** While On Soon shows: reads the guide, and again every five minutes. */
+    suspend fun pollSoon() {
+        while (true) {
+            val p = c.providerRepository.activeProviderId.first()
+            if (p != soonFor) { soonFor = p; soon.value = null }
+            soon.value = if (p == null) emptyList() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { loadSoon(p) }
+            // Nothing yet is mostly a guide still loading: look again soon.
+            kotlinx.coroutines.delay(if (soon.value.isNullOrEmpty()) 10_000L else 5 * 60_000L)
+        }
+    }
+
+    private suspend fun loadSoon(p: Long): List<org.imdtv.iptvtv.data.search.SoonRow> {
+        val s = c.settings.settings.first()
+        val now = System.currentTimeMillis()
+        val home = org.imdtv.iptvtv.data.catalogue.tvCountry()
+        val kinds = HashMap<Long, org.imdtv.iptvtv.data.repo.Genre?>(); val away = HashSet<Long>()
+        val byCategory = HashMap<String, org.imdtv.iptvtv.data.repo.Genre?>()
+        val hits = c.providerRepository.inUse(p, Kind.LIVE).flatMap { id ->
+            val strip = org.imdtv.iptvtv.data.catalogue.channelStrip(c.db.providerDao().get(id)?.nameStrip, s.removeNameSymbols, s.capitaliseNames)
+            // Not radio, and not what a parental lock hides.
+            c.db.channelDao().observeAutoRows(id).first().forEach { r ->
+                if (org.imdtv.iptvtv.ui.sports.isRadio(r.name)) return@forEach
+                kinds[r.id] = org.imdtv.iptvtv.data.repo.channelGenre(r, byCategory)
+                val from = r.country ?: org.imdtv.iptvtv.data.catalogue.detectCountry(r.name)
+                if (from != null && home != null && from != home) away += r.id
+            }
+            c.search.starting(id, strip, now - org.imdtv.iptvtv.data.search.SOON_BACK_MS, now + org.imdtv.iptvtv.data.search.SOON_AHEAD_MS + 5 * 60_000L) { it in kinds }
+        }
+        return org.imdtv.iptvtv.data.search.soonRows(hits, now, kinds::get, { it !in away }, java.util.Locale.getDefault().country in setOf("US", "CA"))
+    }
+
     /** Builds the name indexes while the user starts typing (the first build takes seconds on a Chromecast). */
     fun warm() {
         viewModelScope.launch {
