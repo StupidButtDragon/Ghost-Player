@@ -111,4 +111,12 @@
     <string name="sound_stop">Ndalo</string>
     <string name="multi_phone_hint">Prek një pamje për zërin e saj. Prek dy herë për ekran të plotë.</string>
     <string name="multi_none">Asnjë kanal këtu</string>
+    <string name="sub_timing">Koha e titrave: %1$s</string>
+    <string name="sub_timing_title">Koha e titrave</string>
+    <string name="sub_later">%1$s më vonë</string>
+    <string name="sub_earlier">%1$s më herët</string>
+    <string name="sub_reset">Kthe në normale</string>
+    <string name="dl_to_nowrite">Atje nuk mund të ruhen skedarë, prandaj nuk u zgjodh. Zgjidh një dosje ose disk tjetër.</string>
+    <string name="one_poster">Një poster për film</string>
+    <string name="one_poster_expl">Kopjet HD, 4K e të tjera të një filmi në një kategori kanë një poster të vetëm. Gjatë luajtjes pyetesh cilën dëshiron.</string>
 </resources>

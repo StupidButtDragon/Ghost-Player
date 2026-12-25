@@ -111,4 +111,12 @@
     <string name="sound_stop">Durdur</string>
     <string name="multi_phone_hint">Sesini duymak için bir görüntüye dokunun. Tam ekran için iki kez dokunun.</string>
     <string name="multi_none">Burada kanal yok</string>
+    <string name="sub_timing">Altyazı zamanı: %1$s</string>
+    <string name="sub_timing_title">Altyazı zamanı</string>
+    <string name="sub_later">%1$s sonra</string>
+    <string name="sub_earlier">%1$s önce</string>
+    <string name="sub_reset">Normale dön</string>
+    <string name="dl_to_nowrite">Oraya dosya kaydedilemiyor, bu yüzden seçilmedi. Başka bir klasör veya sürücü seç.</string>
+    <string name="one_poster">Her film için tek afiş</string>
+    <string name="one_poster_expl">Bir kategorideki filmin HD, 4K ve diğer kopyaları tek afişte toplanır. Oynatırken hangisini istediğin sorulur.</string>
 </resources>

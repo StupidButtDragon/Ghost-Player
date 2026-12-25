@@ -111,4 +111,12 @@
     <string name="sound_stop">Oprește</string>
     <string name="multi_phone_hint">Atinge o imagine pentru sunetul ei. Atinge de două ori pentru ecran complet.</string>
     <string name="multi_none">Niciun canal aici</string>
+    <string name="sub_timing">Sincronizare subtitrări: %1$s</string>
+    <string name="sub_timing_title">Sincronizare subtitrări</string>
+    <string name="sub_later">%1$s mai târziu</string>
+    <string name="sub_earlier">%1$s mai devreme</string>
+    <string name="sub_reset">Înapoi la normal</string>
+    <string name="dl_to_nowrite">Acolo nu se pot salva fișiere, așa că nu a fost ales. Alege alt dosar sau altă unitate.</string>
+    <string name="one_poster">Un poster pe film</string>
+    <string name="one_poster_expl">Copiile HD, 4K și altele ale unui film dintr-o categorie au un singur poster. La redare ești întrebat pe care o vrei.</string>
 </resources>

@@ -1,9 +1,9 @@
 # Other open-source players we compare with and take ideas from: address, and the last commit we have looked at.
 # "extra" = an update can go ahead when that one can't be reached; the others must always be checked.
 # tools/check-others.sh lists what is newer; tools/check-others.sh --seen moves these on once it has been looked through.
-https://github.com/ahXN00/OwnTV fcbea647788d5ecb46c97b0c90c0edda70be66b7
-https://github.com/ahXN00/OwnTV_Core d248530438ec4809928b3272c78b6c80c653e9a5
-https://github.com/ahXN00/OwnTV_Mobile 224a3278272fad19ca389ed4560cda9331193de3
-https://github.com/Amitk2108/tiviate 49f083d0824b50f69f297f35ea9d28d7b683061c extra
-https://github.com/NoXqc/VesperTV 99c00e3112adceb4b1ddbfca51560e358313fda2
-https://github.com/4gray/iptvnator 14460bca2cd1e53fb2aefccf094d40a69eb05873 extra
+https://github.com/ahXN00/OwnTV 4c909aa4260358ce5870fbe61a837d50cd1570ea
+https://github.com/ahXN00/OwnTV_Core 0e5002ff86f8952a1a2f2a43dd7179f0af19fd77
+https://github.com/ahXN00/OwnTV_Mobile bb7031db8e3b3849be3ccbaf88fd50bc7d390849
+https://github.com/Amitk2108/tiviate 3306280227f9b0b6183b1344accf7c0d84b4e45f extra
+https://github.com/NoXqc/VesperTV 4859183f03bef085a0e45ecca578d0693bf39e7b
+https://github.com/4gray/iptvnator 587e8fba25e75e1bab3ada6e26079948def80ef2 extra

@@ -111,4 +111,12 @@
     <string name="sound_stop">Zatrzymaj</string>
     <string name="multi_phone_hint">Dotknij obrazu, aby go słyszeć. Dotknij dwa razy, aby otworzyć pełny ekran.</string>
     <string name="multi_none">Brak kanałów</string>
+    <string name="sub_timing">Czas napisów: %1$s</string>
+    <string name="sub_timing_title">Czas napisów</string>
+    <string name="sub_later">%1$s później</string>
+    <string name="sub_earlier">%1$s wcześniej</string>
+    <string name="sub_reset">Przywróć</string>
+    <string name="dl_to_nowrite">Nie można tam zapisywać plików, więc miejsce nie zostało wybrane. Wybierz inny folder lub dysk.</string>
+    <string name="one_poster">Jeden plakat na film</string>
+    <string name="one_poster_expl">Kopie HD, 4K i inne filmu w jednej kategorii mają wspólny plakat. Przy odtwarzaniu aplikacja pyta, którą wybrać.</string>
 </resources>

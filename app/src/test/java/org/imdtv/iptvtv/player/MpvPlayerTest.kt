@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.imdtv.iptvtv.data.settings.PlayerEngine
+import org.imdtv.iptvtv.data.db.insertTestProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,7 +46,7 @@ class MpvPlayerTest {
     private val mpv = MpvPlayer(context, core)
     private val manager = PlayerManager(context).also { it.newMpv = { mpv } }
 
-    @After fun release() = manager.release()
+    @After fun release() { manager.release(); db.close() }
 
     /** Lets libmpv's thread and the main one finish what they were given. */
     private fun settle(ms: Long = 0) {
@@ -219,6 +220,66 @@ class MpvPlayerTest {
         assertEquals("sid=1", core.told.last())
         manager.player.trackSelectionParameters = manager.player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build(); settle()
         assertEquals("sid=no", core.told.last())
+    }
+
+    private val db = org.imdtv.iptvtv.data.db.inMemoryDb()
+    private fun remembering() = TrackMemory(db.trackPickDao(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)).also { manager.memory = it }
+    private val series = TrackKey(org.imdtv.iptvtv.data.model.Kind.SERIES, 7, 1)
+    private fun off() { manager.player.trackSelectionParameters = manager.player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build() }
+    private fun audio(vararg names: Pair<String, String?>, subs: String = "") = names.withIndex().joinToString(",", "[", "$subs]") { (i, n) ->
+        """{"id":${i + 1},"type":"audio","lang":"${n.first}",${n.second?.let { "\"title\":\"$it\"," }.orEmpty()}"codec":"aac","selected":${i == 0}}""" }
+
+    @Test fun aSeriesKeepsTheSoundAndSubtitlesPicked() {
+        remembering()
+        manager.setSubtitles(true, "en")
+        val sub = """,{"id":1,"type":"sub","lang":"en","codec":"subrip","selected":true}"""
+        manager.play("http://x/1.mkv", null, vod = true, trackKey = series)
+        plays(audio("en" to null, "fr" to null, subs = sub))
+        manager.trackChoices(C.TRACK_TYPE_AUDIO)[1].pick(); off(); manager.setSubtitleDelay(700); settle()
+        // The next episode has them in another order, with one more.
+        manager.play("http://x/2.mkv", null, vod = true, trackKey = series)
+        plays(audio("de" to null, "en" to null, "fr" to null, subs = sub)); settle()
+        assertEquals("aid=3", core.told.last { it.startsWith("aid=") }); assertEquals("sid=no", core.told.last { it.startsWith("sid=") }); assertEquals("sub-delay=0.700", core.told.last { it.startsWith("sub-delay") })
+        // Another title starts as the settings say.
+        manager.play("http://x/film.mkv", null, vod = true, trackKey = TrackKey(org.imdtv.iptvtv.data.model.Kind.MOVIE, 7, 1))
+        plays(audio("en" to null, "fr" to null, subs = sub)); settle()
+        assertEquals("aid=auto", core.told.last { it.startsWith("aid=") }); assertEquals("sid=auto", core.told.last { it.startsWith("sid=") }); assertEquals("sub-delay=0.000", core.told.last { it.startsWith("sub-delay") })
+        // The screen made anew sets the same setting again: nothing changes. Loading it again (a retry) neither.
+        manager.play("http://x/1.mkv", null, vod = true, trackKey = series); plays(audio("en" to null, "fr" to null, subs = sub)); settle()
+        manager.setSubtitles(true, "en"); settle()
+        assertEquals("sid=no", core.told.last { it.startsWith("sid=") }); assertEquals("aid=2", core.told.last { it.startsWith("aid=") })
+        manager.toBackground(); manager.toForeground(); plays(audio("en" to null, "fr" to null, subs = sub)); settle()
+        assertEquals("sid=no", core.told.last { it.startsWith("sid=") }); assertEquals("aid=2", core.told.last { it.startsWith("aid=") })
+    }
+
+    /** Paused here while another device goes on: its place is the newer one and stays. */
+    @Test fun aPausedFilmIsNotSavedAgain() {
+        val told = java.util.Collections.synchronizedList(ArrayList<Long>())
+        val list = kotlinx.coroutines.runBlocking { db.insertTestProvider() }
+        val w = WatchProgress(manager, db.progressDao(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)) { told += it.positionMs }
+        manager.play("http://x/film.mkv", null, vod = true); w.start(list, org.imdtv.iptvtv.data.model.Kind.MOVIE, 7, "", "http://x/film.mkv")
+        plays(); manager.player.playWhenReady = false; core.events.property("time-pos", 600.0); settle()
+        fun saved() = kotlinx.coroutines.runBlocking { w.saved?.join(); told.toList() }
+        w.save(); saved(); w.save(); assertEquals(listOf(600_000L), saved())
+        core.events.property("time-pos", 700.0); settle(); w.save(); assertEquals(listOf(600_000L, 700_000L), saved())
+    }
+
+    @Test fun changingLiveSubtitlesCountsForEveryChannelAgain() {
+        val m = remembering(); val ch = TrackKey(org.imdtv.iptvtv.data.model.Kind.LIVE, 3, 1)
+        manager.setSubtitles(false, "en", liveOn = true)
+        m.change(ch) { it.copy(text = "", audio = "a") }; m.change(series) { it.copy(text = "") }
+        manager.setSubtitles(false, "en", liveOn = true); assertEquals("", m.get(ch)?.text)
+        manager.setSubtitles(false, "en", liveOn = false)
+        assertEquals(null, m.get(ch)?.text); assertEquals("a", m.get(ch)?.audio); assertEquals("", m.get(series)?.text)
+    }
+
+    @Test fun tracksAreFoundByName() {
+        fun n(l: String?, t: String? = null, ch: Int = 2, i: Int = 0) = TrackName(l, t, ch, i)
+        val all = listOf(n("en", null, 6, 0), n("en", "Commentary", 2, 1), n("fr", null, 2, 2))
+        assertEquals(all[1], TrackName.find(n("en", "Commentary", 2, 5), all)); assertEquals(all[0], TrackName.find(n("en", null, 2), all))
+        assertEquals(all[0], TrackName.find(n("en", "Stereo", 6), all)); assertEquals(null, TrackName.find(n("de"), all))
+        assertEquals("no names: by place", n(null, i = 1), TrackName.find(n(null, i = 1), listOf(n(null), n(null, i = 1)))); assertEquals(null, TrackName.find(n(null, i = 1), all))
+        assertEquals(all[1], TrackName.decode(all[1].encode())); assertEquals(null, TrackName.decode("rubbish"))
     }
 
     @Test fun theSubtitlesSettingIsPassedOn() {

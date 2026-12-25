@@ -358,6 +358,7 @@ fun SettingsScreen(vm: SettingsViewModel, onAddPlaylist: () -> Unit, onEditPlayl
                             { stringResource(when (it) { org.imdtv.iptvtv.data.addons.SkipMode.OFF -> R.string.set_b_off; org.imdtv.iptvtv.data.addons.SkipMode.BUTTON -> R.string.skip_button; org.imdtv.iptvtv.data.addons.SkipMode.AUTO -> R.string.skip_auto }) },
                             default = AppSettings().skipIntro) { v -> vm.update { it.copy(skipIntro = v) } }
                         SwitchRow(stringResource(R.string.quality_ask), stringResource(R.string.quality_ask_expl), s.askQuality) { on -> vm.update { it.copy(askQuality = on) } }
+                        if (s.askQuality) SwitchRow(stringResource(R.string.one_poster), stringResource(R.string.one_poster_expl), s.onePoster) { on -> vm.update { it.copy(onePoster = on) } }
                         SwitchRow(stringResource(R.string.next_popup), stringResource(R.string.next_popup_expl), s.upNextPopup) { on -> vm.update { it.copy(upNextPopup = on) } }
                         SwitchRow(stringResource(R.string.set_b_external_player), stringResource(R.string.set_b_external_player_expl), s.externalPlayer) { on -> vm.update { it.copy(externalPlayer = on) } }
                         // User, 21 Dec: TMDB is a page of Movies & Series, not a group of its own.

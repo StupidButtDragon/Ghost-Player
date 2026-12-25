@@ -111,4 +111,12 @@
     <string name="sound_stop">Διακοπή</string>
     <string name="multi_phone_hint">Πάτησε μια εικόνα για τον ήχο της. Πάτησε δύο φορές για πλήρη οθόνη.</string>
     <string name="multi_none">Δεν υπάρχουν κανάλια εδώ</string>
+    <string name="sub_timing">Χρονισμός υποτίτλων: %1$s</string>
+    <string name="sub_timing_title">Χρονισμός υποτίτλων</string>
+    <string name="sub_later">%1$s αργότερα</string>
+    <string name="sub_earlier">%1$s νωρίτερα</string>
+    <string name="sub_reset">Επαναφορά</string>
+    <string name="dl_to_nowrite">Δεν γίνεται αποθήκευση εκεί, οπότε δεν επιλέχθηκε. Διάλεξε άλλον φάκελο ή μονάδα.</string>
+    <string name="one_poster">Μία αφίσα ανά ταινία</string>
+    <string name="one_poster_expl">Τα αντίγραφα HD, 4K και άλλα μιας ταινίας σε μια κατηγορία έχουν μία αφίσα. Στην αναπαραγωγή ερωτάσαι ποιο θέλεις.</string>
 </resources>

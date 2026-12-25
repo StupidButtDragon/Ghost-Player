@@ -111,4 +111,12 @@
     <string name="sound_stop">Stoppen</string>
     <string name="multi_phone_hint">Tik op een beeld voor het geluid. Tik twee keer voor volledig scherm.</string>
     <string name="multi_none">Geen zenders hier</string>
+    <string name="sub_timing">Timing ondertitels: %1$s</string>
+    <string name="sub_timing_title">Timing ondertitels</string>
+    <string name="sub_later">%1$s later</string>
+    <string name="sub_earlier">%1$s eerder</string>
+    <string name="sub_reset">Terug naar normaal</string>
+    <string name="dl_to_nowrite">Daar kunnen geen bestanden worden opgeslagen, dus het is niet gekozen. Kies een andere map of schijf.</string>
+    <string name="one_poster">Eén poster per film</string>
+    <string name="one_poster_expl">HD-, 4K- en andere kopieën van een film in een categorie delen één poster. Bij het afspelen wordt gevraagd welke je wilt.</string>
 </resources>

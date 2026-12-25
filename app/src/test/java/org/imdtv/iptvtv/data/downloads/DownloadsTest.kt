@@ -50,6 +50,15 @@ class DownloadsTest {
     }
     private suspend fun until(what: String, done: suspend () -> Boolean) = try { withTimeout(10_000) { while (!done()) delay(20) } } catch (e: TimeoutCancellationException) { throw AssertionError("no: $what; ${all()}") }
 
+    @Test fun aPlaceIsTriedBeforeItIsTaken() {
+        val dir = java.io.File.createTempFile("place", "").apply { delete(); mkdirs() }
+        assertTrue(canWrite(org.imdtv.iptvtv.recording.FileStore(org.imdtv.iptvtv.recording.RecStorage.USB, java.io.File(dir, "Downloads"))))
+        assertEquals("nothing left behind", 0, java.io.File(dir, "Downloads").list()!!.size)
+        val file = java.io.File(dir, "file").apply { writeText("x") }
+        assertTrue("not a folder", !canWrite(org.imdtv.iptvtv.recording.FileStore(org.imdtv.iptvtv.recording.RecStorage.USB, java.io.File(file, "Downloads"))))
+        dir.deleteRecursively()
+    }
+
     @Test fun savesTheFilmWhole() = runBlocking {
         route = ranges(); downloads.add(listOf(row())); downloads.add(listOf(row())); downloads.run()
         val d = all().single()

@@ -87,6 +87,7 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
     val error = failure?.takeIf { it.first == focused?.id }?.second
 
     var overlay by remember { mutableStateOf(false) }
+    var timing by remember { mutableStateOf(false) }
     var controlsShown by remember { mutableStateOf(false) } // Media3's controls (movies and series)
     var lastKey by remember { mutableLongStateOf(0L) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -173,7 +174,8 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
         AndroidView(
             factory = { ctx -> VodPlayerView(ctx) { skip.value }.also {
                 it.useController = !live
-                if (!live) { insetControls(it); styleControls(it, ring); it.setShowSubtitleButton(true); keepFocusWhenControlsHide(it) { v -> controlsShown = v } } // shown beside the cog only when the file has subtitles
+                if (!live) { insetControls(it); val clock = timingButton(it) { timing = true }; styleControls(it, ring); it.setShowSubtitleButton(true)
+                    keepFocusWhenControlsHide(it) { v -> controlsShown = v; clock?.visibility = if (player.trackChoices(androidx.media3.common.C.TRACK_TYPE_TEXT).isEmpty()) android.view.View.GONE else android.view.View.VISIBLE } } // shown beside the cog only when the file has subtitles
                 player.attach(it)
                 if (live) it.isFocusable = false else it.requestFocus()
             } },
@@ -303,6 +305,7 @@ fun PlayerScreen(player: PlayerManager, title: String, liveVm: LiveViewModel? = 
                 color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).background(Color(0xCC000000), androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).padding(24.dp))
         }
+        if (timing) SubtitleTimingMenu(player) { timing = false }
         ScreenOff(player) // over everything else
     }
 }
@@ -430,6 +433,18 @@ private fun GlassVodInfo(player: PlayerManager, title: String, meta: String, sho
     }
 }
 
+/** Subtitle timing, beside Media3's own subtitles button; null where its layout has none. */
+private fun timingButton(view: PlayerView, onClick: () -> Unit): android.view.View? {
+    val subtitles = view.findViewById<android.view.View>(androidx.media3.ui.R.id.exo_subtitle) ?: return null
+    val row = subtitles.parent as? ViewGroup ?: return null
+    return android.widget.ImageButton(view.context).apply {
+        id = R.id.subtitle_timing; setImageResource(R.drawable.ic_subtitle_timing); visibility = android.view.View.GONE
+        contentDescription = context.getString(R.string.sub_timing_title)
+        setOnClickListener { onClick() }
+        row.addView(this, row.indexOfChild(subtitles) + 1, android.widget.LinearLayout.LayoutParams(subtitles.layoutParams as ViewGroup.MarginLayoutParams))
+    }
+}
+
 /** Moves the controller's bottom bar (cog, time) and time bar into the TV-safe area; the dark backdrop stays full-screen. */
 private fun insetControls(view: PlayerView) {
     val d = view.resources.displayMetrics.density
@@ -464,7 +479,7 @@ private fun styleControls(view: PlayerView, ring: Int) {
         (v.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp -> lp.width = px(size); lp.height = px(size); lp.leftMargin = px(7); lp.rightMargin = px(7); v.layoutParams = lp }
     }
     listOf(androidx.media3.ui.R.id.exo_prev to 46, androidx.media3.ui.R.id.exo_play_pause to 56, androidx.media3.ui.R.id.exo_next to 46,
-        androidx.media3.ui.R.id.exo_subtitle to 38, androidx.media3.ui.R.id.exo_settings to 38).forEach { (id, size) ->
+        androidx.media3.ui.R.id.exo_subtitle to 38, R.id.subtitle_timing to 38, androidx.media3.ui.R.id.exo_settings to 38).forEach { (id, size) ->
         view.findViewById<android.widget.ImageButton>(id)?.let { b ->
             round(b, size, ringed = true); b.imageTintList = tint
             b.scaleType = android.widget.ImageView.ScaleType.FIT_CENTER; b.setPadding(px(size * .26f), px(size * .26f), px(size * .26f), px(size * .26f))

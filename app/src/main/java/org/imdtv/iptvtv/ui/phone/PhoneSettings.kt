@@ -140,6 +140,7 @@ internal fun PhoneSettings(m: PhoneModels, onBack: () -> Unit, onAll: (SettingsG
             }
             Block(stringResource(R.string.set_h_playback)) {
                 Line(stringResource(R.string.quality_ask), stringResource(R.string.quality_ask_expl), on = s.askQuality) { vm.update { it.copy(askQuality = !it.askQuality) } }
+                if (s.askQuality) Line(stringResource(R.string.one_poster), stringResource(R.string.one_poster_expl), on = s.onePoster) { vm.update { it.copy(onePoster = !it.onePoster) } }
                 Line(stringResource(R.string.next_popup), stringResource(R.string.next_popup_expl), on = s.upNextPopup) { vm.update { it.copy(upNextPopup = !it.upNextPopup) } }
                 Line(stringResource(R.string.set_b_autoplay_next), stringResource(R.string.set_b_autoplay_next_expl), on = s.autoplayNext) { vm.update { it.copy(autoplayNext = !it.autoplayNext) } }
                 if (s.autoplayNext) Line(stringResource(R.string.still_title), stringResource(R.string.still_expl), value = if (s.stillWatching == 0) stringResource(R.string.set_b_off) else stringResource(R.string.still_after, s.stillWatching)) { sheet = "still" }

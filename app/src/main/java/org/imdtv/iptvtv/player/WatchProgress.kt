@@ -61,6 +61,7 @@ class WatchProgress(private val player: PlayerManager, private val dao: Progress
                     /** Also tells a media server (after the row is saved). */ private val report: suspend (ProgressEntity) -> Unit = {}) {
     private data class Watching(val providerId: Long, val kind: Kind, val itemId: Long, val episode: String, val url: String)
     private var watching: Watching? = null
+    private var told: Pair<Watching, Long>? = null
     private var ticker: Job? = null
     /** The last write, to wait for before the history is sent to the sync master. */
     var saved: Job? = null
@@ -70,7 +71,7 @@ class WatchProgress(private val player: PlayerManager, private val dao: Progress
 
     /** Call right after starting [url] (main thread). [episode]: the episode's remoteId, "" for a movie. */
     fun start(providerId: Long, kind: Kind, itemId: Long, episode: String, url: String) {
-        watching = Watching(providerId, kind, itemId, episode, url)
+        watching = Watching(providerId, kind, itemId, episode, url); told = null
         ticker?.cancel()
         ticker = scope.launch(Dispatchers.Main) { while (true) { delay(30_000); save() } }
     }
@@ -85,6 +86,9 @@ class WatchProgress(private val player: PlayerManager, private val dao: Progress
         val dur = p.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0
         val done = p.playbackState == Player.STATE_ENDED || isWatched(pos, dur)
         if (!done && pos < MIN_PROGRESS_MS) return
+        // Paused since the last time: writing it again would make it the newest, over the place reached on another device meanwhile.
+        if (told == w to pos) return
+        told = w to pos
         val row = ProgressEntity(w.providerId, w.kind, w.itemId, if (done) 0 else pos, dur, System.currentTimeMillis(), done, w.episode)
         saved = scope.launch { dao.upsert(row); report(row) }
     }

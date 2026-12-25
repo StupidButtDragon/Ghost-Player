@@ -41,7 +41,7 @@ import kotlinx.serialization.json.jsonPrimitive
 /** A stream for [MpvPlayer]. [lengthMs]: cut there (catch-up), 0 = its own length. [bufferMs]: loaded before it plays, 0 = the default. */
 internal class MpvRequest(
     val url: String, val headers: Map<String, String> = emptyMap(), val live: Boolean = false, val startMs: Long = 0, val lengthMs: Long = 0,
-    val bufferMs: Int = 0, val audioDelayMs: Int = 0, val subtitles: List<Subtitle> = emptyList(),
+    val bufferMs: Int = 0, var audioDelayMs: Int = 0, var subtitleDelayMs: Int = 0, val subtitles: List<Subtitle> = emptyList(),
 ) {
     class Subtitle(val url: String, val label: String?, val language: String?)
 }
@@ -125,6 +125,7 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
             core.set("cache-pause-wait", seconds(maxOf(r.bufferMs, 1_000).toLong()))
             core.set("demuxer-readahead-secs", if (r.bufferMs > 0 || !r.live) "${maxOf(r.bufferMs / 1000, 30)}" else "10")
             core.set("audio-delay", seconds(r.audioDelayMs.toLong()))
+            core.set("sub-delay", seconds(r.subtitleDelayMs.toLong()))
             core.set("speed", "1")
             text.forEach { (k, v) -> core.set(k, v) }
             core.set("pause", if (pause) "yes" else "no")
@@ -145,7 +146,8 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
     }
     private val closing = java.util.concurrent.atomic.AtomicReference<CountDownLatch?>()
 
-    fun setAudioDelay(ms: Int) = call { core.set("audio-delay", seconds(ms.toLong())) }
+    fun setSubtitleDelay(ms: Int) { request?.subtitleDelayMs = ms; call { core.set("sub-delay", seconds(ms.toLong())) } }
+    fun setAudioDelay(ms: Int) { request?.audioDelayMs = ms; call { core.set("audio-delay", seconds(ms.toLong())) } }
 
     private fun onEvent(id: Int) {
         if (request == null) return
@@ -252,7 +254,7 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         running = false
         return done
     }
-    private fun MpvRequest.at(ms: Long) = MpvRequest(url, headers, live, ms, lengthMs, bufferMs, audioDelayMs, subtitles)
+    private fun MpvRequest.at(ms: Long) = MpvRequest(url, headers, live, ms, lengthMs, bufferMs, audioDelayMs, subtitleDelayMs, subtitles)
 
     /** After an error or a stop: loads the stream again, a film where it was. */
     override fun handlePrepare(): ListenableFuture<*> {

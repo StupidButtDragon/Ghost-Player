@@ -111,4 +111,12 @@
     <string name="sound_stop">Stoppa</string>
     <string name="multi_phone_hint">Tryck på en bild för att höra den. Tryck två gånger för helskärm.</string>
     <string name="multi_none">Inga kanaler här</string>
+    <string name="sub_timing">Undertexternas tid: %1$s</string>
+    <string name="sub_timing_title">Undertexternas tid</string>
+    <string name="sub_later">%1$s senare</string>
+    <string name="sub_earlier">%1$s tidigare</string>
+    <string name="sub_reset">Tillbaka till normalt</string>
+    <string name="dl_to_nowrite">Det går inte att spara filer där, så platsen valdes inte. Välj en annan mapp eller enhet.</string>
+    <string name="one_poster">En affisch per film</string>
+    <string name="one_poster_expl">HD-, 4K- och andra kopior av en film i en kategori delar affisch. Vid uppspelning får du välja vilken du vill se.</string>
 </resources>

@@ -74,6 +74,20 @@ fun stillPicked(context: Context, tree: String): Boolean = context.contentResolv
 fun keepPicked(context: Context, tree: Uri) =
     context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
 
+/** Writes a small file there and takes it away again: a read-only card, a cloud folder or a full drive is told of at once, not when a film is downloading. */
+internal fun canWrite(store: RecordingStore): Boolean = runCatching {
+    val (at, out) = store.create("ghost-cable-test.tmp")
+    try { out.use { it.write(ByteArray(4096)); it.flush() } } finally { store.delete(at) }
+}.isSuccess
+
+/** [tree], just picked, for downloads from now on; false = it can't be written to. */
+fun acceptPicked(context: Context, tree: Uri): Boolean {
+    val had = context.contentResolver.persistedUriPermissions.any { it.uri == tree }
+    val ok = runCatching { keepPicked(context, tree) }.isSuccess && canWrite(PickedStore(context, tree))
+    if (!ok && !had) runCatching { context.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+    return ok
+}
+
 /** Where a new download goes; null = the drive is out, or the folder gone. */
 fun downloadStore(context: Context, to: String?, asRecordings: File?): RecordingStore? {
     val here = FileStore(RecStorage.INTERNAL, File(context.filesDir, "downloads"))

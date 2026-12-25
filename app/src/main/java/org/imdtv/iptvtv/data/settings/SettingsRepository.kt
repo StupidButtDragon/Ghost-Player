@@ -179,6 +179,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
     private val skipIntro = stringPreferencesKey("skip_intro")
     private val askProfile = booleanPreferencesKey("ask_profile")
     private val askQuality = booleanPreferencesKey("ask_quality")
+    private val onePoster = booleanPreferencesKey("one_poster")
     private val externalPlayer = booleanPreferencesKey("external_player")
     private val guideRows = intPreferencesKey("guide_rows")
     private val multiLineGuide = booleanPreferencesKey("multi_line_guide")
@@ -337,7 +338,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
             timeshiftMinutes = this[timeshiftMinutes] ?: d.timeshiftMinutes,
             markPlaying = this[markPlaying] ?: d.markPlaying,
             playlistInPlayer = this[playlistInPlayer] ?: d.playlistInPlayer, playlistInGuide = this[playlistInGuide] ?: d.playlistInGuide, railDocked = this[railDocked] ?: d.railDocked, autoHideMenu = this[autoHideMenu] ?: d.autoHideMenu, railOpenOnFocus = this[railOpenOnFocus] ?: d.railOpenOnFocus,
-            autoplayNext = this[autoplayNext] ?: d.autoplayNext, upNextPopup = this[upNextPopup] ?: d.upNextPopup, stillWatching = this[stillWatching] ?: d.stillWatching, newEpisodeAlerts = this[newEpisodeAlerts] ?: d.newEpisodeAlerts, downloadWifiOnly = this[downloadWifiOnly] ?: d.downloadWifiOnly, backupChannel = this[backupChannel] ?: d.backupChannel, askQuality = this[askQuality] ?: d.askQuality,
+            autoplayNext = this[autoplayNext] ?: d.autoplayNext, upNextPopup = this[upNextPopup] ?: d.upNextPopup, stillWatching = this[stillWatching] ?: d.stillWatching, newEpisodeAlerts = this[newEpisodeAlerts] ?: d.newEpisodeAlerts, downloadWifiOnly = this[downloadWifiOnly] ?: d.downloadWifiOnly, backupChannel = this[backupChannel] ?: d.backupChannel, askQuality = this[askQuality] ?: d.askQuality, onePoster = this[onePoster] ?: d.onePoster,
             skipIntro = org.imdtv.iptvtv.data.addons.SkipMode.entries.find { it.name == this[skipIntro] } ?: d.skipIntro, askProfile = this[askProfile] ?: d.askProfile, externalPlayer = this[externalPlayer] ?: d.externalPlayer,
             guideRows = this[guideRows] ?: d.guideRows,
             multiLineGuide = this[multiLineGuide] ?: d.multiLineGuide,
@@ -481,7 +482,7 @@ class SettingsRepository(private val prefs: DataStore<Preferences>) {
         this[timeshiftMinutes] = s.timeshiftMinutes
         this[multiPip] = s.multiPip
         this[multiFrame] = s.multiFrame
-        this[autoplayNext] = s.autoplayNext; this[upNextPopup] = s.upNextPopup; this[stillWatching] = s.stillWatching; this[newEpisodeAlerts] = s.newEpisodeAlerts; this[downloadWifiOnly] = s.downloadWifiOnly; this[backupChannel] = s.backupChannel; this[askQuality] = s.askQuality; this[skipIntro] = s.skipIntro.name; this[askProfile] = s.askProfile; this[externalPlayer] = s.externalPlayer
+        this[autoplayNext] = s.autoplayNext; this[upNextPopup] = s.upNextPopup; this[stillWatching] = s.stillWatching; this[newEpisodeAlerts] = s.newEpisodeAlerts; this[downloadWifiOnly] = s.downloadWifiOnly; this[backupChannel] = s.backupChannel; this[askQuality] = s.askQuality; this[onePoster] = s.onePoster; this[skipIntro] = s.skipIntro.name; this[askProfile] = s.askProfile; this[externalPlayer] = s.externalPlayer
         this[subtitlesOn] = s.subtitlesOn
         this[guideRows] = s.guideRows
         this[multiLineGuide] = s.multiLineGuide

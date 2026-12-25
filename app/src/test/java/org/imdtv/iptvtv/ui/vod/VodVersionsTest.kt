@@ -53,6 +53,28 @@ class VodVersionsTest {
         assertEquals(listOf(1L), find(VersionRow(1, "Dune", null, 1), VersionRow(2, "Dune (1984) 4K", null, 1), VersionRow(3, "Dune (2021) 4K", null, 1)))
     }
 
+    private fun posters(vararg names: String, cats: Map<Long, String> = emptyMap(), apart: (Long?) -> Boolean = { false }) = names.mapIndexed { i, n ->
+        VersionRow(i + 1L, n.substringBefore('@'), null, n.substringAfter('@', "1").toLong()) }.let { rows -> onePosterEach(rows, apart) { cats[it] }.values.toList().also { shown ->
+            // Whatever has no poster is offered by one that has.
+            rows.filter { it.id !in shown }.forEach { r -> assertTrue("$r can still be reached", shown.any { s -> versionsOf(rows.first { it.id == s }, rows) { cats[it] }.any { it.first.id == r.id } }) }
+        } }
+
+    @Test fun oneposterForAFilmsCopies() {
+        assertEquals("the best picture, in the first one's place", listOf(3L, 4L), posters("Dune (2021)", "Dune (2021) HD", "4K - Dune (2021)", "Heat HD"))
+        assertEquals("other years", listOf(3L, 2L), posters("Dune (2021) HD", "Dune (1984) HD", "Dune (2021) 4K"))
+        assertEquals("no telling which year", listOf(1L, 2L, 3L), posters("Dune HD", "Dune (1984) 4K", "Dune (2021) SD"))
+        assertEquals("other languages", listOf(1L, 3L), posters("EN - Dune 4K", "EN - Dune HD", "FR - Dune 4K", "FR - Dune HD"))
+        assertEquals("two of one quality", listOf(1L, 2L), posters("Dune 4K", "Dune 4K", "Dune HD"))
+        assertEquals("a locked category's stay its own", listOf(1L, 2L), posters("Dune 4K@1", "Dune HD@2", apart = { it == 2L }))
+        assertEquals("the category says the quality", listOf(2L), posters("Dune@1", "Dune@2", cats = mapOf(1L to "HD", 2L to "4K UHD")))
+    }
+
+    @Test fun aFullGridOfNamesIsQuick() {
+        val rows = (1L..1_800L).map { VersionRow(it, "EN - Some Longer Film Title Number ${it / 2} (${1950 + it / 2 % 70})${if (it % 2 == 0L) " 4K" else ""}", null, 1) }
+        onePosterEach(rows) { "EN | MOVIES" }
+        val t = System.nanoTime(); assertEquals(901, onePosterEach(rows) { "EN | MOVIES" }.size); println("1800 names: ${(System.nanoTime() - t) / 1_000_000} ms")
+    }
+
     @Test fun theDatabaseSearchFindsEveryVersion() {
         listOf("4K - Amélie (2001)", "Amelie 4K DV").forEach { assertTrue(it, it.contains(searchRun("Amélie (2001)"), true)) }
         assertEquals("Knight", searchRun("4K-NF - The Dark Knight (2008) 2160p"))

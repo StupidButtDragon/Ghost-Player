@@ -60,6 +60,7 @@ internal sealed interface GuideMenu {
     data class Player(val ch: ChannelEntity) : GuideMenu
     /** Player menu › Audio sync: this channel's own, or Settings' (user, 26 Nov). */
     data class AudioSync(val ch: ChannelEntity) : GuideMenu
+    data class SubTiming(val ch: ChannelEntity) : GuideMenu
     /** #198 Player menu › Audio / Subtitle track: [type] is a Media3 track type. */
     data class Tracks(val ch: ChannelEntity, val type: Int) : GuideMenu
     /** #212 Player menu › Source: which of a merged channel's sources plays. */
@@ -169,6 +170,8 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
                     add(stringResource(R.string.live_menu_audio_track, l.firstOrNull { it.selected }?.label.orEmpty()) to { state.menu = GuideMenu.Tracks(m.ch, androidx.media3.common.C.TRACK_TYPE_AUDIO) }) }
                 if (subtitles) vm.player.trackChoices(androidx.media3.common.C.TRACK_TYPE_TEXT).takeIf { it.size > 1 }?.let { l ->
                     add(stringResource(R.string.live_menu_subtitle_track, l.firstOrNull { it.selected }?.label.orEmpty()) to { state.menu = GuideMenu.Tracks(m.ch, androidx.media3.common.C.TRACK_TYPE_TEXT) }) }
+                if (subtitles && vm.player.trackChoices(androidx.media3.common.C.TRACK_TYPE_TEXT).isNotEmpty())
+                    add(stringResource(R.string.sub_timing, org.imdtv.iptvtv.ui.timingLabel(vm.player.subtitleDelayMs)) to { state.menu = GuideMenu.SubTiming(m.ch) })
                 // Steps Auto → 16:9 → 4:3 → Fill; global and remembered.
                 val aspect = vm.settings.collectAsState().value.videoAspect
                 add(stringResource(R.string.live_menu_aspect, stringResource(aspect.labelRes)) to { vm.setVideoAspect(org.imdtv.iptvtv.data.settings.VideoAspect.entries.let { it[(aspect.ordinal + 1) % it.size] }) })
@@ -281,6 +284,7 @@ private fun GuideMenusFor(vm: LiveViewModel, state: GuideState, m: GuideMenu) {
         }
         is GuideMenu.Sleep -> ContextMenu(stringResource(R.string.live_sleep_title), listOf(stringResource(R.string.live_sleep_off) to { vm.setSleep(null); state.menu = null }) +
             SLEEP_MINUTES.map { n -> stringResource(R.string.live_sleep_minutes, n) to { vm.setSleep(n); state.menu = null } }) { state.menu = null }
+        is GuideMenu.SubTiming -> org.imdtv.iptvtv.ui.SubtitleTimingMenu(vm.player) { state.menu = GuideMenu.Player(m.ch) }
         is GuideMenu.AudioSync -> {
             val own = vm.channelAudioDelay(m.ch)
             val values = (-1000..1000 step 50).toList()

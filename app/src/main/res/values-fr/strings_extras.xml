@@ -111,4 +111,12 @@
     <string name="sound_stop">Arrêter</string>
     <string name="multi_phone_hint">Touchez une image pour l\'entendre. Touchez deux fois pour le plein écran.</string>
     <string name="multi_none">Aucune chaîne ici</string>
+    <string name="sub_timing">Décalage des sous-titres : %1$s</string>
+    <string name="sub_timing_title">Décalage des sous-titres</string>
+    <string name="sub_later">%1$s plus tard</string>
+    <string name="sub_earlier">%1$s plus tôt</string>
+    <string name="sub_reset">Revenir à la normale</string>
+    <string name="dl_to_nowrite">Impossible d\'y enregistrer des fichiers : cet emplacement n\'a pas été retenu. Choisissez un autre dossier ou lecteur.</string>
+    <string name="one_poster">Une affiche par film</string>
+    <string name="one_poster_expl">Les copies HD, 4K et autres d\'un film d\'une catégorie partagent une affiche. À la lecture, l\'app demande laquelle vous voulez.</string>
 </resources>

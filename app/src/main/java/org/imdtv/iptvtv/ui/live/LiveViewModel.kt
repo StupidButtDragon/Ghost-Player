@@ -273,7 +273,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             android.util.Log.i("Live", "channel ${ch.id} won't play, trying its copy ${next.id} of playlist ${p.id}")
             android.widget.Toast.makeText(getApplication(), R.string.backup_trying, android.widget.Toast.LENGTH_LONG).show()
             previewedUrl.value = next.streamUrl; playingSource = next.id
-            player.play(next.streamUrl, p.userAgent, p.login(), drm = next.drm(), channelAudioDelayMs = channelAudioDelay(ch))
+            player.play(next.streamUrl, p.userAgent, p.login(), drm = next.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch))
             player.fewerRetries()
         }
         return true
@@ -498,7 +498,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             previewed.value = null
             // vod: seekable, and not the live .ts reconnect path or the live stall watchdog.
             player.play(urls[0], prov.userAgent, prov.login(), vod = true, startMs = startMs, fallbackUrl = urls.getOrNull(1), lengthMs = p.stop - p.start,
-                channelAudioDelayMs = channelAudioDelay(ch))
+                channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch))
             openCatchUp.tryEmit("${ch.displayName(strip.value)} · ${p.title}")
         }
     }
@@ -596,7 +596,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
             // Merged channels play their best source (Settings › Channels › Merge by); others play themselves at once.
             val src = source ?: if (ch.mergeHead) org.imdtv.iptvtv.data.repo.ChannelMerge.pick(c.db, c.iptvHttp, ch,
                 settings.value.mergeBy, p.userAgent, p.login()) else ch
-            if (previewed.value?.id == ch.id) { previewedUrl.value = src.streamUrl; playingSource = src.id; player.play(src.streamUrl, p.userAgent, p.login(), drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch)) }
+            if (previewed.value?.id == ch.id) { previewedUrl.value = src.streamUrl; playingSource = src.id; player.play(src.streamUrl, p.userAgent, p.login(), drm = src.drm(), channelAudioDelayMs = channelAudioDelay(ch), trackKey = trackKey(ch)) }
             saveLast(ch, key)
         }
     }
@@ -1055,6 +1055,7 @@ class LiveViewModel(app: Application) : AndroidViewModel(app) {
     /** The channel's own audio sync (Player menu), or null = Settings › Playback › Audio sync. */
     fun channelAudioDelay(ch: ChannelEntity): Int? = org.imdtv.iptvtv.data.settings.parseChannelDelays(settings.value.channelAudioDelays)[
         org.imdtv.iptvtv.data.settings.channelDelayKey(ch.providerId, ch.remoteId)]
+    private fun trackKey(ch: ChannelEntity) = org.imdtv.iptvtv.player.TrackKey(org.imdtv.iptvtv.data.model.Kind.LIVE, ch.id, ch.providerId)
     fun setChannelAudioDelay(ch: ChannelEntity, ms: Int?) {
         val key = org.imdtv.iptvtv.data.settings.channelDelayKey(ch.providerId, ch.remoteId)
         viewModelScope.launch { c.settings.update { s -> s.copy(channelAudioDelays = org.imdtv.iptvtv.data.settings.parseChannelDelays(s.channelAudioDelays)

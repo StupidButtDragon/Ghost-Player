@@ -378,8 +378,8 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
     val matches: StateFlow<List<VodItem>?> = vodMatches(query, searchScope, c.search.version) { k, cat, q ->
         val p = provider.value ?: return@vodMatches emptyList()
         // All searches every playlist in use (this one's matches first); a category, only its own playlist.
-        if (cat == null) inUse(k).flatMap { c.search.inCategory(it, k, null, q) }
-        else c.search.inCategory(gridCategory.value?.takeIf { it.id == cat }?.providerId ?: p.id, k, cat.takeIf { it >= 0 }, q)
+        oncePerFilmFound(if (cat == null) inUse(k).flatMap { c.search.inCategory(it, k, null, q) }
+        else c.search.inCategory(gridCategory.value?.takeIf { it.id == cat }?.providerId ?: p.id, k, cat.takeIf { it >= 0 }, q))
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private suspend fun inUse(k: Kind): List<Long> = provider.value?.id?.let { c.providerRepository.inUse(it, k) } ?: emptyList()
@@ -433,7 +433,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         val sort = c.settings.settings.first().vodSort.name // Settings › Movies & Series › Sort by
         val k = kind.value
         return withContext(Dispatchers.Default) {
-            if (k == Kind.MOVIE) c.db.movieDao().inCategory(categoryId, limit, sort).map { it.item() }
+            if (k == Kind.MOVIE) { val one = onePoster(); c.db.movieDao().inCategory(categoryId, if (one) limit * 3 else limit, sort).let { if (one) oncePerFilm(it) else it }.take(limit).map { it.item() } }
             else c.db.seriesDao().inCategory(categoryId, limit, sort).map { it.item() }
         }
     }
@@ -444,9 +444,25 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
         val by = sort ?: c.settings.settings.first().vodSort.name
         val k = kind.value
         return withContext(Dispatchers.Default) {
-            if (k == Kind.MOVIE) c.db.movieDao().inCategories(ids, limit, by).map { it.item() }
+            if (k == Kind.MOVIE) c.db.movieDao().inCategories(ids, limit, by).let { if (onePoster()) oncePerFilm(it) else it }.map { it.item() }
             else c.db.seriesDao().inCategories(ids, limit, by).map { it.item() }
         }
+    }
+
+    /** Settings › One Poster per Film: only with the question which copy to play, or the others couldn't be reached. */
+    private suspend fun onePoster() = c.settings.settings.first().let { it.onePoster && it.askQuality }
+    private suspend fun oncePerFilm(l: List<org.imdtv.iptvtv.data.db.MovieEntity>): List<org.imdtv.iptvtv.data.db.MovieEntity> {
+        if (l.size < 2) return l
+        val cats = l.map { it.providerId }.distinct().flatMap { c.db.categoryDao().byRemoteIds(it, Kind.MOVIE) }.associateBy { it.id }
+        // Per playlist: the question looks in the film's own one.
+        val show = HashMap<Long, Long>(); val byId = l.associateBy { it.id }
+        l.groupBy { it.providerId }.values.forEach { own -> show += onePosterEach(own.map { VersionRow(it.id, it.name, it.year, it.categoryId) },
+            { id -> cats[id]?.let { it.locked || it.parentalLock } == true }) { id -> cats[id]?.name } }
+        return if (show.size == l.size) l else l.mapNotNull { show[it.id]?.let(byId::get) }
+    }
+    private suspend fun oncePerFilmFound(l: List<VodItem>): List<VodItem> = if (l.size < 2 || l[0].kind != Kind.MOVIE || !onePoster()) l else withContext(Dispatchers.Default) {
+        val rows = l.map { it.id }.chunked(500).flatMap { c.db.movieDao().byIds(it) }.associateBy { it.id }
+        oncePerFilm(l.mapNotNull { rows[it.id] }).map { it.item() }
     }
 
     private suspend fun items(k: Kind, ids: List<Long>): List<VodItem> = withContext(Dispatchers.Default) {
@@ -717,7 +733,7 @@ class VodViewModel(private val app: Application) : AndroidViewModel(app) {
 
     private fun startPlay(p: ProviderEntity?, url: String, item: VodItem?, episode: String, startMs: Long,
                           subs: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList()) {
-        player.play(url, p?.userAgent, p?.login(), vod = true, startMs = startMs, subtitles = subs,
+        player.play(url, p?.userAgent, p?.login(), vod = true, startMs = startMs, subtitles = subs, trackKey = item?.let { org.imdtv.iptvtv.player.TrackKey(it.kind, it.id, it.providerId) },
             parallel = p?.type == org.imdtv.iptvtv.data.db.ProviderType.PLEX || p?.type == org.imdtv.iptvtv.data.db.ProviderType.JELLYFIN || p?.type == org.imdtv.iptvtv.data.db.ProviderType.EMBY)
         learn?.cancel()
         introJob?.cancel()

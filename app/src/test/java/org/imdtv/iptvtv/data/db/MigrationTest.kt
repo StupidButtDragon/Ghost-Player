@@ -215,6 +215,11 @@ class MigrationTest {
         }
     }
 
+    @Test fun v39ToV40AddsTheTracksPicked() {
+        helper.createDatabase(DB, 39).close()
+        helper.runMigrationsAndValidate(DB, 40, true).use { db -> db.query("SELECT count(*) FROM track_pick").use { it.moveToFirst(); assertEquals(0, it.getInt(0)) } }
+    }
+
     @Test fun v38ToV39AddsAChildsCategoriesAndHidesNothing() {
         helper.createDatabase(DB, 38).use { db -> db.execSQL("INSERT INTO profile (id,name,colour,active,kids) VALUES (1,'Kim',0,1,1)") }
         helper.runMigrationsAndValidate(DB, 39, true).use { db ->

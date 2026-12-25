@@ -64,7 +64,7 @@ internal fun timeLabel(ms: Long): String = (ms.coerceAtLeast(0) / 1000).let { s 
 internal fun swipeTo(from: Long, dx: Float, width: Float, duration: Long, span: Long = 180_000L): Long =
     if (duration <= 0 || width <= 0) from else (from + (dx / width * minOf(span, duration)).toLong()).coerceIn(0, duration)
 
-private enum class Panel { AUDIO, SUBS, ASPECT, SLEEP, CHANNELS, GAME }
+private enum class Panel { AUDIO, SUBS, SUB_TIMING, ASPECT, SLEEP, CHANNELS, GAME }
 
 /** Full screen by touch: a tap shows the buttons, a swipe up or down changes the light (left half) or the sound (right half), a swipe across skips. */
 @Composable
@@ -189,11 +189,14 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
     when (panel) {
         Panel.AUDIO -> pm.trackChoices(C.TRACK_TYPE_AUDIO).let { l -> PickSheet(stringResource(R.string.live_menu_audio_title), l.map { it.label }, l.indexOfFirst { it.selected }, { panel = null }) { l[it].pick(); panel = null } }
         Panel.SUBS -> pm.trackChoices(C.TRACK_TYPE_TEXT).let { l ->
-            PickSheet(stringResource(R.string.live_menu_subtitle_title), listOf(stringResource(R.string.set_b_off)) + l.map { it.label }, l.indexOfFirst { it.selected } + 1, { panel = null }) { i ->
+            PickSheet(stringResource(R.string.live_menu_subtitle_title), listOf(stringResource(R.string.set_b_off)) + l.map { it.label } + if (l.isEmpty()) emptyList() else listOf(stringResource(R.string.sub_timing, org.imdtv.iptvtv.ui.timingLabel(pm.subtitleDelayMs))),
+                l.indexOfFirst { it.selected } + 1, { panel = null }) { i ->
+                if (i > l.size) { panel = Panel.SUB_TIMING; return@PickSheet }
                 if (i == 0) player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build() else l[i - 1].pick()
                 panel = null
             }
         }
+        Panel.SUB_TIMING -> org.imdtv.iptvtv.ui.subtitleTiming(pm).let { (title, rows) -> Sheet(title, { panel = null }) { rows.forEach { (text, act) -> SheetRow(text, onClick = act) } } }
         Panel.ASPECT -> PickSheet(stringResource(R.string.phone_picture), VideoAspect.entries.map { stringResource(it.labelRes) }, s.videoAspect.ordinal, { panel = null }) { live.setVideoAspect(VideoAspect.entries[it]); panel = null }
         Panel.SLEEP -> listOf(null, 15, 30, 45, 60, 90, 120).let { l -> PickSheet(stringResource(R.string.live_sleep_title), l.map { if (it == null) stringResource(R.string.set_b_off) else stringResource(R.string.live_sleep_minutes, it) }, if (sleepAt == null) 0 else -1, { panel = null }) { live.setSleep(l[it]); panel = null } }
         Panel.GAME -> {

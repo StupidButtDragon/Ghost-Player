@@ -293,6 +293,8 @@ data class AppSettings(
     val askProfile: Boolean = true,
     /** Movies & Series: a title the playlist has in several qualities asks which to play. */
     val askQuality: Boolean = true,
+    /** A film's HD, 4K and other copies in a category share a poster; only with [askQuality], which offers them. */
+    val onePoster: Boolean = true,
     /** Live pause (#79): minutes of the channel watched kept on disk; 0 = off. */
     val timeshiftMinutes: Int = 0,
     /** #131: where live pause keeps the channel: this box, the Recording USB drive or the Recording network share. */

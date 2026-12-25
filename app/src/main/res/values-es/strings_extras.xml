@@ -111,4 +111,12 @@
     <string name="sound_stop">Detener</string>
     <string name="multi_phone_hint">Toca una imagen para oírla. Toca dos veces para verla a pantalla completa.</string>
     <string name="multi_none">No hay canales aquí</string>
+    <string name="sub_timing">Tiempo de los subtítulos: %1$s</string>
+    <string name="sub_timing_title">Tiempo de los subtítulos</string>
+    <string name="sub_later">%1$s más tarde</string>
+    <string name="sub_earlier">%1$s antes</string>
+    <string name="sub_reset">Volver a lo normal</string>
+    <string name="dl_to_nowrite">No se pueden guardar archivos ahí, así que no se ha elegido. Elige otra carpeta o unidad.</string>
+    <string name="one_poster">Un póster por película</string>
+    <string name="one_poster_expl">Las copias en HD, 4K y otras de una película de una categoría comparten póster. Al reproducir se pregunta cuál quieres.</string>
 </resources>

@@ -111,4 +111,12 @@
     <string name="sound_stop">Stopp</string>
     <string name="multi_phone_hint">Tippe auf ein Bild für seinen Ton. Tippe zweimal für Vollbild.</string>
     <string name="multi_none">Keine Sender hier</string>
+    <string name="sub_timing">Untertitel-Zeit: %1$s</string>
+    <string name="sub_timing_title">Untertitel-Zeit</string>
+    <string name="sub_later">%1$s später</string>
+    <string name="sub_earlier">%1$s früher</string>
+    <string name="sub_reset">Zurück auf normal</string>
+    <string name="dl_to_nowrite">Dort lassen sich keine Dateien speichern, daher wurde es nicht übernommen. Wähle einen anderen Ordner oder ein anderes Laufwerk.</string>
+    <string name="one_poster">Ein Poster pro Film</string>
+    <string name="one_poster_expl">HD-, 4K- und andere Kopien eines Films in einer Kategorie teilen sich ein Poster. Beim Abspielen wirst du gefragt, welche du möchtest.</string>
 </resources>

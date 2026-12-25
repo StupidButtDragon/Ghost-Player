@@ -93,6 +93,15 @@ class PlayerManager(private val context: Context) {
     @Volatile private var channelDelayMs: Int? = null
     private val effectiveDelayMs get() = channelDelayMs ?: audioDelayMs
 
+    /** Subtitles later (- = earlier) by this many ms, for what is playing; kept with its track choices. Read on the playback thread. */
+    @Volatile var subtitleDelayMs = 0
+        private set
+    fun setSubtitleDelay(ms: Int) {
+        subtitleDelayMs = ms.coerceIn(-SUBTITLE_DELAY_MAX, SUBTITLE_DELAY_MAX)
+        mpv?.setSubtitleDelay(subtitleDelayMs)
+        trackKey?.let { k -> memory?.change(k) { it.copy(subtitleDelayMs = subtitleDelayMs) } }
+    }
+
     private var exo: ExoPlayer = build(audioDecoder, bufferSeconds)
 
     /** The engine in use: another one when the engine or the audio decoder changes. Read it at use time (Compose hears of a change), don't keep a reference. */
@@ -127,6 +136,7 @@ class PlayerManager(private val context: Context) {
         next.volume = volume; next.playWhenReady = on; next.trackSelectionParameters = params
         next.addListener(listener)
         player = next
+        ours = next.trackSelectionParameters
         view?.let { show(it, it) }
         Log.i(TAG, "engine ${if (next is MpvPlayer) "libmpv" else "ExoPlayer"} ${tail(url)}")
     }
@@ -177,10 +187,21 @@ class PlayerManager(private val context: Context) {
                 allowedVideoJoiningTimeMs: Long, out: ArrayList<Renderer>,
             ) { out += StreamAspectVideoRenderer(context, codecAdapterFactory, skipping(mediaCodecSelector), allowedVideoJoiningTimeMs,
                 enableDecoderFallback, eventHandler, eventListener) }
+            override fun buildAudioRenderers(context: Context, extensionRendererMode: Int, mediaCodecSelector: MediaCodecSelector, enableDecoderFallback: Boolean,
+                audioSink: androidx.media3.exoplayer.audio.AudioSink, eventHandler: Handler, eventListener: androidx.media3.exoplayer.audio.AudioRendererEventListener, out: ArrayList<Renderer>) {
+                super.buildAudioRenderers(context, extensionRendererMode, mediaCodecSelector, enableDecoderFallback, audioSink, eventHandler, eventListener, out)
+                val i = out.indexOfFirst { it is androidx.media3.exoplayer.audio.MediaCodecAudioRenderer }
+                if (i >= 0) out[i] = DolbyFixRenderer(context, codecAdapterFactory, mediaCodecSelector, enableDecoderFallback, eventHandler, eventListener, audioSink)
+            }
+            override fun buildTextRenderers(context: Context, output: androidx.media3.exoplayer.text.TextOutput, outputLooper: Looper, extensionRendererMode: Int, out: ArrayList<Renderer>) {
+                val own = ArrayList<Renderer>()
+                super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, own)
+                own.mapTo(out) { r -> SubtitleShift(r) { subtitleDelayMs } }
+            }
             // One delay per stream (taken at flush, i.e. start or seek): changed mid-stream, the renderer won't let the clock go back.
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean) =
                 super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)?.let { sink ->
-                    object : androidx.media3.exoplayer.audio.ForwardingAudioSink(sink) {
+                    object : SoundHold(sink, { holdUntil }) {
                         private var delay = effectiveDelayMs
                         override fun flush() { delay = effectiveDelayMs; super.flush() }
                         override fun getCurrentPositionUs(sourceEnded: Boolean) = delayedPositionUs(super.getCurrentPositionUs(sourceEnded), delay)
@@ -231,21 +252,68 @@ class PlayerManager(private val context: Context) {
 
     private var subtitlesOn = false
     private var liveSubtitlesOn = false
+    private var subtitleSetting: Triple<Boolean, String, Boolean>? = null
     private var subtitleLanguage = java.util.Locale.getDefault().language
 
     /** The Subtitles setting; [language] null = the TV's language. Applies now and to every title played after. */
     fun setSubtitles(on: Boolean, language: String?, liveOn: Boolean = false) {
+        val to = Triple(on, language ?: java.util.Locale.getDefault().language, liveOn)
+        if (to == subtitleSetting) return // the screen was made anew (turned, back from another app): what was picked by hand stays
+        if (subtitleSetting != null && liveOn != liveSubtitlesOn) memory?.forgetLiveText()
+        subtitleSetting = to
         subtitlesOn = on
         liveSubtitlesOn = liveOn
-        subtitleLanguage = language ?: java.util.Locale.getDefault().language
+        subtitleLanguage = to.second
         applySubtitles(player)
     }
 
     /** Movies and series follow the Subtitles setting, live channels "Subtitles › Live TV". */
-    private fun applySubtitles(p: Player) {
+    private fun applySubtitles(p: Player) = quietly {
         p.trackSelectionParameters = if (vod) subtitleParams(p.trackSelectionParameters, subtitlesOn, subtitleLanguage)
             else if (liveSubtitlesOn) liveSubtitleParams(p.trackSelectionParameters, subtitleLanguage)
             else liveOffParams(p.trackSelectionParameters)
+    }
+
+    /** Where picks of sound and subtitles are kept; null (Multi-Watch's tiles): nowhere. */
+    var memory: TrackMemory? = null
+    private var trackKey: TrackKey? = null
+    /** Which of the kept picks this load of the stream still waits to use. */
+    private val toPick = HashSet<Int>()
+    /** The choices as last set here: any other change is the viewer's, from our menus or Media3's own. */
+    private var ours: TrackSelectionParameters = player.trackSelectionParameters
+    private var quiet = false
+    private fun quietly(f: () -> Unit) { val was = quiet; quiet = true; try { f() } finally { quiet = was; ours = player.trackSelectionParameters } }
+
+    private fun picked(p: TrackSelectionParameters, type: Int) = p.overrides.values.firstOrNull { it.type == type && it.trackIndices.isNotEmpty() }
+    private fun names(tracks: Tracks, type: Int) = tracks.groups.filter { it.type == type }.flatMap { g -> (0 until g.length).filter(g::isTrackSupported).map { g to it } }
+        .mapIndexed { n, (g, i) -> Triple(TrackName(g.getTrackFormat(i), n), g, i) }
+
+    private fun viewerChose() {
+        val now = player.trackSelectionParameters
+        if (quiet || now == ours) return
+        val was = ours; ours = now
+        val key = trackKey ?: return
+        fun name(type: Int) = picked(now, type)?.let { o -> names(player.currentTracks, type).firstOrNull { (_, g, i) -> g.mediaTrackGroup == o.mediaTrackGroup && i == o.trackIndices[0] }?.first?.encode() }
+        if (picked(was, C.TRACK_TYPE_AUDIO) != picked(now, C.TRACK_TYPE_AUDIO)) { toPick -= C.TRACK_TYPE_AUDIO; memory?.change(key) { it.copy(audio = name(C.TRACK_TYPE_AUDIO)) } }
+        val off = C.TRACK_TYPE_TEXT in now.disabledTrackTypes
+        if (picked(was, C.TRACK_TYPE_TEXT) != picked(now, C.TRACK_TYPE_TEXT) || off != C.TRACK_TYPE_TEXT in was.disabledTrackTypes) {
+            toPick -= C.TRACK_TYPE_TEXT; memory?.change(key) { it.copy(text = if (off) "" else name(C.TRACK_TYPE_TEXT)) } }
+    }
+
+    private fun useMemory(tracks: Tracks) {
+        val pick = trackKey?.let { memory?.get(it) } ?: return
+        if (subtitleDelayMs != pick.subtitleDelayMs) { subtitleDelayMs = pick.subtitleDelayMs; mpv?.setSubtitleDelay(subtitleDelayMs) } // read from storage only now
+        if (toPick.isEmpty() || tracks.isEmpty) return
+        for ((type, kept) in listOf(C.TRACK_TYPE_AUDIO to pick.audio, C.TRACK_TYPE_TEXT to pick.text)) {
+            if (type !in toPick || kept == null) continue
+            if (kept.isEmpty()) { toPick -= type; quietly { player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverridesOfType(type).setTrackTypeDisabled(type, true).build() }; continue }
+            val all = names(tracks, type)
+            val found = TrackName.decode(kept)?.let { TrackName.find(it, all.map { a -> a.first }) } ?: continue
+            val (_, g, i) = all.first { it.first === found }
+            toPick -= type
+            if (!g.isTrackSelected(i)) quietly { player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(type, false)
+                .setOverrideForType(androidx.media3.common.TrackSelectionOverride(g.mediaTrackGroup, i)).build() }
+        }
     }
     /** The stream loaded now is a movie/episode (else live). */
     private var vod = false
@@ -322,8 +390,11 @@ class PlayerManager(private val context: Context) {
             override fun onTracksChanged(tracks: Tracks) {
                 // Tracks there are, but this box plays none of them: libmpv decodes almost anything.
                 for (t in listOf(C.TRACK_TYPE_VIDEO, C.TRACK_TYPE_AUDIO)) if (tracks.containsType(t) && !tracks.isTypeSupported(t) && swapEngine("a format this box can't play")) return
+                useMemory(tracks)
                 readFormats() // Rich (Dispatcharr): a TS stream starting with a sound-only table is handled in VideoPmtWait
             }
+
+            override fun onTrackSelectionParametersChanged(parameters: TrackSelectionParameters) = viewerChose()
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0) Log.i(TAG, "video ${videoSize.width}x${videoSize.height} par ${videoSize.pixelWidthHeightRatio} ${tail(url)}")
@@ -522,7 +593,8 @@ class PlayerManager(private val context: Context) {
     /** [lengthMs]: catch-up's programme length; the item is cut there (a server's .ts can claim ~25 h, and the bar showed it). */
     fun play(url: String, userAgent: String?, login: Login? = null, vod: Boolean = false, drm: Drm? = null, startMs: Long = 0,
              fallbackUrl: String? = null, parallel: Boolean = false, lengthMs: Long = 0,
-             subtitles: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList(), channelAudioDelayMs: Int? = null) {
+             subtitles: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList(), channelAudioDelayMs: Int? = null, trackKey: TrackKey? = null) {
+        remember(trackKey)
         sideSubs = subtitles
         channelDelayMs = channelAudioDelayMs
         fallback = fallbackUrl
@@ -530,6 +602,7 @@ class PlayerManager(private val context: Context) {
         this.parallel = parallel
         play(url, userAgent, login, vod, drm, guarded = true, startMs)
     }
+    private fun remember(key: TrackKey?) { trackKey = key; subtitleDelayMs = key?.let { memory?.get(it) }?.subtitleDelayMs ?: 0 }
     private var fallback: String? = null
     /** #47: a media server's external subtitle files for the title passed to [play]. */
     private var sideSubs: List<org.imdtv.iptvtv.data.source.SideSubtitle> = emptyList()
@@ -566,6 +639,7 @@ class PlayerManager(private val context: Context) {
         applyDecoder() // a new stream: a pending decoder change takes effect now, before playWhenReady is set on it
         player.playWhenReady = true
         this.vod = vod
+        quietly { player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_AUDIO).build() }
         applySubtitles(player) // a new title follows the setting again, not the last title's subtitles-button choice
         this.url = url
         this.userAgent = userAgent
@@ -620,6 +694,13 @@ class PlayerManager(private val context: Context) {
                 return
             }
             logSync()
+            // 4K after a change of screen: the decoder came back behind the sound and can't catch up by itself.
+            exo.videoDecoderCounters?.takeIf { (exo.videoFormat?.width ?: 0) > 1920 && exo.audioFormat != null && player === exo && player.playbackState == Player.STATE_READY }?.let { c ->
+                if (moved.poll(android.os.SystemClock.elapsedRealtime(), c.droppedBufferCount.toLong())) {
+                    Log.i(TAG, "still dropping pictures after the change of screen: holding the sound a moment ${tail(url)}")
+                    holdUntil = android.os.SystemClock.elapsedRealtime() + SurfaceMoveWatch.HOLD_MS
+                }
+            }
             // A decoder can stop giving pictures while the sound (and so the position) goes on: black or still for good (MediaTek
             // Google TV Streamer, 18 Dec). Only while it plays video onto a live surface; the start limit covers a slow first frame.
             val shown = exo.videoDecoderCounters?.renderedOutputBufferCount
@@ -634,6 +715,9 @@ class PlayerManager(private val context: Context) {
         }
     }
     private val frames = StallClock(START_STALL_MS, STALL_MS)
+    private val moved = SurfaceMoveWatch()
+    /** The sound stands still until then (elapsedRealtime); read on the playback thread. */
+    @Volatile private var holdUntil = 0L
 
     /** Loads the current [url]; a portal link is resolved first, and dropped if another stream was asked for meanwhile. */
     private fun start() {
@@ -660,7 +744,8 @@ class PlayerManager(private val context: Context) {
 
     /** [address]: the saved link, or what a portal link resolved to. */
     private fun load(address: String) {
-        lastFrame = null; loggedLag = null
+        lastFrame = null; loggedLag = null; moved.reset()
+        toPick += listOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT)
         // Headers on the link (M3U #EXTVLCOPT or Kodi "url|User-Agent=…") win over the playlist's user agent.
         val req = org.imdtv.iptvtv.data.source.streamRequest(if (hlsForm == HlsForm.M3U8_LINK) m3u8Link(address) else address, userAgent, login)
         val asHls = hlsForm != HlsForm.NONE
@@ -680,8 +765,8 @@ class PlayerManager(private val context: Context) {
         if (wantsMpv(req.url)) mpvMade.value?.let { m ->
             use(m)
             val at = startAt; startAt = 0
-            return m.load(MpvRequest(req.url, req.headers, live = !vod, startMs = at, lengthMs = clipMs, bufferMs = bufferSeconds * 1000, audioDelayMs = effectiveDelayMs,
-                subtitles = if (vod) sideSubs.map { MpvRequest.Subtitle(withLogin(it.url, login), it.label, it.language) } else emptyList()), closing)
+            return quietly { m.load(MpvRequest(req.url, req.headers, live = !vod, startMs = at, lengthMs = clipMs, bufferMs = bufferSeconds * 1000, audioDelayMs = effectiveDelayMs, subtitleDelayMs = subtitleDelayMs,
+                subtitles = if (vod) sideSubs.map { MpvRequest.Subtitle(withLogin(it.url, login), it.label, it.language) } else emptyList()), closing) }
         }
         use(exo)
         val last = closing
@@ -937,6 +1022,7 @@ class PlayerManager(private val context: Context) {
     /** A recording: a file here, on the SMB share, or (with [headers]) a Dispatcharr server's http(s) file. */
     fun playRecording(location: String, startMs: Long, headers: Map<String, String> = emptyMap()) {
         fallback = null; clipMs = 0; channelDelayMs = null
+        remember(null)
         handler.removeCallbacks(retry)
         resolving?.cancel()
         retries = 0; waiting = false
@@ -967,11 +1053,11 @@ class PlayerManager(private val context: Context) {
         if (startMs > 0) player.seekTo(startMs)
     }
 
-    private fun reload(u: String, userAgent: String?, login: Login?, vod: Boolean, drm: Drm?, positionMs: Long?) {
+    private fun reload(u: String, userAgent: String?, login: Login?, vod: Boolean, drm: Drm?, positionMs: Long?, lengthMs: Long = clipMs) {
         val server = serverRecording?.takeIf { it.first == u }
         if (server != null) playRecording(u, positionMs ?: 0, server.second)
-        else if (org.imdtv.iptvtv.recording.isRecordingLocation(u)) playRecording(u, positionMs ?: 0)
-        else play(u, userAgent, login, vod, drm, startMs = positionMs ?: 0)
+        else if (org.imdtv.iptvtv.recording.isRecordingLocation(u) && trackKey == null) playRecording(u, positionMs ?: 0)
+        else play(u, userAgent, login, vod, drm, startMs = positionMs ?: 0, parallel = parallel, lengthMs = lengthMs, subtitles = sideSubs, channelAudioDelayMs = channelDelayMs, trackKey = trackKey)
     }
 
     /** Moves the player to [view] without re-preparing, so playback continues uninterrupted. */
@@ -983,6 +1069,7 @@ class PlayerManager(private val context: Context) {
         view.videoSurfaceView?.addOnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob -> if (r - l != or - ol || b - t != ob - ot) v.post(v::invalidate) }
         attachedAt = android.os.SystemClock.elapsedRealtime()
         show(this.view, view)
+        if (exo.videoFormat != null) moved.surfaceMoved(attachedAt)
         this.view?.keepScreenOn = false
         this.view = view
         view.keepScreenOn = player.isPlaying
@@ -1016,7 +1103,7 @@ class PlayerManager(private val context: Context) {
     /** The stream playing now, or the one [toForeground] will resume. */
     val currentUrl: String? get() = url ?: resume?.url
 
-    private data class Resume(val url: String, val userAgent: String?, val login: Login?, val positionMs: Long?, val vod: Boolean, val drm: Drm?)
+    private data class Resume(val url: String, val userAgent: String?, val login: Login?, val positionMs: Long?, val vod: Boolean, val drm: Drm?, val lengthMs: Long)
     private var login: Login? = null
     private var drm: Drm? = null
     private var resume: Resume? = null
@@ -1025,7 +1112,7 @@ class PlayerManager(private val context: Context) {
     fun toBackground() {
         val u = url ?: return
         val vod = player.isCurrentMediaItemSeekable && player.duration != C.TIME_UNSET
-        resume = Resume(u, userAgent, login, if (vod) player.currentPosition else null, this.vod, drm)
+        resume = Resume(u, userAgent, login, if (vod) player.currentPosition else null, this.vod, drm, clipMs)
         stop()
     }
 
@@ -1033,7 +1120,7 @@ class PlayerManager(private val context: Context) {
     fun toForeground() {
         val r = resume ?: return
         resume = null
-        reload(r.url, r.userAgent, r.login, r.vod, r.drm, r.positionMs)
+        reload(r.url, r.userAgent, r.login, r.vod, r.drm, r.positionMs, r.lengthMs)
     }
 
     /** Called before every stop (Back, the app leaving the screen, a tab change) while the stream is still loaded. */
@@ -1066,6 +1153,7 @@ class PlayerManager(private val context: Context) {
 
     private companion object {
         const val MAX_RETRIES = 3
+        const val SUBTITLE_DELAY_MAX = 60_000
         /** Error codes the other engine may not have: reading the file, decoding it, the sound. Not the network, a refusal or DRM. */
         val PLAYS_NOT = 3000..5999
         const val WAIT_MS = 5_000L

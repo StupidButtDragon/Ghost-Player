@@ -111,4 +111,12 @@
     <string name="sound_stop">Stop</string>
     <string name="multi_phone_hint">Tap a picture for its sound. Tap twice for the full screen.</string>
     <string name="multi_none">No channels here</string>
+    <string name="sub_timing">Subtitle Timing: %1$s</string>
+    <string name="sub_timing_title">Subtitle Timing</string>
+    <string name="sub_later">%1$s later</string>
+    <string name="sub_earlier">%1$s earlier</string>
+    <string name="sub_reset">Back to normal</string>
+    <string name="dl_to_nowrite">Can\'t save files there, so it wasn\'t chosen. Pick another folder or drive.</string>
+    <string name="one_poster">One Poster per Film</string>
+    <string name="one_poster_expl">HD, 4K and other copies of a film in one category share a poster. Playing it asks which one you want.</string>
 </resources>

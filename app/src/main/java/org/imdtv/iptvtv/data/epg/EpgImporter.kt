@@ -132,6 +132,8 @@ class EpgImporter(
                 },
             )
             if (batch.isNotEmpty()) { sink(ArrayList(batch)); stored += batch.size }
+            // A server with a bad moment answers with an empty guide: the one that is here stays.
+            if (latest == 0L && db.programmeDao().hasGuideBlocking(source.id, shown)) throw IOException("The guide came back empty; keeping the last one")
             db.runInTransaction {
                 db.epgDao().deleteChannelsBlocking(source.id)
                 channels.map { c -> genres[c.xmltvId]?.let { c.copy(genre = org.imdtv.iptvtv.data.repo.mainGenre(it)?.name) } ?: c }.chunked(batchSize).forEach { db.epgDao().insertChannelsBlocking(it) }

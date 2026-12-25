@@ -111,4 +111,12 @@
     <string name="sound_stop">Parar</string>
     <string name="multi_phone_hint">Toque numa imagem para a ouvir. Toque duas vezes para ecrã inteiro.</string>
     <string name="multi_none">Não há canais aqui</string>
+    <string name="sub_timing">Tempo das legendas: %1$s</string>
+    <string name="sub_timing_title">Tempo das legendas</string>
+    <string name="sub_later">%1$s mais tarde</string>
+    <string name="sub_earlier">%1$s mais cedo</string>
+    <string name="sub_reset">Voltar ao normal</string>
+    <string name="dl_to_nowrite">Não é possível guardar ficheiros aí, por isso não foi escolhido. Escolha outra pasta ou unidade.</string>
+    <string name="one_poster">Um cartaz por filme</string>
+    <string name="one_poster_expl">As cópias HD, 4K e outras de um filme numa categoria partilham um cartaz. Ao reproduzir, é perguntado qual quer.</string>
 </resources>

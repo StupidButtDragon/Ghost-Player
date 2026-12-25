@@ -44,11 +44,14 @@ class RecordingScheduler(
     suspend fun rearm(running: () -> Set<Long>) {
         val rows = dao.withStatus(RecStatus.SCHEDULED, RecStatus.RECORDING)
         val plan = planOnRearm(rows, now(), running())
-        plan.orphaned.forEach { dao.update(it.copy(status = RecStatus.STOPPED, statusReason = "Stopped — app was closed", actualEnd = it.actualEnd ?: now())) }
+        plan.orphaned.forEach { dao.update(it.copy(status = RecStatus.STOPPED, statusReason = "Stopped — app was closed", actualEnd = it.actualEnd ?: lastWritten(it))) }
         plan.missed.forEach { dao.update(it.copy(status = RecStatus.MISSED, statusReason = "Missed — the box was off")) }
         plan.arm.forEach(::arm)
         plan.startNow.forEach { startNow(it.id) }
     }
+
+    /** When a cut-off recording really ended: its file's last change; now where that can't be read. */
+    private fun lastWritten(r: RecordingEntity): Long = r.location?.takeIf { it.startsWith("/") }?.let { java.io.File(it).lastModified() }?.takeIf { it in (r.actualStart ?: r.scheduledStart)..now() } ?: now()
 
     private fun set(at: Long, pi: PendingIntent) {
         // Android 12–12L asks the user for exact alarms; without them, the start may be a few minutes late.

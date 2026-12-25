@@ -10,6 +10,9 @@ parts of their code were adapted in December 2026 (data/sports/CompetitionNames.
 Skip Intro and the profiles follow them too; Skip Intro's code was adapted in December 2026 (data/addons/IntroDb.kt).
 The TV guide's buttons and the layout of the TV guide settings follow OwnTV's too (ui/live/LiveGuideScreen.kt, ui/settings/EpgSettings.kt); no code was copied.
 The phone version's bottom bar, live preview and player gestures follow the ideas of OwnTV Mobile (ui/phone); no code was copied.
+Joining a channel's separate sound into its recording, the correction for Dolby decoders that state the wrong channel count, and the watch for
+4K pictures that stay behind after a change of screen are adapted from OwnTV_Core (recording/TsAudioJoiner.kt, player/DolbyFixRenderer.kt,
+player/SurfaceMoveWatch.kt), December 2026. Subtitle timing, remembered tracks, the folder test and holding the sound follow its ideas.
 Intro, recap and credits times come from TheIntroDB (https://theintrodb.org) while a title plays.
 
 The second playback engine is mpv (https://mpv.io, GPL version 2 or later, here with its GPL parts) with FFmpeg (https://ffmpeg.org) and libass, in the

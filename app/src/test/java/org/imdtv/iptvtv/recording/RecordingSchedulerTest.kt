@@ -58,6 +58,13 @@ class RecordingSchedulerTest {
         assertEquals(RecStatus.SCHEDULED, dao.get(future)!!.status)
     }
 
+    @Test fun aCutOffRecordingEndedWhenItsFileDid() = runTest {
+        val f = java.io.File.createTempFile("rec", ".ts").apply { writeBytes(ByteArray(9)); setLastModified(now / 1000 * 1000 - 30_000); deleteOnExit() }
+        val id = db.recordingDao().insert(rec(now - 9 * MIN, now + MIN, RecStatus.RECORDING).copy(actualStart = now - 9 * MIN, location = f.path))
+        scheduler().rearm(running = { emptySet() })
+        assertEquals(now / 1000 * 1000 - 30_000, db.recordingDao().get(id)!!.actualEnd)
+    }
+
     @Test fun armSetsWarnAndStartAlarms() {
         scheduler().arm(rec(now + 10 * MIN, now + 20 * MIN, id = 7))
         assertEquals(listOf(now + 9 * MIN, now + 10 * MIN), alarms().map { it.triggerAtMs }.sorted())

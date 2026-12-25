@@ -2,6 +2,20 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.15.0
+
+- **Subtitle Timing:** make subtitles come earlier or later when they don't match the speech, for films, series and live TV. In the player's Subtitles menu, or the clock button beside it on a TV
+- **Your sound and subtitles are remembered:** pick a language once and the next episode of that series, that film or that live channel starts with it
+- **One Poster per Film:** a film your playlist has in HD, 4K and more shows once in the lists, and the app asks which one when you play it. Settings › Movies & Series turns it off
+- **Recordings with sound:** channels that send their sound separately are now recorded with picture and sound together
+- **Longer recordings on USB drives:** many drives can't hold a file over 4 GB. The recording now goes on in a second file instead of stopping
+- **Download folder check:** a folder or drive the app can't save to is refused when you pick it, not when the first download fails
+- Fixed: a short connection problem in a recording's first minute could end it
+- Fixed: a recording cut off by a power cut showed the wrong end time
+- Fixed: the TV guide went empty when its server answered with an empty guide. The last good one now stays
+- Fixed: a film left paused here could overwrite the place you had reached on another device
+- Fixed: slow, garbled Dolby 5.1 sound on some TVs with a Realtek chip, and 4K channels that went on stuttering after returning to the full screen
+
 ## 1.14.0
 
 - **Background Sound (phones):** the sound goes on when you lock the phone or open another app, with pause, stop and next channel on the lock screen. **Play in Background** in the player does it straight away. Settings › Playback turns it off

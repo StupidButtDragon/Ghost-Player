@@ -144,6 +144,31 @@ fun versionsOf(open: VersionRow, rows: List<VersionRow>, category: (Long?) -> St
 private const val UNNAMED = 3
 
 /**
+ * One poster per film: the first copy's id to the one to show, in order. A film's copies in other qualities go under the one with the best picture, in the
+ * place of the first; its page asks which to play ([versionsOf] offers each of them). Two copies of one quality keep a poster each: there'd be no
+ * way left to the second. [apart]: a category whose films the question doesn't offer elsewhere (locked).
+ */
+fun onePosterEach(rows: List<VersionRow>, apart: (Long?) -> Boolean = { false }, category: (Long?) -> String?): Map<Long, Long> {
+    class Film(val year: Int?, val language: String?) { val copies = ArrayList<Pair<Long, VodQuality>>() }
+    val named = rows.map { it to versionName(it.name, it.year, category(it.categoryId)) }
+    fun group(r: VersionRow, n: VersionName) = n.key to if (apart(r.categoryId)) r.categoryId else null
+    // A copy with no year can't be told apart where films of several years have that name.
+    val years = named.groupBy({ (r, n) -> group(r, n) }) { it.second.year }.mapValues { (_, y) -> y.filterNotNull().distinct().size }
+    val languages = named.groupBy({ (r, n) -> group(r, n) }) { it.second.language }.mapValues { (_, l) -> l.filterNotNull().distinct().size }
+    val films = HashMap<Any, MutableList<Film>>()
+    val order = ArrayList<Film>()
+    for ((r, n) in named) {
+        val g = group(r, n)
+        val of = films.getOrPut(g) { ArrayList() }
+        val film = of.takeIf { n.key.isNotEmpty() }?.firstOrNull { f ->
+            f.copies.none { it.second == n.quality } && (f.year == n.year || years.getValue(g) < 2) && (f.language == n.language || languages.getValue(g) < 2) }
+            ?: Film(n.year, n.language).also { of += it; order += it }
+        film.copies += r.id to n.quality
+    }
+    return order.associate { f -> f.copies[0].first to f.copies.sortedWith(compareByDescending<Pair<Long, VodQuality>> { it.second.res ?: 0 }.thenByDescending { it.second.range }).first().first }
+}
+
+/**
  * The pop-up's lines for [item] (and [episode] of it): versions that have that episode, one per label. [detail]: what's loaded so far;
  * [height]: the picture's real height where the playlist doesn't name one, learned when it has played. If that is what another one's name
  * says already, it stays unnamed: the two are still two copies, and the pop-up mustn't vanish once one was watched. Under two = nothing to ask.

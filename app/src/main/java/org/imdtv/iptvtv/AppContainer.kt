@@ -175,6 +175,7 @@ class AppContainer(context: Context) {
             java.io.File(appContext.cacheDir, "timeshift").listFiles()?.let { old -> Thread { old.forEach { it.deleteRecursively() } }.start() }
             p.guard = { retry -> downloads.makeWay(); recordings.blocksWatching { main.post(retry) } }
             p.resolveLink = stalkerLinks::resolve
+            p.memory = org.imdtv.iptvtv.player.TrackMemory(db.trackPickDao(), background)
             p.newMpv = { if (org.imdtv.iptvtv.player.LibMpv.available) org.imdtv.iptvtv.player.MpvPlayer(appContext) else null }
             p.smbSettings = { smbSettings(kotlinx.coroutines.runBlocking { settings.settings.first() }) } // on the player's loader thread
         }

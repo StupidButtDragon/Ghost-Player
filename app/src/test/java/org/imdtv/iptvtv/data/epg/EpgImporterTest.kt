@@ -56,6 +56,18 @@ class EpgImporterTest {
     }
 
     @Test
+    fun anEmptyAnswerKeepsTheGuideThatIsHere() = runTest {
+        val s = source("/g.xml")
+        server.enqueue(MockResponse().setBody(generated(5, now))); assertEquals(5, importer().import(s, 7, 0))
+        for (bad in listOf("<tv></tv>", "<tv><channel id=\"c\"><display-name>C</display-name></channel></tv>")) {
+            server.enqueue(MockResponse().setBody(bad))
+            org.junit.Assert.assertTrue(runCatching { importer().import(s, 7, 0) }.exceptionOrNull() is java.io.IOException)
+            org.junit.Assert.assertTrue(db.programmeDao().hasGuideBlocking(s.id, db.epgDao().source(s.id)!!.gen))
+        }
+        server.enqueue(MockResponse().setBody(generated(3, now))); assertEquals("the next good one is taken", 3, importer().import(s, 7, 0))
+    }
+
+    @Test
     fun importsPlainFixture() = runTest {
         server.enqueue(MockResponse().setBody(Buffer().write(fixture())))
         val src = source("/guide.xml")

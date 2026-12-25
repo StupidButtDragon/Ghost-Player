@@ -30,11 +30,13 @@ import org.imdtv.iptvtv.IptvApp
 import org.imdtv.iptvtv.R
 import org.imdtv.iptvtv.data.downloads.HERE
 import org.imdtv.iptvtv.data.downloads.downloadDrives
-import org.imdtv.iptvtv.data.downloads.keepPicked
+import org.imdtv.iptvtv.data.downloads.acceptPicked
+import org.imdtv.iptvtv.data.downloads.canWrite
 import org.imdtv.iptvtv.data.downloads.picked
 import org.imdtv.iptvtv.data.downloads.pickedName
 import org.imdtv.iptvtv.data.downloads.stillPicked
 import org.imdtv.iptvtv.data.settings.AppSettings
+import org.imdtv.iptvtv.recording.FileStore
 import org.imdtv.iptvtv.recording.RecStorage
 import org.imdtv.iptvtv.ui.MenuFrame
 import org.imdtv.iptvtv.ui.MenuItem
@@ -81,9 +83,14 @@ internal fun DownloadPlaceChoice(/** On the phone layout's own page: a sheet ins
     var open by remember { mutableStateOf(false) }
     val places by produceState<List<DownloadPlace>?>(null, s.downloadTo, open) { value = withContext(Dispatchers.IO) { downloadPlaces(context, s.downloadTo) } }
     val now = places?.let { currentPlace(context, it, s) }
-    fun use(to: String) { open = false; c.background.launch { c.settings.update { it.copy(downloadTo = to) } } }
+    // Tried first: a place that can't be written to isn't taken.
+    fun use(to: String, tree: Uri? = null) { open = false; c.background.launch {
+        val ok = withContext(Dispatchers.IO) { if (tree != null) acceptPicked(context, tree) else if (to == HERE || picked(to)) true else canWrite(FileStore(RecStorage.USB, File(to))) }
+        if (ok) c.settings.update { it.copy(downloadTo = to) }
+        else withContext(Dispatchers.Main) { android.widget.Toast.makeText(context, R.string.dl_to_nowrite, android.widget.Toast.LENGTH_LONG).show() }
+    } }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree ->
-        if (tree != null) runCatching { keepPicked(context, tree) }.onSuccess { use(tree.toString()) }.onFailure { android.widget.Toast.makeText(context, R.string.dl_f_place, android.widget.Toast.LENGTH_LONG).show() }
+        if (tree != null) use(tree.toString(), tree)
     }
     row(when { now == null -> ""; now.gone -> stringResource(R.string.dl_to_gone, now.name); else -> now.name }) { open = true }
     val list = places

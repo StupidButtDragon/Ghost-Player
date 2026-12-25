@@ -111,4 +111,12 @@
     <string name="sound_stop">Ferma</string>
     <string name="multi_phone_hint">Tocca un\'immagine per sentirla. Tocca due volte per lo schermo intero.</string>
     <string name="multi_none">Nessun canale qui</string>
+    <string name="sub_timing">Tempo dei sottotitoli: %1$s</string>
+    <string name="sub_timing_title">Tempo dei sottotitoli</string>
+    <string name="sub_later">%1$s dopo</string>
+    <string name="sub_earlier">%1$s prima</string>
+    <string name="sub_reset">Torna al normale</string>
+    <string name="dl_to_nowrite">Lì non si possono salvare file, quindi non è stato scelto. Scegli un\'altra cartella o unità.</string>
+    <string name="one_poster">Una locandina per film</string>
+    <string name="one_poster_expl">Le copie HD, 4K e altre di un film in una categoria condividono una locandina. Alla riproduzione viene chiesto quale vuoi.</string>
 </resources>
