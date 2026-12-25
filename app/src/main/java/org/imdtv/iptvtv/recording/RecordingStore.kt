@@ -17,6 +17,8 @@ interface RecordingStore {
     /** The [infoName] file beside [location]. */
     fun writeInfo(location: String, text: String)
     fun freeBytes(): Long?
+    /** The size of the file at [location]; null = not known here. */
+    fun size(location: String): Long? = null
     /** The file at [location], opened to add to its end (resuming a catch-up download). */
     fun append(location: String): OutputStream = throw java.io.IOException("can't add to a file here")
 }
@@ -28,6 +30,7 @@ class FileStore(override val kind: RecStorage, private val dir: File) : Recordin
         val f = File(dir, uniqueName(fileName) { File(dir, it).exists() })
         return f.path to FileOutputStream(f)
     }
+    override fun size(location: String): Long? = File(location).length()
     override fun delete(location: String) { File(location).delete(); File(infoName(location)).delete() }
     override fun writeInfo(location: String, text: String) = File(infoName(location)).writeText(text)
     override fun append(location: String): OutputStream = FileOutputStream(File(location), true)

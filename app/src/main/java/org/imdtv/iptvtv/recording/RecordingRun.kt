@@ -11,6 +11,7 @@ import org.imdtv.iptvtv.data.db.ProviderEntity
 import org.imdtv.iptvtv.data.db.login
 import org.imdtv.iptvtv.data.source.streamRequest
 import java.io.FilterOutputStream
+import java.io.IOException
 import java.io.OutputStream
 
 /**
@@ -42,29 +43,51 @@ suspend fun runRecording(id: Long, db: AppDatabase, store: RecordingStore, captu
     // Resuming an interrupted catch-up download: add to its file, from the byte it reached.
     val resume = past && row.location != null && row.bytes > 0 && row.storage == store.kind
     val from = if (resume) row.bytes else 0L
-    val (location, raw) = try {
+    val (first, raw) = try {
         if (resume) row.location!! to store.append(row.location!!) else store.create(recordingFileName(row.channelName, row.title, now()))
     } catch (e: Exception) {
         Log.w(TAG, "can't create the recording file: $e")
         return finish(RecStatus.FAILED, "Failed — couldn't save to ${store.kind.label()}: ${e.message}", null, 0)
     }
-    val out = Counting(raw)
+    var location = first
+    var before = 0L // bytes in the parts already closed
+    var partStart = now(); var part = 1
+    // Most USB drives (FAT32) take no file over 4 GB, about two hours of HD: it goes on in another, listed as a recording of its own.
+    val out = Parts(raw) { written ->
+        val old = location
+        val size = store.size(old) ?: return@Parts null
+        val (next, stream) = store.create(recordingFileName(row.channelName, row.title, now()))
+        location = next
+        runBlocking {
+            val r = dao.get(id) ?: row
+            dao.insert(row.copy(id = 0, title = "${row.title} (${part++})", status = RecStatus.DONE, actualStart = partStart, actualEnd = now(), programmeStart = null,
+                ruleId = null, episodeKey = null, storage = store.kind, location = old, bytes = size))
+            dao.update(r.copy(title = "${row.title} ($part)", actualStart = now(), location = next, bytes = 0))
+        }
+        partStart = now()
+        runCatching { store.writeInfo(next, infoText(row)) }
+        Log.i(TAG, "recording $id goes on in part $part")
+        val more = (size - (written - before)).coerceAtLeast(0) // of the piece that didn't fit whole
+        before = written + more
+        stream to more.toInt()
+    }
+    fun bytes() = from + out.count - before
     dao.update(row.copy(status = RecStatus.RECORDING, actualStart = now(), storage = store.kind, location = location))
     Log.i(TAG, "recording $id started: channel ${ch.id}, ${if (past) "catch-up" else "until ${java.util.Date(row.scheduledEnd)}"}")
     // Details beside the file are extra: a recording never fails over them.
     if (!resume) runCatching { store.writeInfo(location, infoText(row)) }.onFailure { Log.w(TAG, "no info file: $it") }
     suspend fun done(status: RecStatus, reason: String?): RecStatus {
         runCatching { out.close() }
-        if (from + out.count == 0L) { runCatching { store.delete(location) }; return finish(status, reason, null, 0) }
-        return finish(status, reason, location, from + out.count)
+        if (bytes() == 0L) { runCatching { store.delete(location) }; return finish(status, reason, null, 0) }
+        return finish(status, reason, location, bytes())
     }
     // A share's own free-space figure is often wrong (old Samba, pooled NAS such as Amahi/Greyhole report ~0): there the
     // server refusing a write (STATUS_DISK_FULL) is what stops a recording.
     val free: () -> Long? = if (store.kind == RecStorage.SMB) { { null } } else store::freeBytes
     return try {
         suspend fun run(url: String) = capture.capture(streamRequest(url, p.userAgent, p.login()), out, Long.MAX_VALUE,
-            free, wholeFile = true, from = from) { b -> runBlocking { dao.setBytes(id, from + b) } }
-        var end = if (links != null) run(links[0]) else shared.capture(ch.id, out, row.scheduledEnd, free, { b -> runBlocking { dao.setBytes(id, b) } }) {
+            free, wholeFile = true, from = from) { b -> runBlocking { dao.setBytes(id, from + b - before) } }
+        var end = if (links != null) run(links[0]) else shared.capture(ch.id, out, row.scheduledEnd, free, { b -> runBlocking { dao.setBytes(id, b - before) } }) {
             streamRequest(resolve(ch.streamUrl), p.userAgent, p.login())
         }
         // Catch-up's second link form, when the panel refuses the first (as the player does).
@@ -92,11 +115,22 @@ suspend fun runRecording(id: Long, db: AppDatabase, store: RecordingStore, captu
 
 fun RecStorage.label() = when (this) { RecStorage.INTERNAL -> "internal storage"; RecStorage.USB -> "the USB drive"; RecStorage.SMB -> "the network share" }
 
-private class Counting(out: OutputStream) : FilterOutputStream(out) {
+/** Counts what is written. A drive that refuses a bigger file: [next] gets the bytes counted so far, and gives the file to go on in with
+ *  how many of the refused piece's bytes the old one still took; null = it can't. */
+private class Parts(out: OutputStream, private val next: (Long) -> Pair<OutputStream, Int>?) : FilterOutputStream(out) {
     var count = 0L
         private set
-    override fun write(b: Int) { out.write(b); count++ }
-    override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len); count += len }
+    override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
+    override fun write(b: ByteArray, off: Int, len: Int) {
+        try { out.write(b, off, len) } catch (e: IOException) {
+            if (!e.message.orEmpty().let { "EFBIG" in it || "too large" in it }) throw e
+            val (stream, taken) = next(count) ?: throw e
+            runCatching { out.close() }
+            out = stream
+            out.write(b, off + taken, len - taken)
+        }
+        count += len
+    }
 }
 
 private const val TAG = "IptvRecord"

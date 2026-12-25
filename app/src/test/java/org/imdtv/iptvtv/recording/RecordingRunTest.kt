@@ -70,6 +70,30 @@ class RecordingRunTest {
         assertEquals("UA", server.takeRequest().getHeader("User-Agent"))
     }
 
+    /** A FAT32 drive: no file over [LIMIT] bytes, and the write that reaches it goes in part-way. */
+    @Test fun goesOnInAnotherFileWhenTheDriveTakesNoBigger() = runTest {
+        val id = recording(); val most = 5 * MiB / 2 + 100
+        val real = store()
+        val small = object : RecordingStore by real {
+            override fun size(location: String) = real.size(location)
+            override fun create(fileName: String): Pair<String, java.io.OutputStream> { val (at, o) = real.create(fileName); return at to object : java.io.OutputStream() {
+                var n = 0
+                override fun write(b: Int) = error("not used")
+                override fun write(b: ByteArray, off: Int, len: Int) { val fits = minOf(len, most - n); o.write(b, off, fits); n += fits; if (fits < len) throw java.io.IOException("write failed: EFBIG (File too large)") }
+                override fun close() = o.close()
+            } }
+        }
+        val data = ByteArray(6 * MiB) { (it / 1000).toByte() }; var served = 0
+        server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
+            override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse { if (served++ > 0) now += 3_600_000; return MockResponse().setBody(Buffer().write(data)) } }
+        assertEquals(RecStatus.DONE, runRecording(id, db, small, capture(), SharedCapture(capture()) { now }, otherStreams = { false }, now = { now }))
+        val parts = db.recordingDao().withStatus(RecStatus.DONE).sortedBy { it.title }
+        assertEquals(listOf("News (1)", "News (2)", "News (3)"), parts.map { it.title }); assertEquals(id, parts.last().id)
+        val files = parts.map { File(it.location!!).readBytes() }
+        assertEquals(files.map { it.size.toLong() }, parts.map { it.bytes })
+        org.junit.Assert.assertArrayEquals(data, files.reduce { x, y -> x + y }.copyOf(data.size))
+    }
+
     @Test fun drmChannelFailsWithoutFileOrRequest() = runTest {
         val id = recording(drmType = "clearkey")
         assertEquals(RecStatus.FAILED, run(id))

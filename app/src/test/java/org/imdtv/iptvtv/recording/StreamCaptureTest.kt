@@ -109,6 +109,37 @@ class StreamCaptureTest {
         assertEquals(3000, out.size())
     }
 
+    private fun file(name: String) = javaClass.getResourceAsStream("/hls/$name")!!.readBytes()
+    private fun packets(b: ByteArray, pid: Int) = b.indices.step(188).count { ((b[it + 1].toInt() and 0x1F) shl 8 or (b[it + 2].toInt() and 0xFF)) == pid }
+
+    /** The sound in a playlist of its own, one segment behind the picture's. */
+    @Test fun soundOfItsOwnIsPutIn() = runTest {
+        var polls = 0
+        val master = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",NAME=\"Other\",URI=\"no.m3u8\"\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",NAME=\"English\",DEFAULT=YES,URI=\"a.m3u8\"\n" +
+            "#EXT-X-STREAM-INF:BANDWIDTH=100,AUDIO=\"a\"\nv.m3u8\n"
+        fun media(k: String, n: Int, end: Boolean) = "#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXT-X-MEDIA-SEQUENCE:0\n" + (0 until n).joinToString("") { "#EXTINF:1,\n$k$it.ts\n" } + if (end) "#EXT-X-ENDLIST\n" else ""
+        route = { r -> val name = r.path!!.substringAfterLast('/')
+            when (name) {
+                "m.m3u8" -> MockResponse().setBody(master)
+                "v.m3u8" -> { polls++; MockResponse().setBody(media("v", minOf(polls + 1, 4), polls >= 5)) }
+                "a.m3u8" -> MockResponse().setBody(media("a", minOf(polls, 4), polls >= 5))
+                else -> body(file(name))
+            } }
+        assertEquals(CaptureEnd.StreamLost, run("/live/m.m3u8"))
+        val got = out.toByteArray()
+        assertEquals("the whole picture", (0..3).sumOf { packets(file("v$it.ts"), 0x100) }, packets(got, 0x100))
+        assertTrue("sound for all of it: ${packets(got, 0x1A00)}", packets(got, 0x1A00) >= 60)
+        System.getenv("KEEP_TS")?.let { java.io.File(it).writeBytes(got) }
+    }
+
+    @Test fun aGapInTheConnectionAtTheStartIsWaitedOut() = runTest {
+        var n = 0
+        route = { if (n++ < 2) MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST) else body(bytes(MiB, 1)) }
+        assertEquals(CaptureEnd.Finished, run("/live/1.ts", stopAt = 1L * MiB)); assertEquals(MiB, out.size())
+        n = Int.MIN_VALUE; out.reset(); now = 0
+        assertEquals("nothing for a minute", CaptureEnd.Refused(null), run("/live/1.ts"))
+    }
+
     @Test fun firstRequestErrorIsRefused() = runTest {
         route = { MockResponse().setResponseCode(403) }
         assertEquals(CaptureEnd.Refused(403), run("/live/1.ts"))
