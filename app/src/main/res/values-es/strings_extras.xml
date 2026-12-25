@@ -107,7 +107,7 @@
     <string name="dl_f_place">No se puede acceder a la unidad o carpeta. Vuelve a conectarla o elige otro lugar.</string>
     <string name="sound_title">Sonido en segundo plano</string>
     <string name="sound_expl">El sonido sigue al bloquear el teléfono o abrir otra app</string>
-    <string name="sound_only">Solo sonido</string>
+    <string name="sound_only">Reproducir en segundo plano</string>
     <string name="sound_stop">Detener</string>
     <string name="multi_phone_hint">Toca una imagen para oírla. Toca dos veces para verla a pantalla completa.</string>
     <string name="multi_none">No hay canales aquí</string>

@@ -107,7 +107,7 @@
     <string name="dl_f_place">Kan de schijf of map niet bereiken. Sluit hem weer aan of kies een andere plek.</string>
     <string name="sound_title">Geluid op de achtergrond</string>
     <string name="sound_expl">Het geluid gaat door als je de telefoon vergrendelt of een andere app opent</string>
-    <string name="sound_only">Alleen geluid</string>
+    <string name="sound_only">Op de achtergrond afspelen</string>
     <string name="sound_stop">Stoppen</string>
     <string name="multi_phone_hint">Tik op een beeld voor het geluid. Tik twee keer voor volledig scherm.</string>
     <string name="multi_none">Geen zenders hier</string>

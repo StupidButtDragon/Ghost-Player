@@ -107,7 +107,7 @@
     <string name="dl_f_place">ドライブまたはフォルダにアクセスできません。接続し直すか、別の場所を選んでください。</string>
     <string name="sound_title">バックグラウンド再生</string>
     <string name="sound_expl">画面をロックしたり別のアプリを開いたりしても音声が続きます</string>
-    <string name="sound_only">音声のみ</string>
+    <string name="sound_only">バックグラウンド再生</string>
     <string name="sound_stop">停止</string>
     <string name="multi_phone_hint">画面をタップするとその音声が流れます。2回タップで全画面になります。</string>
     <string name="multi_none">チャンネルがありません</string>

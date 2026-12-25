@@ -107,7 +107,7 @@
     <string name="dl_f_place">Sürücüye veya klasöre ulaşılamıyor. Yeniden bağlayın ya da başka bir yer seçin.</string>
     <string name="sound_title">Arka Planda Ses</string>
     <string name="sound_expl">Telefonu kilitlediğinizde veya başka uygulama açtığınızda ses devam eder</string>
-    <string name="sound_only">Yalnızca Ses</string>
+    <string name="sound_only">Arka Planda Oynat</string>
     <string name="sound_stop">Durdur</string>
     <string name="multi_phone_hint">Sesini duymak için bir görüntüye dokunun. Tam ekran için iki kez dokunun.</string>
     <string name="multi_none">Burada kanal yok</string>

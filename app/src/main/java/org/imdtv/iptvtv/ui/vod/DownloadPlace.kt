@@ -38,6 +38,8 @@ import org.imdtv.iptvtv.data.settings.AppSettings
 import org.imdtv.iptvtv.recording.RecStorage
 import org.imdtv.iptvtv.ui.MenuFrame
 import org.imdtv.iptvtv.ui.MenuItem
+import org.imdtv.iptvtv.ui.phone.Sheet
+import org.imdtv.iptvtv.ui.phone.SheetRow
 import org.imdtv.iptvtv.ui.theme.LocalTheme
 import java.io.File
 
@@ -72,7 +74,7 @@ internal fun canPickFolder(context: Context): Boolean =
 
 /** Save Downloads To: draws [row] with the place in use, and the choice when it is pressed. */
 @Composable
-internal fun DownloadPlaceChoice(row: @Composable (value: String, onClick: () -> Unit) -> Unit) {
+internal fun DownloadPlaceChoice(/** On the phone layout's own page: a sheet instead of the TV's menu. */ phone: Boolean = false, row: @Composable (value: String, onClick: () -> Unit) -> Unit) {
     val context = LocalContext.current
     val c = (context.applicationContext as IptvApp).container
     val s by c.settings.settings.collectAsState(AppSettings())
@@ -85,13 +87,18 @@ internal fun DownloadPlaceChoice(row: @Composable (value: String, onClick: () ->
     }
     row(when { now == null -> ""; now.gone -> stringResource(R.string.dl_to_gone, now.name); else -> now.name }) { open = true }
     val list = places
-    if (open && list != null) MenuFrame(stringResource(R.string.dl_to), onDismiss = { open = false }) { first ->
+    val canPick = remember { canPickFolder(context) }
+    fun choose() { open = false; runCatching { pick.launch(null) }.onFailure { android.widget.Toast.makeText(context, R.string.dl_to_no_picker, android.widget.Toast.LENGTH_LONG).show() } }
+    if (open && list != null && phone) Sheet(stringResource(R.string.dl_to), { open = false }) {
+        Text(stringResource(R.string.dl_to_note), fontSize = 13.sp, lineHeight = 17.sp, color = LocalTheme.current.colors.muted, modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 6.dp))
+        list.forEach { p -> SheetRow(p.name, selected = p == now, note = if (p.gone) stringResource(R.string.dl_f_place) else p.free?.let { stringResource(R.string.dl_free, Formatter.formatShortFileSize(context, it)) }) { if (!p.gone) use(p.to) } }
+        if (canPick) SheetRow(stringResource(R.string.dl_to_choose)) { choose() }
+    } else if (open && list != null) MenuFrame(stringResource(R.string.dl_to), onDismiss = { open = false }) { first ->
         Text(stringResource(R.string.dl_to_note), fontSize = 13.sp, lineHeight = 17.sp, color = LocalTheme.current.colors.muted, modifier = Modifier.padding(bottom = 6.dp))
         list.forEach { p ->
             MenuItem((if (p == now) "✓  " else "     ") + p.name, if (p == now) Modifier.focusRequester(first) else Modifier, enabled = !p.gone,
                 note = if (p.gone) stringResource(R.string.dl_f_place) else p.free?.let { stringResource(R.string.dl_free, Formatter.formatShortFileSize(context, it)) }) { use(p.to) }
         }
-        if (remember { canPickFolder(context) }) MenuItem("     " + stringResource(R.string.dl_to_choose), Modifier) { open = false
-            runCatching { pick.launch(null) }.onFailure { android.widget.Toast.makeText(context, R.string.dl_to_no_picker, android.widget.Toast.LENGTH_LONG).show() } }
+        if (canPick) MenuItem("     " + stringResource(R.string.dl_to_choose), Modifier) { choose() }
     }
 }

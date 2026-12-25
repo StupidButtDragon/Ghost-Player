@@ -83,6 +83,8 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // All 1,200 run in one process; Gradle's own 512 MB runs out near the end.
+        unitTests.all { it.maxHeapSize = "2g" }
     }
     sourceSets {
         // Robolectric only sees merged app assets, not test assets; debug-only so release ships without them.

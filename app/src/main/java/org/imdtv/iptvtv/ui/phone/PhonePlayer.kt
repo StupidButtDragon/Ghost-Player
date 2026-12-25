@@ -164,7 +164,7 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
         if (controls && hint == null) Controls(
             title = name, live = live, ch = ch, now = now, isLive = screen.live, at = at, length = length, running = running, behind = behind.takeIf { shifting }, buffering = buffering && failed == null,
             fav = ch?.id in favs, onBack = onBack, onToggle = ::toggle, onStep = { d -> if (screen.live) { live.zapBy(d); poke() } else skip(d) }, onSeek = { player.seekTo(it); read(); poke() },
-            onLive = { pm.shiftToLive(); read(); poke() }, onPip = onPip.takeIf { canPip }, onPanel = { panel = it }, onScreenOff = { controls = false; pm.screenOff.value = true }, onSound = onSound, sleeping = sleepAt != null, skipSecs = { pm.skipMs(it, 10_000) / 1000 },
+            onLive = { pm.shiftToLive(); read(); poke() }, onPip = onPip.takeIf { canPip }, onPanel = { panel = it }, onScreenOff = { controls = false; pm.screenOff.value = true }, onSound = onSound, onTouch = ::poke, sleeping = sleepAt != null, skipSecs = { pm.skipMs(it, 10_000) / 1000 },
         )
 
         // Skip intro, and the next episode in the last ten seconds: as on the TV, with the same switches in Settings.
@@ -219,7 +219,7 @@ internal fun PhonePlayer(m: PhoneModels, screen: Screen.Player, onBack: () -> Un
 
 @Composable
 private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEntity?, now: Long, isLive: Boolean, at: Long, length: Long, running: Boolean, behind: Long?, buffering: Boolean, fav: Boolean,
-                              onBack: () -> Unit, onToggle: () -> Unit, onStep: (Int) -> Unit, onSeek: (Long) -> Unit, onLive: () -> Unit, onPip: (() -> Unit)?, onPanel: (Panel) -> Unit, onScreenOff: () -> Unit, onSound: () -> Unit, sleeping: Boolean, skipSecs: (Int) -> Long) {
+                              onBack: () -> Unit, onToggle: () -> Unit, onStep: (Int) -> Unit, onSeek: (Long) -> Unit, onLive: () -> Unit, onPip: (() -> Unit)?, onPanel: (Panel) -> Unit, onScreenOff: () -> Unit, onSound: () -> Unit, onTouch: () -> Unit, sleeping: Boolean, skipSecs: (Int) -> Long) {
     val c = LocalTheme.current.colors
     val logos by live.logoSource.collectAsState()
     val on by produceState<List<GuideProgramme>>(emptyList(), ch?.id, now) { value = ch?.let { live.programmesNow(listOf(it))[it.id] }.orEmpty() }
@@ -272,7 +272,10 @@ private fun BoxScope.Controls(title: String, live: LiveViewModel, ch: ChannelEnt
             SeekBar(part, Modifier.weight(1f).padding(horizontal = 10.dp), enabled = length > 0, onDrag = { drag = it }) { onSeek((it * length).toLong()); drag = null }
             Text(timeLabel(length), fontSize = 13.sp, color = Color.White)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // The buttons don't go while a finger is moving through them.
+        val chips = rememberScrollState()
+        LaunchedEffect(chips.isScrollInProgress) { while (chips.isScrollInProgress) { onTouch(); delay(1_000) }; onTouch() }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp).horizontalScroll(chips), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (ch != null) Chip(stringResource(R.string.vod_search_channels)) { onPanel(Panel.CHANNELS) }
             if (ch != null && live.thisGame.collectAsState().value != null) Chip(stringResource(R.string.game_title)) { onPanel(Panel.GAME) }
             Chip(stringResource(R.string.live_menu_audio_title)) { onPanel(Panel.AUDIO) }

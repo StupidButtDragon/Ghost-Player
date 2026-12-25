@@ -107,7 +107,7 @@
     <string name="dl_f_place">Δεν είναι προσβάσιμη η μονάδα ή ο φάκελος. Σύνδεσέ τη ξανά ή διάλεξε άλλη θέση.</string>
     <string name="sound_title">Ήχος στο παρασκήνιο</string>
     <string name="sound_expl">Ο ήχος συνεχίζει όταν κλειδώνεις το κινητό ή ανοίγεις άλλη εφαρμογή</string>
-    <string name="sound_only">Μόνο ήχος</string>
+    <string name="sound_only">Αναπαραγωγή στο παρασκήνιο</string>
     <string name="sound_stop">Διακοπή</string>
     <string name="multi_phone_hint">Πάτησε μια εικόνα για τον ήχο της. Πάτησε δύο φορές για πλήρη οθόνη.</string>
     <string name="multi_none">Δεν υπάρχουν κανάλια εδώ</string>

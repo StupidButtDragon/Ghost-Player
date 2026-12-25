@@ -107,7 +107,7 @@
     <string name="dl_f_place">Laufwerk oder Ordner nicht erreichbar. Schließe es wieder an oder wähle einen anderen Ort.</string>
     <string name="sound_title">Ton im Hintergrund</string>
     <string name="sound_expl">Der Ton läuft weiter, wenn du das Handy sperrst oder eine andere App öffnest</string>
-    <string name="sound_only">Nur Ton</string>
+    <string name="sound_only">Im Hintergrund abspielen</string>
     <string name="sound_stop">Stopp</string>
     <string name="multi_phone_hint">Tippe auf ein Bild für seinen Ton. Tippe zweimal für Vollbild.</string>
     <string name="multi_none">Keine Sender hier</string>
