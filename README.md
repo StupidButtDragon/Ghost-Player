@@ -10,6 +10,26 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 
 Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.
 
+## Screenshots
+
+### On the TV
+
+<img src="docs/screenshots/tv-guide.webp" width="100%" alt="The TV guide, with the channel playing behind it">
+
+| Movies | Choose the quality |
+|:---:|:---:|
+| <img src="docs/screenshots/tv-movies.webp" width="100%" alt="Movies in rows by category"> | <img src="docs/screenshots/tv-quality.webp" width="100%" alt="A pop-up asking which quality to play"> |
+| **Series** | **On Soon** |
+| <img src="docs/screenshots/tv-series.webp" width="100%" alt="A series page with seasons and episodes"> | <img src="docs/screenshots/tv-on-soon.webp" width="100%" alt="What just started or starts soon, by kind"> |
+
+### On a phone
+
+| Live TV | TV guide | Movies and series |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/phone-live.webp" width="100%" alt="Live TV on a phone"> | <img src="docs/screenshots/phone-guide.webp" width="100%" alt="The TV guide on a phone"> | <img src="docs/screenshots/phone-movies.webp" width="100%" alt="Movies on a phone"> |
+
+The channels, films and artwork shown are made up for these pictures. The app comes with no content.
+
 ## Install
 
 ### Downloader code: `8877900`
