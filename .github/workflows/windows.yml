@@ -1,0 +1,59 @@
+# Builds the Windows app's installer on Windows, walks through the installed app against a pretend provider, and puts the installer in a
+# DRAFT release, which only the repository's owner sees until they publish it. Never marked "latest": the Android app updates from that.
+name: Windows
+on:
+  push:
+    branches: ["**"]
+    paths: ["desktop/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: echo "VERSION=$(sed -n 's/^val appVersion = "\(.*\)"$/\1/p' desktop/build.gradle.kts)" >> "$GITHUB_ENV"
+      - run: ./gradlew -p desktop test packageExe --no-daemon
+      - name: Installer
+        run: |
+          mkdir out && cp desktop/build/compose/binaries/main/exe/*.exe "out/ghost-cable-tv-windows-$VERSION.exe" && ls -la out
+      - name: Install it as a user would
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Get-Item out\*.exe).FullName -ArgumentList '/quiet' -Wait -PassThru
+          "installer: $($p.ExitCode)"
+          $exe = Get-ChildItem "$env:LOCALAPPDATA","$env:ProgramFiles" -Recurse -Depth 3 -Filter "Ghost Cable TV.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw "not installed" }
+          "GHOST_EXE=$($exe.FullName)" | Out-File $env:GITHUB_ENV -Append; $exe.FullName
+      - name: Walk through the installed app
+        run: |
+          python desktop/ci/provider.py 8765 & P=$!
+          export GHOST_DATA="$(cygpath -w "$PWD/data")" GHOST_SELF_TEST="$(cygpath -w "$PWD/walk")" GHOST_SELF_TEST_SERVER=http://127.0.0.1:8765
+          timeout 300 "$(cygpath -u "$GHOST_EXE")" || echo "exit $?"
+          kill $P; cat walk/result.txt; cat data/log.txt; grep -q "ALL OK" walk/result.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-${{ env.VERSION }}
+          path: |
+            out
+            walk
+            data/log.txt
+      - name: Draft release
+        run: |
+          printf 'A test version of Ghost Cable TV for Windows 10 and 11 (64-bit).\n\nNew: SportsHub, catch-up (watch or save programmes that are over), and recording while the app is open.\n\nWindows may say "Windows protected your PC", as the app is not signed with a paid certificate: choose More info, then Run anyway.\n' > notes.md
+          gh release view "windows-v$VERSION" --json isDraft --jq .isDraft > draft.txt 2>/dev/null || true
+          if grep -q false draft.txt; then echo "::notice::windows-v$VERSION is published. Raise appVersion to release again."; exit 0; fi
+          if grep -q true draft.txt; then gh release upload "windows-v$VERSION" out/*.exe --clobber
+          else gh release create "windows-v$VERSION" out/*.exe --draft --prerelease --latest=false --target "$GITHUB_SHA" --title "Ghost Cable TV for Windows $VERSION (test)" --notes-file notes.md; fi

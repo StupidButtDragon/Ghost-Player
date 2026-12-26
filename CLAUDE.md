@@ -28,3 +28,8 @@ apps offer it within an hour of being opened. Only push to `main` what users sho
 Downloader code 8877900 (AFTVnews) is meant to point to `releases/latest/download/ghost-cable-tv.apk`: never drop or rename that file.
 
 Never commit the signing key, change `applicationId`, or remove the credit to the original (LICENSE, NOTICE, About).
+
+## The Windows app (`desktop/`)
+- Its own Gradle build (`./gradlew -p desktop run|test`); it compiles some of the Android app's files in place (`sharedFiles` in `desktop/build.gradle.kts`), with small stand-ins in `src/shims`. Moving or renaming one of those files breaks it.
+- Its version is `appVersion` in `desktop/build.gradle.kts`. `.github/workflows/windows.yml` builds, installs and walks through it on Windows, then makes a **draft** release `windows-v<version>`. Never mark a Windows release as latest: the Android app updates from GitHub's latest release.
+- Try it here without a provider: `desktop/ci/provider.py` plus `GHOST_SELF_TEST` (see `SelfTest.kt`).
