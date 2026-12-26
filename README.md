@@ -39,6 +39,8 @@ Every version is described in [What's new](CHANGELOG.md).
 | <img src="docs/screenshots/tv-download.webp" width="100%" alt="A menu to download one episode or the whole season"> | <img src="docs/screenshots/tv-downloads.webp" width="100%" alt="The Downloads page, with one episode downloading and others waiting"> |
 | **Your own lists** | **Profiles, with one for kids** |
 | <img src="docs/screenshots/tv-lists.webp" width="100%" alt="A list called For the weekend at the top of Movies"> | <img src="docs/screenshots/tv-profiles.webp" width="100%" alt="Choosing who is watching: Main or Kids"> |
+| **SportsHub** | **Subtitle Timing** |
+| <img src="docs/screenshots/tv-sportshub.webp" width="100%" alt="SportsHub with the day's games and scores by league, and a live game playing on the channel that shows it"> | <img src="docs/screenshots/tv-subtitle-timing.webp" width="100%" alt="A menu over a film to show its subtitles earlier or later"> |
 
 ### On a phone
 
@@ -48,7 +50,7 @@ Every version is described in [What's new](CHANGELOG.md).
 | **Home** | **Film page** | **Downloads** |
 | <img src="docs/screenshots/phone-home.webp" width="100%" alt="Home on a phone, with the watchlist, a list and downloads"> | <img src="docs/screenshots/phone-film.webp" width="100%" alt="A film page on a phone, with Play and Download"> | <img src="docs/screenshots/phone-downloads.webp" width="100%" alt="Downloads on a phone"> |
 
-The channels, films and artwork shown are made up for these pictures. The app comes with no content.
+The channels, films, teams and artwork shown are made up for these pictures. The app comes with no content.
 
 ## Install
 
