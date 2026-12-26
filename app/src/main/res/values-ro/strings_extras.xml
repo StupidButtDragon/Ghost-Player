@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Acolo nu se pot salva fișiere, așa că nu a fost ales. Alege alt dosar sau altă unitate.</string>
     <string name="one_poster">Un poster pe film</string>
     <string name="one_poster_expl">Copiile HD, 4K și altele ale unui film dintr-o categorie au un singur poster. La redare ești întrebat pe care o vrei.</string>
+    <string name="sports_missing">Lipsește un meci? Adaugă competiții</string>
 </resources>

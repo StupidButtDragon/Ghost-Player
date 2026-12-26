@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Det går inte att spara filer där, så platsen valdes inte. Välj en annan mapp eller enhet.</string>
     <string name="one_poster">En affisch per film</string>
     <string name="one_poster_expl">HD-, 4K- och andra kopior av en film i en kategori delar affisch. Vid uppspelning får du välja vilken du vill se.</string>
+    <string name="sports_missing">Saknas en match? Lägg till tävlingar</string>
 </resources>

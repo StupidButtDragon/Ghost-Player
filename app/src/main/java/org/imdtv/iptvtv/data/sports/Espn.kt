@@ -45,8 +45,10 @@ data class League(val sport: Sport, val slug: String, val name: String, val regi
                   val query: String = "",
                   /** Its ESPN team ids are another league's in the same sport (WNBA 20 = the Dream, NBA 20 = the 76ers): favourites keep them apart. */
                   val ownIds: Boolean = false,
-                  /** With the shared TheSportsDB key, asked for only in its own sport or once followed: All sports would take minutes to fill. */
+                  /** Asked for only in its own sport or once followed: All sports would take minutes to fill with the shared TheSportsDB key, and a college day is long. */
                   val extra: Boolean = false) {
+    /** Followed only, or not in All sports until it is: a team of its starred follows it too. */
+    val tucked get() = optIn || extra
     val sdb get() = sdbWords != null
     val id get() = "${sport.key}/$slug"
 }
@@ -133,19 +135,19 @@ val LEAGUES = listOf(
     League(Sport.F1, "f1", "Formula 1", table = true),
     // #68: US college sports (followed only: dozens of games a day), golf tours (a leaderboard, like F1) and UFC (a card of fights).
     // #87: the whole of Division I (FBS + FCS, 104 games on 31 Oct 2026); ESPN's default day is FBS only (47).
-    League(Sport.AMERICAN_FOOTBALL, "college-football", "College Football", table = false, optIn = true, query = "&groups=90&limit=400"),
-    League(Sport.BASKETBALL, "mens-college-basketball", "Men's College Basketball", table = false, optIn = true, query = ALL_COLLEGES),
+    League(Sport.AMERICAN_FOOTBALL, "college-football", "College Football", table = false, extra = true, query = "&groups=90&limit=400"),
+    League(Sport.BASKETBALL, "mens-college-basketball", "Men's College Basketball", table = false, extra = true, query = ALL_COLLEGES),
     League(Sport.BASKETBALL, "fiba", "FIBA World Cup", Region.INTERNATIONAL, cup = true, optIn = true),
-    League(Sport.BASKETBALL, "womens-college-basketball", "Women's College Basketball", table = false, optIn = true, query = ALL_COLLEGES),
+    League(Sport.BASKETBALL, "womens-college-basketball", "Women's College Basketball", table = false, extra = true, query = ALL_COLLEGES),
     // #89: more NCAA sports; ESPN's default day already has every game of these.
-    League(Sport.HOCKEY, "mens-college-hockey", "Men's College Hockey", table = false, optIn = true),
-    League(Sport.HOCKEY, "womens-college-hockey", "Women's College Hockey", table = false, optIn = true),
+    League(Sport.HOCKEY, "mens-college-hockey", "Men's College Hockey", table = false, extra = true),
+    League(Sport.HOCKEY, "womens-college-hockey", "Women's College Hockey", table = false, extra = true),
     League(Sport.BASEBALL, "college-baseball", "College Baseball", table = false, optIn = true),
     League(Sport.FOOTBALL, "usa.ncaa.m.1", "NCAA Men's Soccer", Region.USA, table = false, optIn = true),
     League(Sport.FOOTBALL, "usa.ncaa.w.1", "NCAA Women's Soccer", Region.USA, table = false, optIn = true),
     // flchamp89 (#89): ESPN lists no lacrosse teams out of season, so Favourite teams may be empty until it starts (February).
-    League(Sport.LACROSSE, "mens-college-lacrosse", "Men's College Lacrosse", table = false, optIn = true),
-    League(Sport.LACROSSE, "womens-college-lacrosse", "Women's College Lacrosse", table = false, optIn = true),
+    League(Sport.LACROSSE, "mens-college-lacrosse", "Men's College Lacrosse", table = false, extra = true),
+    League(Sport.LACROSSE, "womens-college-lacrosse", "Women's College Lacrosse", table = false, extra = true),
     League(Sport.GOLF, "pga", "PGA Tour", table = false), League(Sport.GOLF, "eur", "DP World Tour", table = false),
     League(Sport.GOLF, "lpga", "LPGA Tour", table = false),
     League(Sport.TENNIS, "atp", "ATP"), League(Sport.TENNIS, "wta", "WTA"),
@@ -187,13 +189,13 @@ val LEAGUES = listOf(
     extra("afc.cup", "AFC Champions League Two", Region.ASIA, cup = true, table = true), extra("concacaf.leagues.cup", "Leagues Cup", Region.INTERNATIONAL, cup = true, table = true),
     League(Sport.HOCKEY, "olympics-mens-ice-hockey", "Olympic Men's Ice Hockey", cup = true, table = true, optIn = true, ownIds = true),
     League(Sport.HOCKEY, "olympics-womens-ice-hockey", "Olympic Women's Ice Hockey", cup = true, table = true, optIn = true, ownIds = true),
-    League(Sport.MMA, "ofc", "ONE Championship", table = false, optIn = true),
+    League(Sport.MMA, "ofc", "ONE Championship", table = false, extra = true),
     League(Sport.BASEBALL, "world-baseball-classic", "World Baseball Classic", cup = true, optIn = true, ownIds = true),
-    League(Sport.RUGBY, "242041", "Super Rugby Pacific", Region.INTERNATIONAL, optIn = true),
-    League(Sport.RUGBY, "289234", "International Test Matches", Region.INTERNATIONAL, cup = true, optIn = true),
+    League(Sport.RUGBY, "242041", "Super Rugby Pacific", Region.INTERNATIONAL, extra = true),
+    League(Sport.RUGBY, "289234", "International Test Matches", Region.INTERNATIONAL, cup = true, extra = true),
     League(Sport.RUGBY, "268565", "British and Irish Lions Tour", Region.INTERNATIONAL, cup = true, optIn = true),
-    League(Sport.RUGBY, "289237", "Women's Rugby World Cup", Region.INTERNATIONAL, cup = true, table = true, optIn = true),
-    League(Sport.LACROSSE, "nll", "National Lacrosse League", table = false, optIn = true),
+    League(Sport.RUGBY, "289237", "Women's Rugby World Cup", Region.INTERNATIONAL, cup = true, table = true, extra = true),
+    League(Sport.LACROSSE, "nll", "National Lacrosse League", table = false, extra = true),
     // 1.9.0: leagues missing from their sports. Women's and Canadian junior hockey, asked for by a user (23 Dec 2026).
     League(Sport.HOCKEY, "pwhl", "PWHL", Region.NONE, ownIds = true),
     more(Sport.HOCKEY, "5159", "OHL (CHL)", "hockey").copy(region = Region.CANADA), more(Sport.HOCKEY, "5160", "WHL (CHL)", "hockey").copy(region = Region.CANADA),
@@ -209,7 +211,7 @@ val LEAGUES = listOf(
     more(Sport.AMERICAN_FOOTBALL, "5350", "U Sports Football", "american football").copy(region = Region.CANADA), followed(Sport.AMERICAN_FOOTBALL, "4471", "Indoor Football League", Region.USA, "american football"),
     followed(Sport.AMERICAN_FOOTBALL, "5877", "American Football League Europe", Region.EUROPE, "american football"), followed(Sport.AMERICAN_FOOTBALL, "5336", "German Football League", Region.GERMANY, "american football"),
     followed(Sport.AMERICAN_FOOTBALL, "5921", "LFA", Region.MEXICO, "american football"),
-    League(Sport.BASKETBALL, "nba-development", "NBA G League", Region.USA, optIn = true, ownIds = true), League(Sport.BASKETBALL, "nbl", "NBL", Region.AUSTRALIA, optIn = true, ownIds = true),
+    League(Sport.BASKETBALL, "nba-development", "NBA G League", Region.USA, extra = true, ownIds = true), League(Sport.BASKETBALL, "nbl", "NBL", Region.AUSTRALIA, extra = true, ownIds = true),
     more(Sport.BASKETBALL, "4546", "EuroLeague", "basketball").copy(region = Region.EUROPE), more(Sport.BASKETBALL, "5266", "Canadian Elite Basketball League", "basketball").copy(region = Region.CANADA),
     followed(Sport.BASKETBALL, "4408", "Liga ACB", Region.SPAIN, "basketball"), followed(Sport.BASKETBALL, "4433", "Lega Basket Serie A", Region.ITALY, "basketball"),
     followed(Sport.BASKETBALL, "4423", "Betclic Élite", Region.FRANCE, "basketball"), followed(Sport.BASKETBALL, "4441", "Basketball Bundesliga", Region.GERMANY, "basketball"),
@@ -305,6 +307,17 @@ val LEAGUES = listOf(
     // Cricket has no league list: one header feed of the current series.
     League(Sport.CRICKET, "header", "Cricket"),
 )
+
+/**
+ * The leagues whose games a day of [sports] shows: followed-only ones when followed, [League.extra] ones also when theirs is the only sport shown.
+ * Not followed, a college sport is ESPN's own pick (the top teams' games) rather than every game of the day.
+ */
+fun dayLeagues(sports: List<Sport>, followed: Set<String>, ownSportsDb: Boolean): List<League> = LEAGUES.mapNotNull { l -> when {
+    l.sport !in sports -> null
+    l.id in followed -> l
+    l.optIn || l.extra && sports.size != 1 && !(l.sdb && ownSportsDb) -> null
+    else -> if (l.query.isEmpty()) l else l.copy(query = "")
+} }
 
 fun leagueById(id: String) = LEAGUES.find { it.id == id }
 
@@ -724,6 +737,21 @@ internal fun localDay(at: Long, zone: java.time.ZoneId): LocalDate = Instant.ofE
 internal fun startsTheDayBefore(l: League, offsetHours: Int) = l.sport !in setOf(Sport.CRICKET, Sport.F1, Sport.GOLF, Sport.NASCAR, Sport.INDYCAR, Sport.TENNIS) && !l.sdb &&
     (offsetHours >= 4 || l.region.late && !(l.sport == Sport.RUGBY && l.region == Region.INTERNATIONAL))
 
+/**
+ * TheSportsDB's days are UTC ones: an evening in America is on the next of them, an early morning in Asia on the one before.
+ * That other day where [l]'s games here can be on it, else null (it's another request, and the shared key allows few).
+ */
+internal fun sdbOtherDay(l: League, day: LocalDate, offsetHours: Int): LocalDate? = when {
+    offsetHours <= -3 -> day.plusDays(1).takeIf { l.region.late }
+    offsetHours >= 4 || offsetHours > 0 && l.region.late -> day.minusDays(1)
+    else -> null
+}
+
+/** [day]'s games here, from TheSportsDB's day of that name ([own]) and the [other] one beside it. An event with no time belongs to its own date. */
+internal fun sdbLocalDay(own: List<Game>, more: List<Game>, day: LocalDate, other: LocalDate, zone: java.time.ZoneId): List<Game> =
+    // West of London the night before's games are dropped here; east of it a game after midnight stays on both days, as ESPN's do.
+    (own.filter { !it.timed || other < day || localDay(it.start, zone) == day } + more.filter { it.timed && localDay(it.start, zone) == day }).distinctBy { it.id }
+
 /** How long the day before's answer keeps: while one of its games ([spill], those on the day shown) is on, or about to be, not at all. */
 internal fun spillMaxAge(spill: List<Game>, now: Long): Long = when {
     spill.any { it.state != GameState.POST && it.start < now + 90_000 } -> 0L
@@ -1120,7 +1148,7 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
                     } else if (l.sport == Sport.F1) get("$site/${l.sport.path}/${l.slug}/scoreboard?dates=${DAY.format(day)}", cacheOnly, maxAge(l)).let { f ->
                         // The weekend comes whole: keep the sessions on this (local) day.
                         Fetched(parseRacing(f.value, l).filter { java.time.Instant.ofEpochMilli(it.start).atZone(java.time.ZoneId.systemDefault()).toLocalDate() == day }, f.updatedAt, f.stale)
-                    } else if (l.sdb) sdbDay(l, day, cacheOnly)
+                    } else if (l.sdb) sdbDay(l, day, cacheOnly, zone)
                     else get(board(l, day), cacheOnly, maxAge(l)).let {
                         fun games(root: JsonElement) = when (l.sport) { Sport.GOLF, Sport.NASCAR, Sport.INDYCAR -> parseGolf(root, l); Sport.MMA -> parseFights(root, l)
                             Sport.TENNIS -> parseTennis(root, l, day, zone); else -> parseScoreboard(root, l) }
@@ -1146,9 +1174,18 @@ class EspnClient(private val http: OkHttpClient, private val json: Json, private
     }
 
     /** TheSportsDB's day of [l] in as few requests as it can: its free key allows few a minute. */
-    private suspend fun sdbDay(l: League, day: LocalDate, cacheOnly: Boolean): Fetched<List<Game>> {
+    private suspend fun sdbDay(l: League, day: LocalDate, cacheOnly: Boolean, zone: java.time.ZoneId): Fetched<List<Game>> {
+        val own = sdbUtcDay(l, day, cacheOnly)
+        val next = sdbOtherDay(l, day, zone.rules.getOffset(Instant.now()).totalSeconds / 3600) ?: return own
+        // Past the shared key's limit it's left out; the limit's end asks again.
+        val more = runCatching { sdbUtcDay(l, next, cacheOnly) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrNull()
+        return Fetched(sdbLocalDay(own.value, more?.value.orEmpty(), day, next, zone), own.updatedAt, own.stale)
+    }
+
+    /** One of TheSportsDB's days, which are UTC ones. */
+    private suspend fun sdbUtcDay(l: League, day: LocalDate, cacheOnly: Boolean): Fetched<List<Game>> {
         val url = "$SDB/eventsday.php?d=$day&l=${l.slug}"
-        val today = LocalDate.now()
+        val today = LocalDate.now(java.time.ZoneOffset.UTC)
         val saved = runCatching { get(url, cacheOnly = true) }.getOrNull()?.let { parseSportsDb(it.value, l) }
         // One answer says which of the days ahead have nothing.
         if (!cacheOnly && day > today && saved.isNullOrEmpty()) runCatching { get("$SDB/eventsnextleague.php?id=${l.slug}", maxAgeMs = 12 * 3_600_000L) }.getOrNull()

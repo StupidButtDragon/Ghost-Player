@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Não é possível guardar ficheiros aí, por isso não foi escolhido. Escolha outra pasta ou unidade.</string>
     <string name="one_poster">Um cartaz por filme</string>
     <string name="one_poster_expl">As cópias HD, 4K e outras de um filme numa categoria partilham um cartaz. Ao reproduzir, é perguntado qual quer.</string>
+    <string name="sports_missing">Falta um jogo? Adicione competições</string>
 </resources>

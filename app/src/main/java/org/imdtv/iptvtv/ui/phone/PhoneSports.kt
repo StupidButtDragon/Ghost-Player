@@ -89,6 +89,7 @@ internal fun PhoneSports(vm: SportsViewModel, live: LiveViewModel, onMatch: (Gam
                 item("h$league") { Head(league ?: stringResource(R.string.live_rail_favourites)) }
                 items(list, key = { "${league ?: "*"}/${it.league.slug}/${it.id}" }) { g -> GameLine(g, vm.day(), teams) { onMatch(g) } }
             }
+            if (fetched != null) item("missing") { Box(Modifier.padding(horizontal = EDGE, vertical = 12.dp)) { Chip(stringResource(R.string.sports_missing)) { picks = true } } }
         }
     }
     if (pick) PickSheet(stringResource(R.string.live_tab_sports), listOf(stringResource(R.string.vod_all)) + own.map { sportName(it) }, if (every) 0 else own.indexOf(vm.sport(s)) + 1, { pick = false }) { i ->

@@ -108,9 +108,11 @@ class PhoneAppTest {
         wait("back") { vm.stack.value.last() == Screen.Live }
         tab(R.string.live_tv_guide); see("Show 2 on 1");
         wait("quiet off Live") { vm.player.playingUrl.value == null || !vm.player.player.isPlaying }
-        tap(hasText("Show 3 on 2") or hasAnyDescendant(hasText("Show 3 on 2"))); see("What happens in show 3.");
+        // The guide opens at now: early in an hour the next programme's middle is off the screen, late in it this one's is.
+        val n = if (System.currentTimeMillis() % hour < hour / 2) 2 else 3
+        tap(hasText("Show $n on 2") or hasAnyDescendant(hasText("Show $n on 2"))); see("What happens in show $n.");
         s.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        wait("closed") { !shown(hasText("What happens in show 3.")) || true }
+        wait("closed") { !shown(hasText("What happens in show $n.")) || true }
     }
 
     @Test fun moviesSearchAndSettings() {

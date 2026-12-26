@@ -465,8 +465,10 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
 
     // All matches: league sections; only this part scrolls, so the preview stays put.
     Box(Modifier.padding(start = 24.dp, top = 356.dp, end = 24.dp, bottom = 12.dp).fillMaxSize().panel().padding(horizontal = 12.dp, vertical = 6.dp)) {
-        if (fetched != null && all.isEmpty()) Text(stringResource(R.string.sports_no_games), fontSize = 12.sp,
-            color = colors.muted, modifier = Modifier.align(Alignment.Center))
+        if (fetched != null && all.isEmpty()) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.sports_no_games), fontSize = 12.sp, color = colors.muted)
+            Pill(stringResource(R.string.sports_missing)) { vm.page.value = SportsPage.LEAGUES }
+        }
         val sections = remember(all, s.sportsLeagues) { all.groupBy { it.league.sport.key + it.leagueName }.toList().map { (name, games) -> name to liveFirst(games) }
             .sortedBy { it.second.first().league.id !in s.sportsLeagues } }
         // Each league is exactly 76 dp (16 heading + 4 + 56 cards) and two plus their gap fill the panel, so no row is cut off at the bottom.
@@ -491,6 +493,7 @@ private fun androidx.compose.foundation.layout.BoxScope.GamesPage(vm: SportsView
                     }
                 }
             }
+            if (sections.isNotEmpty()) item("missing") { Pill(stringResource(R.string.sports_missing)) { vm.page.value = SportsPage.LEAGUES } }
         }
         }
     }
@@ -675,7 +678,7 @@ private fun TeamsPage(vm: SportsViewModel, s: AppSettings, sport: Sport) {
                         val on = s.sportsTeams.any { favouriteTeamKey(it) == id }
                         FocusBox({ vm.update { st -> st.copy(sportsTeams = if (on) st.sportsTeams.filterNot { favouriteTeamKey(it) == id }.toSet() else st.sportsTeams + key,
                             // A followed-only competition has no games to show until it's followed.
-                            sportsLeagues = league?.takeIf { !on && it.optIn }?.let { st.sportsLeagues + it.id } ?: st.sportsLeagues) } }, Modifier.onLongOk { league?.takeIf { sport != Sport.CRICKET }?.let { vm.openTeam(it, t) } }) { f ->
+                            sportsLeagues = league?.takeIf { !on && it.tucked }?.let { st.sportsLeagues + it.id } ?: st.sportsLeagues) } }, Modifier.onLongOk { league?.takeIf { sport != Sport.CRICKET }?.let { vm.openTeam(it, t) } }) { f ->
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White else colors.cell).padding(horizontal = 8.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Badge(t.logo, 20.dp)

@@ -150,7 +150,7 @@ internal fun TeamGamesPage(vm: SportsViewModel, s: AppSettings, onMatch: (Game) 
             Text(t.side.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, modifier = Modifier.padding(horizontal = 12.dp))
             Pill(stringResource(if (on) R.string.sports_fav_remove else R.string.sports_fav_add, t.side.short), Modifier.focusRequester(follow), selected = on) {
                 vm.update { st -> st.copy(sportsTeams = if (on) st.sportsTeams.filterNot { favouriteTeamKey(it) == key }.toSet() else st.sportsTeams + org.imdtv.iptvtv.data.sports.favouriteKey(t.league, t.side.id, t.side.name),
-                    sportsLeagues = if (!on && t.league.optIn) st.sportsLeagues + t.league.id else st.sportsLeagues) }
+                    sportsLeagues = if (!on && t.league.tucked) st.sportsLeagues + t.league.id else st.sportsLeagues) }
             }
         }
         val all = games.second

@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Daar kunnen geen bestanden worden opgeslagen, dus het is niet gekozen. Kies een andere map of schijf.</string>
     <string name="one_poster">Eén poster per film</string>
     <string name="one_poster_expl">HD-, 4K- en andere kopieën van een film in een categorie delen één poster. Bij het afspelen wordt gevraagd welke je wilt.</string>
+    <string name="sports_missing">Mis je een wedstrijd? Voeg competities toe</string>
 </resources>

@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Nie można tam zapisywać plików, więc miejsce nie zostało wybrane. Wybierz inny folder lub dysk.</string>
     <string name="one_poster">Jeden plakat na film</string>
     <string name="one_poster_expl">Kopie HD, 4K i inne filmu w jednej kategorii mają wspólny plakat. Przy odtwarzaniu aplikacja pyta, którą wybrać.</string>
+    <string name="sports_missing">Brakuje meczu? Dodaj rozgrywki</string>
 </resources>

@@ -5,5 +5,5 @@ https://github.com/ahXN00/OwnTV 4c909aa4260358ce5870fbe61a837d50cd1570ea
 https://github.com/ahXN00/OwnTV_Core 0e5002ff86f8952a1a2f2a43dd7179f0af19fd77
 https://github.com/ahXN00/OwnTV_Mobile bb7031db8e3b3849be3ccbaf88fd50bc7d390849
 https://github.com/Amitk2108/tiviate 3306280227f9b0b6183b1344accf7c0d84b4e45f extra
-https://github.com/NoXqc/VesperTV 4859183f03bef085a0e45ecca578d0693bf39e7b
-https://github.com/4gray/iptvnator 587e8fba25e75e1bab3ada6e26079948def80ef2 extra
+https://github.com/NoXqc/VesperTV 1700a863216e8864ddbcbdbdbd330b4e1bbfe346
+https://github.com/4gray/iptvnator 620ff508a2b478f6e49e107316f22767fdf96e7c extra

@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Atje nuk mund të ruhen skedarë, prandaj nuk u zgjodh. Zgjidh një dosje ose disk tjetër.</string>
     <string name="one_poster">Një poster për film</string>
     <string name="one_poster_expl">Kopjet HD, 4K e të tjera të një filmi në një kategori kanë një poster të vetëm. Gjatë luajtjes pyetesh cilën dëshiron.</string>
+    <string name="sports_missing">Mungon një ndeshje? Shto kompeticione</string>
 </resources>

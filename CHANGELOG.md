@@ -2,6 +2,13 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.15.1
+
+- Fixed: games were missing from SportsHub in North America, or showed on the next day. This hit evening games of the AHL, OHL, WHL, QMJHL, World Juniors and CFL, and WWE, AEW and boxing nights
+- **More games without following anything:** pick one sport and SportsHub now also shows college football and basketball, college hockey, the NBA G League, Australia's NBL, pro and college lacrosse, Super Rugby, rugby internationals and ONE Championship
+- **Missing a game?** A button at the end of the games opens the list of competitions, to add any that don't show by themselves
+- Starring a team now follows its competition too where that is needed, so its games also show under All
+
 ## 1.15.0
 
 - **Subtitle Timing:** make subtitles come earlier or later when they don't match the speech, for films, series and live TV. In the player's Subtitles menu, or the clock button beside it on a TV

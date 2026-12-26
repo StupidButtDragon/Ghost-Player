@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Lì non si possono salvare file, quindi non è stato scelto. Scegli un\'altra cartella o unità.</string>
     <string name="one_poster">Una locandina per film</string>
     <string name="one_poster_expl">Le copie HD, 4K e altre di un film in una categoria condividono una locandina. Alla riproduzione viene chiesto quale vuoi.</string>
+    <string name="sports_missing">Manca una partita? Aggiungi competizioni</string>
 </resources>

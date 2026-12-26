@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Can\'t save files there, so it wasn\'t chosen. Pick another folder or drive.</string>
     <string name="one_poster">One Poster per Film</string>
     <string name="one_poster_expl">HD, 4K and other copies of a film in one category share a poster. Playing it asks which one you want.</string>
+    <string name="sports_missing">Missing a game? Add competitions</string>
 </resources>

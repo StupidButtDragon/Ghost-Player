@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">No se pueden guardar archivos ahí, así que no se ha elegido. Elige otra carpeta o unidad.</string>
     <string name="one_poster">Un póster por película</string>
     <string name="one_poster_expl">Las copias en HD, 4K y otras de una película de una categoría comparten póster. Al reproducir se pregunta cuál quieres.</string>
+    <string name="sports_missing">¿Falta un partido? Añade competiciones</string>
 </resources>

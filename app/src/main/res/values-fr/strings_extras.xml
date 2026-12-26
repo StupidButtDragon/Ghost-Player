@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Impossible d\'y enregistrer des fichiers : cet emplacement n\'a pas été retenu. Choisissez un autre dossier ou lecteur.</string>
     <string name="one_poster">Une affiche par film</string>
     <string name="one_poster_expl">Les copies HD, 4K et autres d\'un film d\'une catégorie partagent une affiche. À la lecture, l\'app demande laquelle vous voulez.</string>
+    <string name="sports_missing">Il manque un match ? Ajoutez des compétitions</string>
 </resources>

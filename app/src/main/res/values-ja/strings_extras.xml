@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">そこにはファイルを保存できないため、選択されませんでした。別のフォルダーまたはドライブを選んでください。</string>
     <string name="one_poster">映画1本につきポスター1枚</string>
     <string name="one_poster_expl">同じカテゴリーにある映画のHD版、4K版などを1枚のポスターにまとめます。再生時にどれを見るか選べます。</string>
+    <string name="sports_missing">試合が見つからないときは大会を追加</string>
 </resources>

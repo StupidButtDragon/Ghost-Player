@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Oraya dosya kaydedilemiyor, bu yüzden seçilmedi. Başka bir klasör veya sürücü seç.</string>
     <string name="one_poster">Her film için tek afiş</string>
     <string name="one_poster_expl">Bir kategorideki filmin HD, 4K ve diğer kopyaları tek afişte toplanır. Oynatırken hangisini istediğin sorulur.</string>
+    <string name="sports_missing">Eksik maç mı var? Yarışma ekleyin</string>
 </resources>

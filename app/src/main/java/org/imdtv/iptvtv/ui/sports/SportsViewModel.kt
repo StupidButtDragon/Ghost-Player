@@ -102,14 +102,13 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
     fun star(l: League, t: Side, on: Boolean) = update { st ->
         val key = org.imdtv.iptvtv.data.sports.teamKey(l, t.id)
         st.copy(sportsTeams = if (on) st.sportsTeams + org.imdtv.iptvtv.data.sports.favouriteKey(l, t.id, t.name) else st.sportsTeams.filterNot { org.imdtv.iptvtv.data.sports.favouriteTeamKey(it) == key }.toSet(),
-            sportsLeagues = if (on && l.optIn) st.sportsLeagues + l.id else st.sportsLeagues)
+            sportsLeagues = if (on && l.tucked) st.sportsLeagues + l.id else st.sportsLeagues)
     }
 
     fun leagues(s: Sport) = LEAGUES.filter { it.sport == s }
 
     /** The leagues whose games a day shows: opt-in ones only when followed. */
-    private fun dayLeagues(s: List<Sport>) = LEAGUES.filter { it.sport in s }.filter { it.id in settings.value.sportsLeagues ||
-        !it.optIn && (!it.extra || s.size == 1 || espn.ownSportsDb) }
+    private fun dayLeagues(s: List<Sport>): List<League> = org.imdtv.iptvtv.data.sports.dayLeagues(s, settings.value.sportsLeagues, espn.ownSportsDb)
 
     fun day(): LocalDate = LocalDate.now().plusDays(dayOffset.value.toLong())
 
@@ -426,7 +425,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
 
     /** What the calendar covers: the favourite teams' and followed leagues' games; following nothing, one sport's main leagues. */
     fun calendarLeagues(sports: List<Sport>, s: AppSettings): List<League> = LEAGUES.filter { it.sport in sports && it.id in s.sportsLeagues }.ifEmpty {
-        if (sports.size != 1 || s.sportsTeams.any { it.startsWith(sports[0].key + ":") }) emptyList() else LEAGUES.filter { it.sport == sports[0] && !it.optIn && !it.cup }.take(2)
+        if (sports.size != 1 || s.sportsTeams.any { it.startsWith(sports[0].key + ":") }) emptyList() else LEAGUES.filter { it.sport == sports[0] && !it.tucked && !it.cup }.take(2)
     }.filter { org.imdtv.iptvtv.data.sports.hasMonth(it) }
 
     /** A month's games by local day, each part given as it arrives. */
@@ -463,7 +462,7 @@ class SportsViewModel(app: Application) : AndroidViewModel(app) {
         espn.sdbLeagueOf(sp, key.substringAfter(':'), org.imdtv.iptvtv.data.sports.favouriteName(fav))?.let { return it }
         // Football's schedule is asked for across all competitions: any league will do.
         if (sp == Sport.FOOTBALL) return all.first()
-        val likely = all.filter { !it.ownIds && !it.sdb && (it.id in settings.value.sportsLeagues || !it.optIn) }
+        val likely = all.filter { !it.ownIds && !it.sdb && (it.id in settings.value.sportsLeagues || !it.tucked) }
         if (likely.size < 2) return likely.firstOrNull()
         return likely.firstOrNull { l -> teams(l)?.any { org.imdtv.iptvtv.data.sports.teamKey(l, it.id) == key && it.name == org.imdtv.iptvtv.data.sports.favouriteName(fav) } == true } ?: likely.first()
     }

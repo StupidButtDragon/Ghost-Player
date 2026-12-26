@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Dort lassen sich keine Dateien speichern, daher wurde es nicht übernommen. Wähle einen anderen Ordner oder ein anderes Laufwerk.</string>
     <string name="one_poster">Ein Poster pro Film</string>
     <string name="one_poster_expl">HD-, 4K- und andere Kopien eines Films in einer Kategorie teilen sich ein Poster. Beim Abspielen wirst du gefragt, welche du möchtest.</string>
+    <string name="sports_missing">Fehlt ein Spiel? Wettbewerbe hinzufügen</string>
 </resources>

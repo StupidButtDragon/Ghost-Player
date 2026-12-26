@@ -119,4 +119,5 @@
     <string name="dl_to_nowrite">Δεν γίνεται αποθήκευση εκεί, οπότε δεν επιλέχθηκε. Διάλεξε άλλον φάκελο ή μονάδα.</string>
     <string name="one_poster">Μία αφίσα ανά ταινία</string>
     <string name="one_poster_expl">Τα αντίγραφα HD, 4K και άλλα μιας ταινίας σε μια κατηγορία έχουν μία αφίσα. Στην αναπαραγωγή ερωτάσαι ποιο θέλεις.</string>
+    <string name="sports_missing">Λείπει κάποιος αγώνας; Προσθέστε διοργανώσεις</string>
 </resources>
