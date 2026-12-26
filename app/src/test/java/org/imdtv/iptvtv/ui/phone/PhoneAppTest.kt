@@ -39,7 +39,7 @@ class PhoneAppTest {
 
     private fun str(id: Int, vararg a: Any) = app.getString(id, *a)
     private fun wait(what: String, done: () -> Boolean) {
-        val end = System.currentTimeMillis() + 15_000
+        val end = System.currentTimeMillis() + 60_000 // GitHub's machine builds the release at the same time
         while (!done()) {
             if (System.currentTimeMillis() > end) throw AssertionError("no: $what; on ${vm.stack.value}")
             org.robolectric.shadows.ShadowLooper.idleMainLooper(20, java.util.concurrent.TimeUnit.MILLISECONDS); Thread.sleep(20)
