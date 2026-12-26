@@ -5,10 +5,23 @@ An IPTV player for Android TV, Google TV and Fire TV. Bring your own playlist: t
 
 - **Playlists:** Xtream Codes logins, M3U links and Stalker portals, several at once
 - **Guide (EPG):** the playlist's own XMLTV guide plus any guide links you add, `.xml` or `.xml.gz`, matched to channels automatically
-- **Watching:** live TV, movies and series, catch-up, live pause, recording, Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
+- **Watching:** live TV, movies and series, catch-up, live pause, recording (to USB drives too), Multi-Watch, favourites, watchlist, new episode alerts, automatic backup channels, profiles, skip intro, trailers, downloads to watch offline (on the device, a USB drive or a folder you choose), your own lists, kids profiles with only the categories you pick, search (by voice too), what's on soon, sound with the screen off or the phone locked, parental locks
+- **SportsHub:** scores, calendar, standings and team pages for football, American football, basketball, ice hockey, baseball, rugby, cricket, motorsport and more, with the channels likely to show each game. Pick one sport to see its college and smaller leagues too, and use **Missing a game?** to add more competitions. Your own TheSportsDB key, if you have one, fills in leagues the free source cuts short
+- **Films in several qualities:** HD, 4K and other copies of a film share one poster, and the app asks which one to play
+- **Sound and subtitles:** make subtitles earlier or later when they don't match the speech. The languages you pick are remembered for each series, film and channel
 - **Also:** Plex, Jellyfin, Emby, Stremio and network shares, nine themes (Ghost Glass is the default), 14 languages
 
 Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV**, for a remote control, or **Phone or Tablet**, for a touchscreen. Change it later in Settings.
+
+### New in 1.15
+
+- **Subtitle Timing**, in the player's Subtitles menu
+- **Your sound and subtitle choices are remembered**
+- **One Poster per Film**, however many qualities your playlist has
+- **Better recordings:** sound is kept on channels that send it separately, and long recordings carry on past the 4 GB limit of many USB drives
+- **More games in SportsHub:** North American evening games show on the right day, more leagues show without following them, and **Missing a game?** adds others
+
+Every version is described in [What's new](CHANGELOG.md).
 
 ## Screenshots
 
