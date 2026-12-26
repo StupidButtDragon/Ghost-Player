@@ -1,6 +1,6 @@
 <resources>
     <string name="engine">Motor de redare</string>
-    <string name="engine_expl">Automat: ExoPlayer pornește rapid TV-ul live, libmpv redă filme și seriale în aproape orice format, iar dacă unul nu poate reda ceva, încearcă celălalt. Se aplică de la următorul canal sau titlu.</string>
+    <string name="engine_expl">Automat: ExoPlayer redă totul, iar libmpv încearcă doar ce nu poate reda ExoPlayer. Se aplică de la următorul canal sau titlu.</string>
     <string name="engine_exo">Doar ExoPlayer</string>
     <string name="engine_mpv">Întâi libmpv</string>
 </resources>

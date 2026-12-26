@@ -77,7 +77,7 @@ private val LIVE_CAPTIONS = listOf(
  */
 internal fun readAheadFor(availRam: Long, maxHeap: Long): Long = minOf(availRam / 4, maxHeap - (256L shl 20)).coerceIn(16L shl 20, 256L shl 20)
 
-/** The app's player: ExoPlayer, or libmpv where [engine] says so. Create and use on the main thread. */
+/** The app's player: ExoPlayer, or libmpv where [engine] says so or ExoPlayer can't play the stream. Create and use on the main thread. */
 @OptIn(UnstableApi::class)
 class PlayerManager(private val context: Context) {
     /** The mode [player] was built with. A change waits until the player is idle (spec §4.4). */
@@ -110,7 +110,7 @@ class PlayerManager(private val context: Context) {
 
     /** Makes the libmpv player, null where it can't run. Not set (Multi-Watch's tiles): ExoPlayer only. */
     internal var newMpv: (() -> MpvPlayer?)? = null
-    private val mpvMade = lazy { newMpv?.invoke()?.also { m -> m.onPicture = ::pictureKnown } }
+    private val mpvMade = lazy { newMpv?.invoke() }
     private val mpv: MpvPlayer? get() = player as? MpvPlayer
 
     /** Settings › Playback › Playback Engine. Applies from the next stream. */
@@ -119,12 +119,11 @@ class PlayerManager(private val context: Context) {
     /** Links found to need the other engine, for this run of the app. */
     private val learned = HashMap<String, Boolean>() // true = libmpv
     private var swapped = false // this stream has had its second engine
-    private var pinned = false // this stream stays with ExoPlayer or already left libmpv for a better picture
 
-    /** DRM, network shares, folders the user picked and live pause are ExoPlayer's; a media server's file too, unless asked otherwise (it reads it over several connections). */
+    /** DRM, network shares, folders the user picked and live pause are ExoPlayer's. */
     private fun mpvCan(address: String) = newMpv != null && drm == null && !address.startsWith("smb://") && !address.startsWith("content://") && (vod || timeshiftMinutes == 0)
     private fun wantsMpv(address: String): Boolean = engine != PlayerEngine.EXOPLAYER && mpvCan(address) &&
-        (learned[url] ?: (engine == PlayerEngine.MPV || vod && !parallel)) && mpvMade.value != null
+        (learned[url] ?: (engine == PlayerEngine.MPV)) && mpvMade.value != null
 
     /** Makes [next] the player, with the volume and the choices of the one before, which lets its stream go. */
     private fun use(next: Player) {
@@ -148,7 +147,7 @@ class PlayerManager(private val context: Context) {
         val toMpv = mpv == null
         if (toMpv && (!mpvCan(u) || mpvMade.value == null)) return false
         Log.i(TAG, "$why: trying ${if (toMpv) "libmpv" else "ExoPlayer"} ${tail(u)}")
-        swapped = true; pinned = true
+        swapped = true
         learned[u] = toMpv
         moveOn()
         return true
@@ -158,20 +157,6 @@ class PlayerManager(private val context: Context) {
         handler.removeCallbacks(retry); retries = 0
         stall.reset(); frames.reset()
         start()
-    }
-
-    /** ExoPlayer hands a film's picture straight to the TV; libmpv draws it at the menus' size, in SDR. So 4K and HDR go to ExoPlayer where the screen shows them. */
-    private fun pictureKnown(width: Int, hdr: Boolean) {
-        val m = mpv ?: return
-        val u = url ?: return
-        if (engine != PlayerEngine.AUTO || !vod || pinned) return
-        val d = (context.getSystemService(Context.DISPLAY_SERVICE) as android.hardware.display.DisplayManager).getDisplay(android.view.Display.DEFAULT_DISPLAY) ?: return
-        @Suppress("DEPRECATION") val screenHdr = d.hdrCapabilities?.supportedHdrTypes?.isNotEmpty() == true
-        if (!straightIsBetter(width, hdr, m.surfaceWidth, d.supportedModes.maxOfOrNull { maxOf(it.physicalWidth, it.physicalHeight) } ?: 0, screenHdr)) return
-        Log.i(TAG, "a ${width} wide${if (hdr) " HDR" else ""} picture: ExoPlayer shows it better ${tail(u)}")
-        pinned = true
-        learned[u] = false
-        moveOn()
     }
 
     private fun build(d: AudioDecoder, bufferS: Int): ExoPlayer = ExoPlayer.Builder(
@@ -630,7 +615,7 @@ class PlayerManager(private val context: Context) {
         shiftChanged = false
         if (guarded && !org.imdtv.iptvtv.recording.isRecordingLocation(url) && guard?.invoke { play(url, userAgent, login, vod, drm, guarded = false, startMs) } == true) return
         startAt = startMs
-        swapped = false; pinned = url in learned
+        swapped = false
         serverRecording = null
         handler.removeCallbacks(retry)
         retries = 0; waiting = false
@@ -1277,8 +1262,3 @@ sealed interface ShiftPlace {
     /** [box]: this box's own folder there, so two boxes on one share never delete each other's files. */
     data class Smb(val settings: org.imdtv.iptvtv.recording.SmbSettings, val box: String) : ShiftPlace
 }
-
-
-/** True when a film shown straight by the TV's own video layer beats one drawn at the surface's size in SDR. */
-internal fun straightIsBetter(video: Int, hdr: Boolean, surface: Int, screen: Int, screenHdr: Boolean): Boolean =
-    hdr && screenHdr || surface > 0 && screen > surface && video > surface * 11 / 10

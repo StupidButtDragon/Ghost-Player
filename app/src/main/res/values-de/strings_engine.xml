@@ -1,6 +1,6 @@
 <resources>
     <string name="engine">Wiedergabe-Engine</string>
-    <string name="engine_expl">Automatisch: ExoPlayer startet Live-TV schnell, libmpv spielt Filme und Serien in fast jedem Format, und kann einer etwas nicht abspielen, versucht es der andere. Gilt ab dem nächsten Sender oder Titel.</string>
+    <string name="engine_expl">Automatisch: ExoPlayer spielt alles, und libmpv versucht nur, was ExoPlayer nicht abspielen kann. Gilt ab dem nächsten Sender oder Titel.</string>
     <string name="engine_exo">Nur ExoPlayer</string>
     <string name="engine_mpv">Zuerst libmpv</string>
 </resources>

@@ -162,7 +162,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
                 seekTo = seekTo?.takeIf { timedAt < SystemClock.elapsedRealtime() - 500 } // the new time may come just after
                 if (seekTo != null) main.postDelayed({ if (running) seekTo = null }, 300)
                 running = true; ended = props["eof-reached"] == true && request?.live != true && !cutShort(); refresh(); showFrame()
-                val of = uid; main.postDelayed({ if (of === uid) pictureKnown() }, 300)
             }
             MPVLib.MPV_EVENT_VIDEO_RECONFIG -> if (running) showFrame()
             // A stream that ended by itself is told apart by eof-reached (keep-open); this is one that couldn't be opened or broke off.
@@ -175,7 +174,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         when (name) {
             "idle-active" -> { if (props[name] == true && !stopped && running) broke(); return }
             "eof-reached" -> if (props[name] == true && running) { if (request?.live == true || cutShort()) return broke() else ended = true } else ended = false
-            "video-params/gamma" -> if (running) pictureKnown()
             else -> refresh()
         }
         invalidateState()
@@ -189,7 +187,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         if (running) size = VideoSize(number("dwidth")?.toInt() ?: 0, number("dheight")?.toInt() ?: 0).takeIf { it.width > 0 && it.height > 0 } ?: VideoSize.UNKNOWN
         stalled = running && props["paused-for-cache"] == true
     }
-    private fun pictureKnown() { if (size.width > 0) onPicture(size.width, props["video-params/gamma"] in HDR) }
 
     /** A film whose connection was lost for good also "ends": not near its real end, it is loaded again from there instead. */
     private fun cutShort(): Boolean {
@@ -361,10 +358,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
         }
     }
 
-    /** Main thread: the picture's width and whether it is HDR, once known. */
-    var onPicture: (width: Int, hdr: Boolean) -> Unit = { _, _ -> }
-    /** The surface drawn on, 0 = none. */
-    val surfaceWidth: Int get() = view?.surfaceFrame?.width() ?: 0
 
     /** For Stats for geeks. */
     fun stats(): List<String> {
@@ -384,7 +377,6 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
     internal companion object {
         const val TAG = "IptvPlayer"
         const val CLOSE_MS = 1_500L
-        private val HDR = setOf<Any?>("pq", "hlg")
 
         private val COMMANDS = Player.Commands.Builder().addAll(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_STOP,
             Player.COMMAND_SEEK_TO_DEFAULT_POSITION, Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM, Player.COMMAND_SEEK_BACK, Player.COMMAND_SEEK_FORWARD,
@@ -425,14 +417,14 @@ internal class MpvPlayer(private val context: Context, private val core: MpvCore
                 "sub-back-color" to hex(back), "sub-border-style" to if (back ushr 24 > 0) "background-box" else "outline-and-shadow")
         }
 
-        private val SHOWN = setOf("idle-active", "eof-reached", "paused-for-cache", "track-list", "dwidth", "dheight", "duration", "seekable", "video-params/gamma")
+        private val SHOWN = setOf("idle-active", "eof-reached", "paused-for-cache", "track-list", "dwidth", "dheight", "duration", "seekable")
         private val OBSERVED = mapOf(
             "idle-active" to MPVLib.MPV_FORMAT_FLAG, "eof-reached" to MPVLib.MPV_FORMAT_FLAG, "paused-for-cache" to MPVLib.MPV_FORMAT_FLAG, "seekable" to MPVLib.MPV_FORMAT_FLAG,
             "track-list" to MPVLib.MPV_FORMAT_STRING, "dwidth" to MPVLib.MPV_FORMAT_INT64, "dheight" to MPVLib.MPV_FORMAT_INT64,
             "duration" to MPVLib.MPV_FORMAT_DOUBLE, "time-pos" to MPVLib.MPV_FORMAT_DOUBLE, "demuxer-cache-duration" to MPVLib.MPV_FORMAT_DOUBLE,
             "container-fps" to MPVLib.MPV_FORMAT_DOUBLE, "video-bitrate" to MPVLib.MPV_FORMAT_DOUBLE, "cache-speed" to MPVLib.MPV_FORMAT_DOUBLE,
             "frame-drop-count" to MPVLib.MPV_FORMAT_INT64, "audio-params/channel-count" to MPVLib.MPV_FORMAT_INT64,
-            "video-params/gamma" to MPVLib.MPV_FORMAT_STRING, "video-codec" to MPVLib.MPV_FORMAT_STRING, "audio-codec-name" to MPVLib.MPV_FORMAT_STRING, "hwdec-current" to MPVLib.MPV_FORMAT_STRING,
+            "video-codec" to MPVLib.MPV_FORMAT_STRING, "audio-codec-name" to MPVLib.MPV_FORMAT_STRING, "hwdec-current" to MPVLib.MPV_FORMAT_STRING,
         )
 
         internal fun seconds(ms: Long): String = "%.3f".format(java.util.Locale.ROOT, ms / 1000.0)

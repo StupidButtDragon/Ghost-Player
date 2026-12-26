@@ -1,6 +1,6 @@
 <resources>
     <string name="engine">Motor de reprodução</string>
-    <string name="engine_expl">Automático: o ExoPlayer inicia depressa a TV em direto, o libmpv reproduz filmes e séries em quase todos os formatos e, se um não conseguir, o outro tenta. Aplica-se a partir do próximo canal ou título.</string>
+    <string name="engine_expl">Automático: o ExoPlayer reproduz tudo e o libmpv só tenta o que o ExoPlayer não consegue reproduzir. Aplica-se a partir do próximo canal ou título.</string>
     <string name="engine_exo">Só ExoPlayer</string>
     <string name="engine_mpv">Primeiro libmpv</string>
 </resources>

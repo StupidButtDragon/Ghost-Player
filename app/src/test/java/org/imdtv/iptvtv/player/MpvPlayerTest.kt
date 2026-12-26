@@ -44,7 +44,8 @@ class MpvPlayerTest {
     }
     private val core = FakeCore()
     private val mpv = MpvPlayer(context, core)
-    private val manager = PlayerManager(context).also { it.newMpv = { mpv } }
+    /** libmpv first, which most of these are about. */
+    private val manager = PlayerManager(context).also { it.newMpv = { mpv }; it.engine = PlayerEngine.MPV }
 
     @After fun release() { manager.release(); db.close() }
 
@@ -78,18 +79,24 @@ class MpvPlayerTest {
         settle(600)
     }
 
-    @Test fun liveTvUsesExoPlayerAndFilmsLibmpv() {
+    @Test fun everythingStartsWithExoPlayer() {
+        manager.engine = org.imdtv.iptvtv.data.settings.AppSettings().playerEngine
         manager.play("http://x/1.ts", null)
         assertTrue(manager.player is ExoPlayer)
+        manager.play("http://x/film.mkv", null, vod = true)
+        assertTrue(manager.player is ExoPlayer)
+        settle(); assertTrue(core.loads().isEmpty())
+    }
+
+    @Test fun aFilmExoPlayerCantPlayGoesToLibmpvFromTheSamePlace() {
+        manager.engine = PlayerEngine.AUTO
         manager.play("http://x/film.mkv", "UA", vod = true, startMs = 60_000)
-        assertTrue(manager.player === mpv)
-        settle()
+        manager.streamError(PlaybackException("x", null, PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED))
+        assertTrue(manager.player === mpv); settle()
         assertEquals(listOf("loadfile http://x/film.mkv replace"), core.loads())
         assertTrue("user-agent=UA" in core.told); assertTrue("start=60.000" in core.told)
-        manager.play("http://x/2.ts", null)
-        settle()
-        assertTrue(manager.player is ExoPlayer)
-        assertEquals("the film's connection closes", "stop", core.told.last { it == "stop" || it.startsWith("loadfile") })
+        manager.play("http://x/other.mkv", null, vod = true)
+        assertTrue("only that film", manager.player is ExoPlayer)
     }
 
     @Test fun theSettingDecides() {
@@ -116,6 +123,7 @@ class MpvPlayerTest {
     }
 
     @Test fun whatExoPlayerCantDecodeLibmpvTriesOnce() {
+        manager.engine = PlayerEngine.AUTO
         manager.play("http://x/1.ts", null)
         manager.streamError(PlaybackException("x", null, PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED))
         assertTrue(manager.player === mpv)
@@ -129,6 +137,7 @@ class MpvPlayerTest {
     }
 
     @Test fun aLostConnectionKeepsTheEngine() {
+        manager.engine = PlayerEngine.AUTO
         manager.play("http://x/1.ts", null)
         manager.streamError(PlaybackException("x", java.net.ConnectException(), PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED))
         assertTrue(manager.player is ExoPlayer)
@@ -304,16 +313,6 @@ class MpvPlayerTest {
     @Test fun theEngineSurvivesABackup() {
         val s = org.imdtv.iptvtv.data.settings.AppSettings(playerEngine = PlayerEngine.MPV)
         assertEquals(PlayerEngine.MPV, org.imdtv.iptvtv.data.backup.BSettings.of(s).toAppSettings(null).playerEngine)
-    }
-
-    @Test fun fourKAndHdrGoStraightToTheTv() {
-        assertTrue(straightIsBetter(3840, false, 1920, 3840, false))
-        assertFalse("the menus are 4K too", straightIsBetter(3840, false, 3840, 3840, false))
-        assertFalse("a 1080p TV", straightIsBetter(3840, false, 1920, 1920, false))
-        assertFalse(straightIsBetter(1920, false, 1920, 3840, true))
-        assertTrue(straightIsBetter(1920, true, 1920, 1920, true))
-        assertFalse("an SDR TV: libmpv turns it to SDR well", straightIsBetter(1920, true, 1920, 1920, false))
-        assertFalse("not drawn yet", straightIsBetter(3840, false, 0, 3840, false))
     }
 
     @Test fun errorsHideLinksAndAreTold() {

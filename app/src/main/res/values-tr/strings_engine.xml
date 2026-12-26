@@ -1,6 +1,6 @@
 <resources>
     <string name="engine">Oynatma motoru</string>
-    <string name="engine_expl">Otomatik: ExoPlayer canlı TV\'yi hızlı başlatır, libmpv film ve dizileri neredeyse her biçimde oynatır; biri bir şeyi oynatamazsa diğeri dener. Sonraki kanal veya içerikten itibaren geçerlidir.</string>
+    <string name="engine_expl">Otomatik: Her şeyi ExoPlayer oynatır; libmpv yalnızca ExoPlayer\'ın oynatamadıklarını dener. Sonraki kanal veya içerikten itibaren geçerlidir.</string>
     <string name="engine_exo">Yalnızca ExoPlayer</string>
     <string name="engine_mpv">Önce libmpv</string>
 </resources>

@@ -2,6 +2,10 @@
 
 The section for a version becomes its release notes, which the app shows after updating.
 
+## 1.15.2
+
+- **ExoPlayer plays everything by default:** movies and series now start with ExoPlayer, as Live TV already did. If it can't play something, libmpv tries by itself. To start with libmpv instead: Settings, Picture & Sound, Playback Engine, **libmpv First**
+
 ## 1.15.1
 
 - Fixed: games were missing from SportsHub in North America, or showed on the next day. This hit evening games of the AHL, OHL, WHL, QMJHL, World Juniors and CFL, and WWE, AEW and boxing nights
