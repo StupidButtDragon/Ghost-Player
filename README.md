@@ -19,6 +19,7 @@ Android 7.1 or newer. The first time it opens, it asks how you will use it: **TV
 - **Your sound and subtitle choices are remembered**
 - **One Poster per Film**, however many qualities your playlist has
 - **Better recordings:** sound is kept on channels that send it separately, and long recordings carry on past the 4 GB limit of many USB drives
+- **ExoPlayer plays everything by default**, and libmpv steps in for what it can't play
 - **More games in SportsHub:** North American evening games show on the right day, more leagues show without following them, and **Missing a game?** adds others
 
 Every version is described in [What's new](CHANGELOG.md).
